@@ -1,6 +1,6 @@
 # Tareas
 
-**Cómo se usa:** busca tu nombre y haz la primera tarea sin marcar. Cuando cumpla "Listo cuando", cambia `[ ]` por `[x]`, súbelo a GitHub y pasa a la siguiente. Si te atoras 30 minutos, pide ayuda.
+**Cómo se usa:** abre tu IA en la carpeta del proyecto y escribe `/tarea`. Ian usa Claude Code y Ricardo usa Antigravity. La IA toma tu primera tarea sin marcar, te enseña una hoja corta (la *spec*) y espera a que la apruebes antes de programar. El flujo completo está en [specs/README.md](specs/README.md). Si te atoras 30 minutos, pide ayuda.
 
 ## Los dos, antes de empezar
 
@@ -40,27 +40,6 @@ Carpetas: `app/api`, `lib`, `supabase` y `deska-panel`.
 - [ ] **7. Anfitrión:** hace cambios como "cámbialo a las 6"
 - [ ] **8. Archivo de calendario y aviso de WhatsApp**
 - [ ] **9. Panel de Deska** (solo si a las 5 p.m. todo lo demás funciona)
-
-### Mensaje para la IA de Ricardo: tarea 1
-
-```text
-Lee AGENTS.md, PLAN.md y lib/schema.ts. Soy Ricardo y me toca el backend.
-
-Construye solo el agente Extractor, en lib/agentes/extractor.ts:
-- Recibe texto o una imagen y devuelve un Extraction de lib/schema.ts.
-- Usa el AI SDK con Output.object y el modelo claude-opus-5-5. Si en
-  .env.local solo hay llave de Gemini, usa gemini-3.8-flash.
-- El nombre del modelo va en un solo archivo: lib/modelos.ts.
-- No inventa nada: lo que no aparece en el chat es null.
-- No calcula fechas: solo copia cómo se dijeron.
-
-Crea también un comando "npm run probar:extractor" que lea .env.local,
-procese pruebas/chat-carne-asada.png y compare el resultado con
-extraccionEsperada de lib/datos-falsos.ts, mostrando qué coincide y qué no.
-
-No hagas rutas de API, base de datos ni otros agentes. Trabaja en la rama
-"extractor" y no toques las páginas ni components/.
-```
 
 ## Juntos
 

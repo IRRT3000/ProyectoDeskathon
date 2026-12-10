@@ -1,6 +1,19 @@
 # EVENTO.AI: reglas para agentes de código
 
-Lee [PLAN.md](PLAN.md) antes de programar: ahí están el alcance, el contrato de datos y el horario.
+Este archivo lo leen las dos IA del equipo: Claude Code (Ian) y Antigravity (Ricardo).
+
+## Flujo: primero la spec
+
+No programes una tarea sin una spec aprobada por la persona. Los pasos están en [specs/README.md](specs/README.md). Los arreglos de menos de 30 minutos no llevan spec.
+
+| Archivo | Para qué |
+|---|---|
+| [TAREAS.md](TAREAS.md) | Qué sigue y de quién es |
+| [specs/](specs) | Qué construir en cada tarea y cuándo está lista |
+| [PLAN.md](PLAN.md) | Alcance, arquitectura y horario |
+| [lib/schema.ts](lib/schema.ts) | Contrato de datos |
+
+## Reglas
 
 - **Dueños de carpetas.** Ricardo: `app/api`, `lib`, `supabase`, `deska-panel`. Ian: páginas de `app` y `components`. No toques lo del otro sin avisar.
 - **Contrato.** `lib/schema.ts` es la única fuente de tipos. Solo se cambia de acuerdo entre los dos.
