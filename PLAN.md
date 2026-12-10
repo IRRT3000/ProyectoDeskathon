@@ -45,7 +45,7 @@ Plan escrito el jueves 10 a las 5 p.m.: quedan **43 horas, no 48**, y unas **21 
 | `.ics` | Texto generado en una ruta propia | Pocas líneas |
 | Tiempo real | Consultar cada 3 segundos | Nadie nota la diferencia con websockets |
 
-**Decisión clave:** el Agente Diseñador **no escribe HTML**. Elige una plantilla, colores, tipografía, emoji y textos, y devuelve JSON. Los componentes los hace la Persona B. Así la página siempre sale bonita y nunca sale rota.
+**Decisión clave:** el Agente Diseñador **no escribe HTML**. Elige una plantilla, colores, tipografía, emoji y textos, y devuelve JSON. Los componentes los hace Ian. Así la página siempre sale bonita y nunca sale rota.
 
 **Organizador sin login:** al crear el evento recibe un enlace secreto `/panel/{admin_token}`. Los invitados usan `/e/{slug}`.
 
@@ -103,38 +103,35 @@ El borrador se crea **antes** de que trabajen los agentes; así la bitácora tie
 
 **Invitados duplicados:** si Ana dijo "yo voy" en el chat y luego confirma en la web, es la misma persona. `name_key` es el nombre en minúsculas y sin acentos; el RSVP actualiza el registro que venía del chat en vez de crear otro. Un registro ya confirmado en la web solo lo cambia el mismo navegador (token guardado en el celular); si otra "Ana" confirma, es una invitada nueva. En el panel se distinguen "Dijo en el chat" y "Confirmó".
 
-Quien hace el frontend trabaja con datos falsos que cumplen este contrato hasta que la API exista.
+Ian trabaja con datos falsos que cumplen este contrato hasta que la API exista.
 
 ## 4. Horario y roles
 
-**A = Backend/Agentes + panel Deska. B = Frontend/UI + video.** Ian y Ricardo: **por definir** con esta tabla.
-
-| Pregunta | Apunta a A | Apunta a B |
+| Quién | Se encarga de | Es dueño de |
 |---|---|---|
-| ¿Qué has hecho más? | APIs, bases de datos, lógica | Páginas, diseño, edición |
-| Algo falla sin mensaje de error | Lo persigues con paciencia | Prefieres algo que se vea |
-| ¿Quién edita video o graba su voz sin sufrir? | - | Esta persona |
-| ¿Quién tiene más práctica guiando a una IA que programa? | Esta persona: los agentes son la parte más incierta | - |
+| **Ricardo** | Backend, agentes y panel Deska | `app/api`, `lib`, `deska-panel` |
+| **Ian** | Frontend, diseño y video | páginas, `components` |
 
-Si empatan, decide el video: vale 10 puntos directos y el jurado evalúa todo lo demás a partir del video y el código, porque nadie presenta en vivo.
+**Por qué así:** en backend y video están parejos; Ian tiene mejor ojo para el diseño y más práctica programando con IA. Como los agentes son la parte más incierta, el primer Extractor lo hacen juntos, y si Ricardo se atora 30 minutos, llama a Ian.
 
-A es dueño de `app/api`, `lib` y `deska-panel`; B de las páginas y `components`. Commits pequeños, y merge a `main` al final de cada bloque.
+Commits pequeños, y merge a `main` al final de cada bloque.
 
 ### Día 1: jueves 10, noche
 
-| Hora | Persona A | Persona B |
+| Hora | Ricardo | Ian |
 |---|---|---|
 | 5:00-6:00 | Registro, Discord, Supabase, llave del modelo | Next.js en el repo, primer deploy en Vercel |
 | 6:00-7:00 | **Juntos:** contrato en `lib/schema.ts`, tablas, datos falsos y captura de chat ficticia | **Juntos** |
-| 7:00-8:30 | **Prueba crítica:** captura ficticia y nota de voz → JSON correcto | Página `/e/{slug}` con datos falsos, plantilla "fiesta" |
+| 7:00-7:45 | **Juntos, prueba crítica:** captura ficticia → JSON correcto con el primer Extractor | **Juntos** |
+| 7:45-8:30 | Misma prueba con nota de voz | Página `/e/{slug}` con datos falsos, plantilla "fiesta" |
 | 8:30-9:15 | Cena | Cena |
-| 9:15-12:00 | Extractor + Verificador, rutas de borrador, `intake` y `publish` | Entrada (texto, foto, micrófono) y pantalla de preguntas |
+| 9:15-12:00 | Extractor + Verificador, rutas de borrador, `intake` y `publish` | Terminar la página, entrada (texto y foto; el micrófono al final) y pantalla de preguntas |
 
 **Meta, medianoche:** escribir un texto en la URL pública y obtener una página de evento publicada, aunque sea fea.
 
 ### Día 2: viernes 11
 
-| Hora | Persona A | Persona B |
+| Hora | Ricardo | Ian |
 |---|---|---|
 | 9:00-11:30 | Diseñador, regreso del Verificador, bitácora, RSVP | Plantillas "elegante" y "casual", formulario RSVP |
 | 11:30-1:30 | Anfitrión con sus 5 tools | Panel: contadores, invitados, bitácora, chat |
@@ -150,7 +147,7 @@ A es dueño de `app/api`, `lib` y `deska-panel`; B de las páginas y `components
 
 ### Cierre: sábado 12
 
-| Hora | Persona A | Persona B |
+| Hora | Ricardo | Ian |
 |---|---|---|
 | 8:30-9:30 | Prueba completa en producción, errores graves | Retomar tomas malas, subtítulos |
 | 9:30-10:30 | Descripción final, revisar repo público y sin llaves | Subir video a YouTube como "no listado" |
