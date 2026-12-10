@@ -2,7 +2,7 @@
 
 Sube la captura del chat donde tus amigos planean la fiesta y recibe la página del evento, con la lista de quién ya dijo que va.
 
-Proyecto de Ian y Ricardo para el Deskathon 2026. En construcción. El plan completo está en [PLAN.md](PLAN.md).
+Proyecto de Ian y Ricardo para el Deskathon 2026. En construcción. Qué le toca a cada quien: [TAREAS.md](TAREAS.md). El plan completo: [PLAN.md](PLAN.md).
 
 ## Cómo correrlo
 
