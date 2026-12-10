@@ -53,7 +53,7 @@ Plan escrito el jueves 10 a las 5 p.m.: quedan **43 horas, no 48**, y unas **21 
 - Costo estimado, sin medir: entre $0.15 y $0.30 por evento completo, o sea más de 300 eventos. Ricardo lo mide con la primera prueba real.
 - Si un agente tarda más de 10 segundos, bajar su `effort` a `low`; si sigue lento, probar `claude-sonnet-5-5`.
 
-**Decisión clave:** el Agente Diseñador **no escribe HTML**. Elige una plantilla, colores, tipografía, emoji y textos, y devuelve JSON. Los componentes los hace Ian. Así la página siempre sale bonita y nunca sale rota.
+**Decisión clave:** el Agente Diseñador **no escribe HTML**. Elige una plantilla, colores, emoji y textos, y devuelve JSON. La tipografía viene con cada plantilla. Los componentes los hace Ian. Así la página siempre sale bonita y nunca sale rota.
 
 **Organizador sin login:** al crear el evento recibe un enlace secreto `/panel/{admin_token}`. Los invitados usan `/e/{slug}`.
 
@@ -77,24 +77,18 @@ texto / captura / audio
                                      consultar_invitados, cerrar_cupo, redactar_aviso
 ```
 
+**Decisiones de invitados:** pueden llevar acompañantes (un número); la página muestra solo el total de personas, los nombres los ve el organizador; al llenarse el cupo se cierran las confirmaciones, sin lista de espera.
+
 - **El regreso del Verificador al Diseñador es lo que demuestra coordinación.** Sin eso son tres llamadas en fila.
 - Cada agente escribe en `agent_log` al empezar y al terminar. La pantalla la consulta cada segundo mientras trabajan. Son acciones reales, no una animación: los jueces revisan el código.
-- Las fechas se calculan con código ("el sábado" → fecha; avisar si ya pasó), siempre en `America/Mexico_City`. El servidor de Vercel corre en UTC: sin esto, el evento sale 6 horas movido.
+- El Extractor solo copia cómo se dijo la fecha ("el sábado"); el código calcula cuál es y avisa si ya pasó.
+- La fecha y la hora se guardan locales (`date` + `time`), no en UTC. El servidor de Vercel corre en UTC: para saber qué día es "hoy" hay que usar `America/Mexico_City`.
 - Nunca inventar fecha, hora ni lugar. Si falta, se pregunta.
 - La captura y el audio no se guardan: se procesan y se descartan.
 
-### Contrato compartido (lo primero que se programa, entre los dos)
+### Contrato compartido
 
-```ts
-Event  { id, slug, admin_token, state: 'borrador'|'publicado',
-         title, description, starts_at?, ends_at?, timezone,
-         place_name?, address?, bring_items[], capacity?, rsvp_open, design? }
-Design { template: 'fiesta'|'elegante'|'casual', primary, accent, emoji,
-         headline, tagline }
-Guest  { id, event_id, name, name_key, rsvp_token?, status: 'si'|'no'|'talvez',
-         party_size, source: 'chat'|'web' }
-Log    { id, event_id, agent, action, detail, created_at }
-```
+Los tipos viven en [lib/schema.ts](lib/schema.ts), las tablas en [supabase/schema.sql](supabase/schema.sql) y los datos de ejemplo en [lib/datos-falsos.ts](lib/datos-falsos.ts). Si algo no coincide con este plan, manda `lib/schema.ts`.
 
 El borrador se crea **antes** de que trabajen los agentes; así la bitácora tiene a qué evento pertenecer y se ve en vivo.
 
@@ -102,11 +96,11 @@ El borrador se crea **antes** de que trabajen los agentes; así la bitácora tie
 |---|---|---|
 | `POST /api/events` | - | crea borrador: `{slug, admin_token}` |
 | `POST /api/panel/{token}/intake` | texto, imagen o audio | `{event, guests, questions[]}` |
-| `POST /api/panel/{token}/publish` | `{answers}` | `{slug}`, o más `questions[]` si aún falta algo |
+| `POST /api/panel/{token}/publish` | `{answers}` | `{published: true, slug}`, o `{published: false, questions[]}` si aún falta algo |
 | `GET /api/panel/{token}` | - | evento, invitados, bitácora |
 | `POST /api/panel/{token}/chat` | instrucción | `{reply, changes[], whatsapp_text?}` |
 | `GET /api/events/{slug}` | - | evento publicado, **sin** `admin_token` ni nombres de invitados |
-| `POST /api/events/{slug}/rsvp` | nombre, estado, personas | `{ok}` |
+| `POST /api/events/{slug}/rsvp` | nombre, estado, personas | `{rsvp_token, attending}` |
 | `GET /api/events/{slug}/ics` | - | archivo |
 
 **Invitados duplicados:** si Ana dijo "yo voy" en el chat y luego confirma en la web, es la misma persona. `name_key` es el nombre en minúsculas y sin acentos; el RSVP actualiza el registro que venía del chat en vez de crear otro. Un registro ya confirmado en la web solo lo cambia el mismo navegador (token guardado en el celular); si otra "Ana" confirma, es una invitada nueva. En el panel se distinguen "Dijo en el chat" y "Confirmó".

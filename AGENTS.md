@@ -2,15 +2,15 @@
 
 Lee [PLAN.md](PLAN.md) antes de programar: ahí están el alcance, el contrato de datos y el horario.
 
-- **Dueños de carpetas.** Ricardo: `app/api`, `lib`, `deska-panel`. Ian: páginas de `app` y `components`. No toques lo del otro sin avisar.
+- **Dueños de carpetas.** Ricardo: `app/api`, `lib`, `supabase`, `deska-panel`. Ian: páginas de `app` y `components`. No toques lo del otro sin avisar.
 - **Contrato.** `lib/schema.ts` es la única fuente de tipos. Solo se cambia de acuerdo entre los dos.
 - **El Diseñador devuelve JSON, nunca HTML.**
-- **Fechas** siempre en `America/Mexico_City`; el servidor corre en UTC.
+- **Fechas**: `date` y `time` son locales y se muestran tal cual. Para saber qué día es hoy, usar `America/Mexico_City`; el servidor corre en UTC.
 - **No inventar** fecha, hora ni lugar: si falta, se pregunta al usuario.
 - **Llaves** solo en `.env.local` y solo en el servidor. El repo es público.
 - **Textos** de la interfaz en español de México, simples y sin tecnicismos.
 - **Celular primero.** Probar a 375 px de ancho.
-- Antes de subir a `main`: `npm run lint` y `npm run build` sin errores.
+- Antes de subir a `main`: `npm test`, `npm run lint` y `npm run build` sin errores.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
