@@ -38,12 +38,20 @@ Plan escrito el jueves 10 a las 5 p.m.: quedan **43 horas, no 48**, y unas **21 
 |---|---|---|
 | App completa | Next.js + TypeScript + Tailwind | Un repo, un lenguaje, un deploy. Sin FastAPI: evita un segundo servidor |
 | Agentes | AI SDK (`generateText`, `Output.object`, tools) + Zod | Salida validada por esquema. Sin LangChain: más capas que depurar |
-| Modelo | `gemini-3.8-flash` | Estable; acepta texto, imagen y audio con una sola llave, salida estructurada y tools. Tiene nivel gratuito, pero Google usa ese contenido para mejorar sus productos: **solo chats ficticios** mientras usemos el gratuito |
+| Modelo de los 4 agentes | Claude Opus 5.5 (`claude-opus-5-5`) | Lee texto e imagen, salida estructurada y tools. Lo pagan los $100 de crédito mensual del plan Max de Ian. El nombre del modelo va en un solo archivo para poder cambiarlo en un minuto |
+| Audio a texto | Gemini (`gemini-3.8-flash`) | Claude recibe texto e imagen, no audio. Gemini solo transcribe la nota de voz y el texto pasa al Extractor. En el nivel gratuito Google usa ese contenido para mejorar sus productos: solo audios ficticios |
 | Datos | Supabase (Postgres), solo desde el servidor | Rápido y con panel para revisar datos. Activar RLS sin políticas: así la llave pública no puede leer nada |
 | Deploy | Vercel, conectado a GitHub desde la primera hora | Cada push se publica |
 | Mapa | Iframe de Google Maps sin llave + botón "Cómo llegar" | El iframe sin llave no es oficial y puede fallar; el botón sí está documentado y va siempre |
 | `.ics` | Texto generado en una ruta propia | Pocas líneas |
 | Tiempo real | Consultar cada 3 segundos | Nadie nota la diferencia con websockets |
+
+**Crédito de Claude:**
+- Se reclama en claude.ai → Settings → Billing → "API credits", enlazando una organización de la Console. **El enlace no se puede cambiar después:** elegir bien la organización.
+- Si el plan Max tiene menos de 7 días, todavía no se puede reclamar. En ese caso los 4 agentes arrancan con Gemini y se cambia después.
+- Crear un workspace "evento-ai" con límite de gasto y una llave para cada quien. Auto-reload apagado: al acabarse el crédito las llamadas se detienen y no se cobra nada.
+- Costo estimado, sin medir: entre $0.15 y $0.30 por evento completo, o sea más de 300 eventos. Ricardo lo mide con la primera prueba real.
+- Si un agente tarda más de 10 segundos, bajar su `effort` a `low`; si sigue lento, probar `claude-sonnet-5-5`.
 
 **Decisión clave:** el Agente Diseñador **no escribe HTML**. Elige una plantilla, colores, tipografía, emoji y textos, y devuelve JSON. Los componentes los hace Ian. Así la página siempre sale bonita y nunca sale rota.
 
@@ -120,7 +128,7 @@ Commits pequeños, y merge a `main` al final de cada bloque.
 
 | Hora | Ricardo | Ian |
 |---|---|---|
-| 5:00-6:00 | Registro, Discord, Supabase, llave del modelo | Next.js en el repo, primer deploy en Vercel |
+| 5:00-6:00 | Registro, Discord, Supabase, llave de Gemini | Reclamar el crédito de Claude y crear las llaves; primer deploy en Vercel |
 | 6:00-7:00 | **Juntos:** contrato en `lib/schema.ts`, tablas, datos falsos y captura de chat ficticia | **Juntos** |
 | 7:00-7:45 | **Juntos, prueba crítica:** captura ficticia → JSON correcto con el primer Extractor | **Juntos** |
 | 7:45-8:30 | Misma prueba con nota de voz | Página `/e/{slug}` con datos falsos, plantilla "fiesta" |
@@ -129,7 +137,22 @@ Commits pequeños, y merge a `main` al final de cada bloque.
 
 **Meta, medianoche:** escribir un texto en la URL pública y obtener una página de evento publicada, aunque sea fea.
 
+### Noche del jueves: la PC de Ian trabaja sola (12:00 a 9:00)
+
+La PC se queda prendida y Claude avanza mientras los dos duermen. Antes de dormir, Ian deja la lista escrita y `main` compilando.
+
+| Tarea | Por qué sirve para la noche |
+|---|---|
+| Plantillas "elegante" y "casual" a partir de "fiesta" | Ya existe un ejemplo que seguir |
+| Formulario RSVP y panel con datos falsos | El contrato ya está definido |
+| Fechas, `name_key` y `.ics` con pruebas automáticas (avisar a Ricardo: es su carpeta) | Se comprueba solo: pasa o no pasa |
+
+**Reglas de la noche:** todo en una rama `noche-jueves`, nunca en `main`. Sin funciones nuevas. Sin gastar el crédito de Claude: se usan respuestas guardadas. A las 9:00 Ian revisa en su celular y decide qué entra.
+
 ### Día 2: viernes 11
+
+Si la noche salió bien, el bloque de 9:00 a 11:30 de Ian pasa de construir a revisar y pulir. **Ese tiempo ganado va a calidad y video, no a más funciones.**
+
 
 | Hora | Ricardo | Ian |
 |---|---|---|
@@ -144,6 +167,10 @@ Commits pequeños, y merge a `main` al final de cada bloque.
 | 8:15-11:00 | README y descripción; ayudar con la toma de Deska | **Tomas finales y edición: video versión 1 completo** |
 
 **Meta, viernes 11:00 p.m.:** proyecto entregable ya guardado en `/mi-equipo`. Vale la última versión guardada, así que el sábado solo se mejora.
+
+### Noche del viernes: solo revisión (11:00 p.m. a 8:30)
+
+Las funciones ya están congeladas. Claude recorre la app completa en tamaño celular, anota errores y propone arreglos en la rama `noche-viernes`. El sábado solo entran los que corrijan algo grave.
 
 ### Cierre: sábado 12
 
@@ -160,9 +187,10 @@ Commits pequeños, y merge a `main` al final de cada bloque.
 |---|---|---|
 | Falla el wifi | Datos del celular; cada quien tiene el suyo. `npm install` hecho en ambas laptops. El video no depende de una demo en vivo | Jueves |
 | Falla el mapa | Quitar el iframe y dejar dirección + botón "Cómo llegar" (`https://www.google.com/maps/search/?api=1&query=...`). El botón va siempre, aunque el mapa funcione | Viernes 2 p.m. |
-| El modelo no acepta el audio del navegador | Google lista `audio/webm` (Chrome, Android) pero no `audio/mp4` (el habitual en iPhone). Grabar en webm cuando se pueda; en iPhone, probar `audio/m4a` o convertir a WAV. Si a las 8:30 p.m. no funciona, el audio sale del MVP | Jueves 7 p.m. |
+| Gemini no acepta el audio del navegador | Google lista `audio/webm` (Chrome, Android) pero no `audio/mp4` (el habitual en iPhone). Grabar en webm cuando se pueda; en iPhone, probar `audio/m4a` o convertir a WAV. Si a las 8:30 p.m. no funciona, el audio sale del MVP | Jueves 7 p.m. |
 | La foto pesa demasiado | Vercel rechaza peticiones de más de 4.5 MB. Reducir la imagen en el navegador (1600 px, JPEG) y limitar el audio a 60 segundos | Jueves |
-| Límite o caída del modelo | Un reintento y segundo modelo por variable de entorno. Revisar el límite gratuito real en AI Studio: si es bajo, activar pago antes de grabar | Jueves 7 p.m. |
+| Claude falla o se acaba el crédito | Un reintento y luego Gemini como respaldo, que ya está instalado. Revisar el gasto en la Console cada noche | Viernes 2 p.m. |
+| Un extraño gasta el crédito con la demo pública | Límite de gasto en el workspace y tope de eventos nuevos por hora en `POST /api/events` | Viernes 2 p.m. |
 | El modelo devuelve datos malos | Validar con Zod, reintentar una vez y luego mostrar formulario editable con lo que se obtuvo | Viernes |
 | El diseño sale feo | Plantilla por defecto; revisar contraste del color con código | Viernes a.m. |
 | Conflictos de Git | Carpetas con dueño; `schema.ts` solo se cambia avisando | Siempre |
