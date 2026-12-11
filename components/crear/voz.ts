@@ -71,10 +71,3 @@ export function reloj(segundos: number): string {
   const s = Math.max(0, Math.floor(segundos));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
-
-/** Errores del dictado que no son culpa de quien habla: se intenta grabar en su lugar. */
-export const DICTADO_NO_DISPONIBLE = new Set([
-  "service-not-allowed",
-  "network",
-  "language-not-supported",
-]);
