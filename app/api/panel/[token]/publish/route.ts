@@ -1,7 +1,11 @@
-import { NextResponse } from "next/server";
 import { disenarYVerificar } from "@/lib/agentes/disenador";
 import { verificarEvento } from "@/lib/agentes/verificador";
-import { manejarErrorRuta, respuestaError } from "@/lib/api-utils";
+import {
+  manejarErrorRuta,
+  respuestaError,
+  respuestaJson,
+  respuestaOptions,
+} from "@/lib/api-utils";
 import {
   actualizarEvento,
   limpiarTitulo,
@@ -14,6 +18,10 @@ import { PublishRequest, PublishResponse } from "@/lib/schema";
 import { logErrorServidor } from "@/lib/seguridad";
 
 export const maxDuration = 120;
+
+export async function OPTIONS() {
+  return respuestaOptions();
+}
 
 /**
  * POST /api/panel/[token]/publish
@@ -102,10 +110,7 @@ export async function POST(
         published: false,
         questions,
       });
-      return NextResponse.json(pendiente, {
-        status: 200,
-        headers: { "Cache-Control": "no-store" },
-      });
+      return respuestaJson(pendiente, 200);
     }
 
     const design = await disenarYVerificar(
@@ -135,10 +140,7 @@ export async function POST(
       slug: eventoPublicado.slug,
     });
 
-    return NextResponse.json(publicado, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
-    });
+    return respuestaJson(publicado, 200);
   } catch (error) {
     return manejarErrorRuta(
       error,

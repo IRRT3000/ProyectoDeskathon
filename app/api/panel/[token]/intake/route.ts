@@ -1,11 +1,15 @@
-import { NextResponse } from "next/server";
 import {
   extraerEvento,
   resumirExtraccion,
   tienePlanValido,
 } from "@/lib/agentes/extractor";
 import { verificarEvento } from "@/lib/agentes/verificador";
-import { manejarErrorRuta, respuestaError } from "@/lib/api-utils";
+import {
+  manejarErrorRuta,
+  respuestaError,
+  respuestaJson,
+  respuestaOptions,
+} from "@/lib/api-utils";
 import {
   actualizarEvento,
   obtenerEventoPorToken,
@@ -26,6 +30,10 @@ import {
 } from "@/lib/seguridad";
 
 export const maxDuration = 120;
+
+export async function OPTIONS() {
+  return respuestaOptions();
+}
 
 /**
  * POST /api/panel/[token]/intake
@@ -186,10 +194,7 @@ export async function POST(
       questions,
     });
 
-    return NextResponse.json(respuesta, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
-    });
+    return respuestaJson(respuesta, 200);
   } catch (error) {
     return manejarErrorRuta(
       error,

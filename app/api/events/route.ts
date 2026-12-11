@@ -1,8 +1,16 @@
-import { NextResponse } from "next/server";
-import { manejarErrorRuta, respuestaError } from "@/lib/api-utils";
+import {
+  manejarErrorRuta,
+  respuestaError,
+  respuestaJson,
+  respuestaOptions,
+} from "@/lib/api-utils";
 import { crearBorradorVacio } from "@/lib/db";
 import { CreateEventResponse } from "@/lib/schema";
 import { extraerIpSolicitud, topeEventosPorIp } from "@/lib/seguridad";
+
+export async function OPTIONS() {
+  return respuestaOptions();
+}
 
 /**
  * POST /api/events
@@ -28,10 +36,7 @@ export async function POST(request?: Request) {
       admin_token: borrador.admin_token,
     });
 
-    return NextResponse.json(body, {
-      status: 201,
-      headers: { "Cache-Control": "no-store" },
-    });
+    return respuestaJson(body, 201);
   } catch (error) {
     return manejarErrorRuta(
       error,

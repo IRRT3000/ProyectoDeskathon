@@ -1,10 +1,18 @@
-import { NextResponse } from "next/server";
 import { atenderChatAnfitrion } from "@/lib/agentes/anfitrion";
-import { manejarErrorRuta, respuestaError } from "@/lib/api-utils";
+import {
+  manejarErrorRuta,
+  respuestaError,
+  respuestaJson,
+  respuestaOptions,
+} from "@/lib/api-utils";
 import { obtenerEventoPorToken, verificarTopeLogsEvento } from "@/lib/db";
 import { ChatRequest, ChatResponse } from "@/lib/schema";
 
 export const maxDuration = 120;
+
+export async function OPTIONS() {
+  return respuestaOptions();
+}
 
 /**
  * POST /api/panel/[token]/chat
@@ -52,10 +60,7 @@ export async function POST(
 
     const respuesta = await atenderChatAnfitrion(parsed.data.message, panel);
 
-    return NextResponse.json(ChatResponse.parse(respuesta), {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
-    });
+    return respuestaJson(ChatResponse.parse(respuesta), 200);
   } catch (error) {
     return manejarErrorRuta(
       error,

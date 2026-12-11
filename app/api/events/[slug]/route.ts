@@ -1,7 +1,15 @@
-import { NextResponse } from "next/server";
-import { manejarErrorRuta, respuestaError } from "@/lib/api-utils";
+import {
+  manejarErrorRuta,
+  respuestaError,
+  respuestaJson,
+  respuestaOptions,
+} from "@/lib/api-utils";
 import { obtenerEventoPorSlug } from "@/lib/db";
 import { PublicEvent } from "@/lib/schema";
+
+export async function OPTIONS() {
+  return respuestaOptions();
+}
 
 /**
  * GET /api/events/[slug]
@@ -24,10 +32,7 @@ export async function GET(
       );
     }
 
-    return NextResponse.json(PublicEvent.parse(evento), {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
-    });
+    return respuestaJson(PublicEvent.parse(evento), 200);
   } catch (error) {
     return manejarErrorRuta(
       error,

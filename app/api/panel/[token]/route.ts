@@ -1,7 +1,15 @@
-import { NextResponse } from "next/server";
-import { manejarErrorRuta, respuestaError } from "@/lib/api-utils";
+import {
+  manejarErrorRuta,
+  respuestaError,
+  respuestaJson,
+  respuestaOptions,
+} from "@/lib/api-utils";
 import { obtenerEventoPorToken } from "@/lib/db";
 import { PanelResponse } from "@/lib/schema";
+
+export async function OPTIONS() {
+  return respuestaOptions();
+}
 
 /**
  * GET /api/panel/[token]
@@ -23,10 +31,7 @@ export async function GET(
       );
     }
 
-    return NextResponse.json(PanelResponse.parse(panel), {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
-    });
+    return respuestaJson(PanelResponse.parse(panel), 200);
   } catch (error) {
     return manejarErrorRuta(
       error,
