@@ -1,69 +1,129 @@
 import * as path from "node:path";
 import * as dotenv from "dotenv";
+import { anthropic } from "@ai-sdk/anthropic";
 import { google } from "@ai-sdk/google";
-import type { LanguageModel } from "ai";
+import { NoObjectGeneratedError, type LanguageModel } from "ai";
+import { logErrorServidor } from "./seguridad";
 
 /**
- * Único archivo donde se define el modelo de los agentes.
- * Por defecto usa `gemini-3.5-flash-lite`, con respaldo automático a
- * `gemini-1.5-flash` si la API responde 404 (modelo no disponible).
+ * Único archivo donde se definen los modelos de los agentes.
+ * Principal: Claude Sonnet 5.5 (`effort: "low"`).
+ * Respaldo (o directo si falta ANTHROPIC_API_KEY): Gemini 3.8 Flash.
  */
-export const MODELO_GEMINI: string = "gemini-3.5-flash-lite";
-export const MODELO_RESPALDO: string = "gemini-1.5-flash";
+export const MODELO_PRINCIPAL: string = "claude-sonnet-5-5";
+export const MODELO_RESPALDO: string = "gemini-3.8-flash";
+export const TIMEOUT_MODELO_MS = 40_000;
+export const MAX_RETRIES_MODELO = 1;
 
-/** Asegura que `GOOGLE_GENERATIVE_AI_API_KEY` esté cargada desde `.env.local` si falta en `process.env`. */
-export function asegurarApiKeyGoogle(nombreAgente = "Agente"): void {
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+export interface ConfiguracionLlamadaModelo {
+  model: LanguageModel;
+  nombreModelo: string;
+  maxRetries: number;
+  abortSignal: AbortSignal;
+  providerOptions?: {
+    anthropic: {
+      effort: "low";
+    };
+  };
+}
+
+function cargarEnvLocalSiFalta(): void {
+  if (!process.env.ANTHROPIC_API_KEY || !process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
     dotenv.config({
       path: path.resolve(process.cwd(), ".env.local"),
       quiet: true,
     });
   }
+}
 
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    throw new Error(
-      `Falta la variable GOOGLE_GENERATIVE_AI_API_KEY en .env.local. Agrégala antes de usar ${nombreAgente}.`,
-    );
+function tieneLlave(valor: string | undefined): boolean {
+  return Boolean(valor && valor.trim().length > 0);
+}
+
+/** Devuelve el nombre del modelo activo según las llaves disponibles en entorno. */
+export function nombreModeloActivo(): string {
+  cargarEnvLocalSiFalta();
+  if (tieneLlave(process.env.ANTHROPIC_API_KEY)) {
+    return MODELO_PRINCIPAL;
+  }
+  return MODELO_RESPALDO;
+}
+
+function crearConfiguracionAnthropic(): ConfiguracionLlamadaModelo {
+  return {
+    model: anthropic(MODELO_PRINCIPAL),
+    nombreModelo: MODELO_PRINCIPAL,
+    maxRetries: MAX_RETRIES_MODELO,
+    abortSignal: AbortSignal.timeout(TIMEOUT_MODELO_MS),
+    providerOptions: {
+      anthropic: {
+        effort: "low",
+      },
+    },
+  };
+}
+
+function crearConfiguracionGemini(): ConfiguracionLlamadaModelo {
+  return {
+    model: google(MODELO_RESPALDO),
+    nombreModelo: MODELO_RESPALDO,
+    maxRetries: MAX_RETRIES_MODELO,
+    abortSignal: AbortSignal.timeout(TIMEOUT_MODELO_MS),
+  };
+}
+
+async function ejecutarConReintentoObjeto<T>(
+  crearConfig: () => ConfiguracionLlamadaModelo,
+  ejecutar: (config: ConfiguracionLlamadaModelo) => Promise<T>,
+): Promise<T> {
+  try {
+    return await ejecutar(crearConfig());
+  } catch (error) {
+    if (NoObjectGeneratedError.isInstance(error)) {
+      return await ejecutar(crearConfig());
+    }
+    throw error;
   }
 }
 
-export function obtenerModeloGemini(modeloId: string = MODELO_GEMINI): LanguageModel {
-  return google(modeloId);
-}
-
-/** Detecta errores 404 o de modelo no encontrado devueltos por la API de Google. */
-export function esErrorModeloNoEncontrado(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const err = error as { statusCode?: number; status?: number; message?: string };
-  if (err.statusCode === 404 || err.status === 404) return true;
-  const msg = (err.message ?? "").toLowerCase();
-  return (
-    msg.includes("404") ||
-    msg.includes("not found") ||
-    msg.includes("is not supported for generatecontent")
-  );
-}
-
 /**
- * Ejecuta una llamada al modelo principal (`MODELO_GEMINI`) y, si Gemini responde 404,
- * reintenta automáticamente con `MODELO_RESPALDO` (`gemini-1.5-flash`).
+ * Ejecuta una llamada de IA:
+ * - Si hay `ANTHROPIC_API_KEY`, usa `anthropic("claude-sonnet-5-5")` con `effort: "low"`.
+ * - Si NO hay `ANTHROPIC_API_KEY`, usa `google("gemini-3.8-flash")` directo.
+ * - Si el principal falla con CUALQUIER error (429, 5xx, timeout, etc.), cae al respaldo Gemini.
+ * - Si hay `NoObjectGeneratedError`, reintenta una vez con una señal nueva de 40s.
+ * - Nunca usa `temperature`.
  */
 export async function ejecutarConModelo<T>(
   nombreAgente: string,
-  ejecutar: (modelo: LanguageModel, nombreModelo: string) => Promise<T>,
+  ejecutar: (config: ConfiguracionLlamadaModelo) => Promise<T>,
 ): Promise<T> {
-  asegurarApiKeyGoogle(nombreAgente);
+  cargarEnvLocalSiFalta();
+
+  const hayAnthropic = tieneLlave(process.env.ANTHROPIC_API_KEY);
+  const hayGoogle = tieneLlave(process.env.GOOGLE_GENERATIVE_AI_API_KEY);
+
+  if (!hayAnthropic && !hayGoogle) {
+    throw new Error(
+      `Faltan ANTHROPIC_API_KEY y GOOGLE_GENERATIVE_AI_API_KEY en .env.local. Configura al menos una antes de usar ${nombreAgente}.`,
+    );
+  }
+
+  if (!hayAnthropic) {
+    return await ejecutarConReintentoObjeto(crearConfiguracionGemini, ejecutar);
+  }
 
   try {
-    return await ejecutar(obtenerModeloGemini(MODELO_GEMINI), MODELO_GEMINI);
+    return await ejecutarConReintentoObjeto(
+      crearConfiguracionAnthropic,
+      ejecutar,
+    );
   } catch (error) {
-    if (MODELO_GEMINI !== MODELO_RESPALDO && esErrorModeloNoEncontrado(error)) {
-      console.warn(
-        `[${nombreAgente}] El modelo "${MODELO_GEMINI}" devolvió 404; reintentando con "${MODELO_RESPALDO}".`,
-      );
-      return await ejecutar(
-        obtenerModeloGemini(MODELO_RESPALDO),
-        MODELO_RESPALDO,
+    if (hayGoogle) {
+      logErrorServidor(`${nombreAgente}:fallback`, error);
+      return await ejecutarConReintentoObjeto(
+        crearConfiguracionGemini,
+        ejecutar,
       );
     }
     throw error;

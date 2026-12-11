@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
-import { extraerEvento } from "@/lib/agentes/extractor";
+import {
+  extraerEvento,
+  resumirExtraccion,
+  tienePlanValido,
+} from "@/lib/agentes/extractor";
 import { verificarEvento } from "@/lib/agentes/verificador";
 import { manejarErrorRuta, respuestaError } from "@/lib/api-utils";
 import {
   actualizarEvento,
   obtenerEventoPorToken,
   reemplazarInvitadosDelChat,
+  registrarLog,
+  verificarTopeLogsEvento,
 } from "@/lib/db";
 import { resolverFecha } from "@/lib/fechas";
 import {
@@ -13,6 +19,13 @@ import {
   IntakeResponse,
   MAX_UPLOAD_BYTES,
 } from "@/lib/schema";
+import {
+  detectarImagenValida,
+  logErrorServidor,
+  textoDentroDeLimite,
+} from "@/lib/seguridad";
+
+export const maxDuration = 120;
 
 /**
  * POST /api/panel/[token]/intake
@@ -35,6 +48,8 @@ export async function POST(
       );
     }
 
+    await verificarTopeLogsEvento(panel.event.id);
+
     let formData: FormData;
     try {
       formData = await request.formData();
@@ -50,6 +65,14 @@ export async function POST(
     const campoImagen = formData.get(INTAKE_FIELDS.image);
 
     const texto = typeof campoTexto === "string" ? campoTexto.trim() : "";
+    if (!textoDentroDeLimite(texto)) {
+      return respuestaError(
+        "datos_invalidos",
+        "El texto es demasiado largo (máximo 20,000 caracteres).",
+        400,
+      );
+    }
+
     let imagenBuffer: Buffer | undefined;
     let mediaType: string | undefined;
 
@@ -62,7 +85,15 @@ export async function POST(
         );
       }
       imagenBuffer = Buffer.from(await campoImagen.arrayBuffer());
-      mediaType = campoImagen.type || undefined;
+      const tipoDetectado = detectarImagenValida(imagenBuffer);
+      if (!tipoDetectado) {
+        return respuestaError(
+          "datos_invalidos",
+          "La imagen debe ser PNG, JPG o WebP.",
+          400,
+        );
+      }
+      mediaType = tipoDetectado;
     }
 
     if (!texto && !imagenBuffer) {
@@ -73,19 +104,39 @@ export async function POST(
       );
     }
 
+    // `registrarFin: false` para escribir `fin` DESPUÉS de guardar invitados en Supabase.
     const extraccion = await extraerEvento({
       texto: texto || undefined,
       imagenBuffer,
       mediaType,
       eventoId: panel.event.id,
+      registrarFin: false,
     });
 
-    const { date: fechaResuelta } = resolverFecha(extraccion.when);
+    if (!tienePlanValido(extraccion)) {
+      try {
+        await registrarLog(
+          panel.event.id,
+          "extractor",
+          "error",
+          "No encontré ningún plan en ese contenido",
+        );
+      } catch (logError) {
+        logErrorServidor("intake:log-error", logError);
+      }
+      return respuestaError(
+        "datos_invalidos",
+        "No encontramos ningún plan en eso. Di qué van a hacer, cuándo y dónde.",
+        400,
+      );
+    }
+
+    const fechaResuelta = resolverFecha(extraccion.when);
 
     const eventoActualizado = await actualizarEvento(panel.event.id, {
       title: extraccion.title,
       description: extraccion.description,
-      date: fechaResuelta,
+      date: fechaResuelta.date,
       time: extraccion.when?.time ?? null,
       end_time: extraccion.when?.end_time ?? null,
       place_name: extraccion.place_name,
@@ -94,18 +145,43 @@ export async function POST(
       capacity: extraccion.capacity,
     });
 
+    // Inserta todos los invitados del chat en UN solo insert.
     const guests = await reemplazarInvitadosDelChat(
       panel.event.id,
       extraccion.guests,
     );
 
-    const questions = await verificarEvento(eventoActualizado, {
-      when: extraccion.when,
-      eventoId: panel.event.id,
-    });
+    // Escribimos `fin` del Extractor DESPUÉS de guardar los invitados en Supabase.
+    try {
+      await registrarLog(
+        panel.event.id,
+        "extractor",
+        "fin",
+        resumirExtraccion(extraccion),
+      );
+    } catch (logError) {
+      logErrorServidor("intake:log-fin", logError);
+    }
+
+    const { questions, horaLimpiada } = await verificarEvento(
+      eventoActualizado,
+      {
+        when: extraccion.when,
+        desdeExtractor: true,
+        fechaInfo: {
+          yaPaso: fechaResuelta.yaPaso,
+          noCuadra: fechaResuelta.noCuadra,
+        },
+        eventoId: panel.event.id,
+      },
+    );
+
+    const eventoFinal = horaLimpiada
+      ? { ...eventoActualizado, time: null }
+      : eventoActualizado;
 
     const respuesta = IntakeResponse.parse({
-      event: eventoActualizado,
+      event: eventoFinal,
       guests,
       questions,
     });

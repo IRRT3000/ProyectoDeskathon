@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ErrorDb } from "./db";
 import { ApiError } from "./schema";
+import { logErrorServidor } from "./seguridad";
 
 type CodigoError = ApiError["error"]["code"];
 
@@ -25,6 +26,6 @@ export function manejarErrorRuta(
   if (error instanceof ErrorDb) {
     return respuestaError(error.code, error.message, error.status);
   }
-  console.error("[API]", error);
+  logErrorServidor("API", error);
   return respuestaError(codigoRespaldo, mensajeRespaldo, 500);
 }

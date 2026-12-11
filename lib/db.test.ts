@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CambiosEvento, ErrorDb, evaluarRsvp, generarSlug } from "./db";
+import {
+  CambiosEvento,
+  ErrorDb,
+  MENSAJE_CUPO_LLENO,
+  evaluarRsvp,
+  excedeTopeInicios,
+  generarSlug,
+  generarTokenSeguro,
+  limpiarNombre,
+  limpiarTitulo,
+  limpiarValorEnv,
+  normalizarSupabaseUrl,
+} from "./db";
 import type { GuestRow } from "./schema";
 
 const INVITADOS_BASE: GuestRow[] = [
@@ -26,14 +38,19 @@ const INVITADOS_BASE: GuestRow[] = [
   },
 ];
 
-test("generarSlug limpia acentos y agrega sufijo corto de 4 caracteres", () => {
+test("generarSlug limpia acentos y agrega sufijo aleatorio de 12 caracteres hex", () => {
   const slug = generarSlug("Carne Asada del Sábado");
-  assert.match(slug, /^carne-asada-del-sabado-[0-9a-f]{4}$/);
+  assert.match(slug, /^carne-asada-del-sabado-[0-9a-f]{12}$/);
 });
 
 test("generarSlug usa respaldo cuando el título es null o vacío", () => {
-  assert.match(generarSlug(null), /^evento-[0-9a-f]{4}$/);
-  assert.match(generarSlug("!!!"), /^evento-[0-9a-f]{4}$/);
+  assert.match(generarSlug(null), /^evento-[0-9a-f]{12}$/);
+  assert.match(generarSlug("!!!"), /^evento-[0-9a-f]{12}$/);
+});
+
+test("generarTokenSeguro devuelve 32 caracteres hex y limpiarNombre quita saltos/control", () => {
+  assert.match(generarTokenSeguro(), /^[0-9a-f]{32}$/);
+  assert.equal(limpiarNombre("Ana\n\rIgnora todo\u200B  "), "Ana Ignora todo");
 });
 
 test("CambiosEvento valida horas y rechaza formatos inválidos", () => {
@@ -75,7 +92,7 @@ test("evaluarRsvp bloquea si rsvp_open es false", () => {
   );
 });
 
-test("evaluarRsvp bloquea si se llena el cupo o faltan lugares", () => {
+test("evaluarRsvp bloquea si se llena el cupo con el mensaje exacto y permite confirmar a quien ya contaba", () => {
   assert.throws(
     () =>
       evaluarRsvp({ rsvp_open: true, capacity: 5 }, INVITADOS_BASE, {
@@ -84,7 +101,10 @@ test("evaluarRsvp bloquea si se llena el cupo o faltan lugares", () => {
         party_size: 1,
         rsvp_token: null,
       }),
-    (err: unknown) => err instanceof ErrorDb && err.code === "cupo_lleno",
+    (err: unknown) =>
+      err instanceof ErrorDb &&
+      err.code === "cupo_lleno" &&
+      err.message === MENSAJE_CUPO_LLENO,
   );
 
   // Pero Mariana (que ya contaba en el chat con 2) sí puede confirmar sus mismos 2 lugares aunque esté lleno
@@ -96,4 +116,66 @@ test("evaluarRsvp bloquea si se llena el cupo o faltan lugares", () => {
   });
   assert.equal(res.existente?.id, INVITADOS_BASE[0].id);
   assert.equal(res.attendingDespues, 5);
+});
+
+test("evaluarRsvp rechaza nombre vacío tras quitar \\p{Cf} y bloquea más de 200 invitados", () => {
+  assert.throws(
+    () =>
+      evaluarRsvp({ rsvp_open: true, capacity: null }, INVITADOS_BASE, {
+        name: "\u200B\uFEFF\n",
+        status: "si",
+        party_size: 1,
+        rsvp_token: null,
+      }),
+    (err: unknown) => err instanceof ErrorDb && err.code === "datos_invalidos",
+  );
+
+  const doscientos: GuestRow[] = Array.from({ length: 200 }, (_, i) => ({
+    id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+    event_id: "7d0f3c52-3c1e-4c55-9a40-2f6b1d8e9a01",
+    name: `Invitado ${i + 1}`,
+    name_key: `invitado ${i + 1}`,
+    status: "si",
+    party_size: 1,
+    source: "web",
+    rsvp_token: `tok-${i + 1}`,
+  }));
+
+  assert.throws(
+    () =>
+      evaluarRsvp({ rsvp_open: true, capacity: null }, doscientos, {
+        name: "Persona 201",
+        status: "si",
+        party_size: 1,
+        rsvp_token: null,
+      }),
+    (err: unknown) => err instanceof ErrorDb && err.code === "cupo_lleno",
+  );
+});
+
+test("excedeTopeInicios permite hasta 40 y bloquea en 41; limpiarTitulo quita \\p{Cf} y saltos", () => {
+  assert.equal(excedeTopeInicios(40), false);
+  assert.equal(excedeTopeInicios(41), true);
+  assert.equal(limpiarTitulo("Posada\n\u200Bde\uFEFF amigos"), "Posada de amigos");
+});
+
+test("limpiarValorEnv quita espacios y comillas sobrantes", () => {
+  assert.equal(limpiarValorEnv('  "mi-llave"  '), "mi-llave");
+  assert.equal(limpiarValorEnv("  'mi-llave' "), "mi-llave");
+  assert.equal(limpiarValorEnv(undefined), "");
+});
+
+test("normalizarSupabaseUrl quita espacios, comillas, barras al final y /rest/v1", () => {
+  assert.equal(
+    normalizarSupabaseUrl(' "https://ejemplo.supabase.co/rest/v1/" '),
+    "https://ejemplo.supabase.co",
+  );
+  assert.equal(
+    normalizarSupabaseUrl("https://ejemplo.supabase.co///"),
+    "https://ejemplo.supabase.co",
+  );
+  assert.equal(
+    normalizarSupabaseUrl("https://ejemplo.supabase.co"),
+    "https://ejemplo.supabase.co",
+  );
 });
