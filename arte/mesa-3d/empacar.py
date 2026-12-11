@@ -41,6 +41,8 @@ for amb in ("dia", "noche", "gala"):
         im = limpio(Image.open(f"{s}/{n}.png"), amb); caja = im.getbbox(); out[n] = medida(caja, *dim); guardar(im.crop(caja), f"{d}/{n}.webp")
     for f in os.listdir(s):  # las caras del recordatorio van sin recortar: todas miden lo mismo
         if f.startswith("c-"): os.makedirs(d + "/caras", exist_ok=True); Image.open(f"{s}/{f}").save(f"{d}/caras/{f[2:-4]}.webp", quality=86, method=6)
+    for f in os.listdir(s):  # fotos para cuando se comparte el enlace: JPG, que WhatsApp siempre entiende
+        if f.startswith("vista"): Image.open(f"{s}/{f}").convert("RGB").save(f"{d}/{f[:-4]}.jpg", quality=84, optimize=True, progressive=True)
     piezas[amb] = out
 r = lambda v: [r(x) for x in v] if isinstance(v, list) else round(v, 4)
 json.dump({"camara": r(datos["cam"]), "sitios": {k: r(v[:5]) for k, v in datos["sitios"].items()}, "platos": {k: r(v[:5]) for k, v in datos["platos"].items()}, "tu": r(datos["tu"]), "platoTu": r(datos["plato_tu"]), "centro": r(datos["centro"]), "piezas": piezas}, open(MEDIDAS, "w"), separators=(",", ":"))

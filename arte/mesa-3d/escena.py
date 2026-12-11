@@ -77,8 +77,8 @@ def iluminar():
 if MODO != "bustos": iluminar()
 
 # ---------- escenario ----------
-def piso(atrapa=False):
-    bpy.ops.mesh.primitive_plane_add(size=14, location=(0, 1, 0)); o = bpy.context.object
+def piso(atrapa=False, lado=14):
+    bpy.ops.mesh.primitive_plane_add(size=lado, location=(0, 1, 0)); o = bpy.context.object
     if atrapa: o.is_shadow_catcher = True; return o
     m = bpy.data.materials.new("piso"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]; L = nt.links.new
     tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); L(tc.outputs["Object"], mp.inputs[0])
@@ -220,6 +220,20 @@ if MODO == "todo":   # vista completa para juzgar el aspecto
         sx = -1 if lado == "izq" else 1; servir(sx * .285, p[1], g, i); en_mesa(bebida(i), sx * .20, p[1] + .2)
     s = grupo(silla()); p, g = sitio("libre", 0); s.location = p; s.rotation_euler = (0, 0, g); servir(0, .2, 0, 0, True)
     foto("todo", 0.10, 1.12, 2.24, 3.5)
+
+# ---------- foto del enlace cuando se comparte: sentado a la mesa, con todos enfrente ----------
+if MODO == "vista":
+    piso(lado=60); mesa(tela_mantel()); centro()
+    gente = [(0, "izq", 0), (3, "izq", 1), (1, "izq", 2), (5, "izq", 3), (4, "der", 0), (9, "der", 1), (12, "der", 2), (10, "der", 3)]
+    for k, lado, i in gente:
+        p, g = sitio(lado, i); s = sentado(k, lado=lado); s.location = p; s.rotation_euler = (0, 0, g)
+        sx = -1 if lado == "izq" else 1; servir(sx * .285, p[1], g, i + (lado == "der")); en_mesa(bebida(i), sx * .20, p[1] + .2)
+    servir(0, .2, 0, 0, True)
+    desde, a = Vector((0.0, -1.95, 2.28)), Vector((0, 1.12, 0.82)); cam.data.type = "PERSP"; cam.data.lens = 36.5
+    cam.matrix_world = Matrix.Translation(desde) @ (a - desde).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (a - desde).length; cam.data.dof.aperture_fstop = 4
+    sc.render.resolution_x, sc.render.resolution_y = 1200, 630; sc.render.film_transparent = False
+    sc.render.filepath = os.path.join(SAL, "vista" + "-posada" * POSADA + ".png"); bpy.ops.render.render(write_still=True)
 
 # ---------- piezas sueltas para la pagina ----------
 datos = {"pxm": PXM, "sitios": {}, "piezas": {}}
