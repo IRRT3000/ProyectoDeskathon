@@ -1,7 +1,9 @@
+import { CON_EJEMPLOS } from "@/components/api";
 import { eventoPublicoFalso } from "@/lib/datos-falsos";
+import { obtenerEventoPorSlug } from "@/lib/db";
 import type { PublicEvent } from "@/lib/schema";
 
-/** Casos para revisar el diseño. No existen en la versión publicada. */
+/** Casos para revisar el diseño. Solo salen con los datos de ejemplo. */
 const PRUEBAS: Record<string, PublicEvent> = {
   // Colores claros y poco contraste, título largo, hora de fin, más de 10 personas.
   "prueba-larga": {
@@ -45,9 +47,7 @@ const PRUEBAS: Record<string, PublicEvent> = {
   "prueba-cerrada": { ...eventoPublicoFalso, rsvp_open: false },
 };
 
-/** TODO(ricardo-4): leer de la base de datos en lugar de los datos falsos. */
 export async function buscarEvento(slug: string): Promise<PublicEvent | null> {
-  if (slug === eventoPublicoFalso.slug) return eventoPublicoFalso;
-  if (process.env.NODE_ENV !== "production") return PRUEBAS[slug] ?? null;
-  return null;
+  if (!CON_EJEMPLOS) return obtenerEventoPorSlug(slug);
+  return slug === eventoPublicoFalso.slug ? eventoPublicoFalso : (PRUEBAS[slug] ?? null);
 }
