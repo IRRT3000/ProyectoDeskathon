@@ -7,6 +7,13 @@ const UNA_HORA_MS = 60 * 60 * 1000;
 
 export type TipoImagenPermitida = "image/png" | "image/jpeg" | "image/webp";
 
+export type TipoAudioPermitido =
+  | "audio/webm"
+  | "audio/mp4"
+  | "audio/mpeg"
+  | "audio/ogg"
+  | "audio/wav";
+
 /**
  * Cambia saltos de línea por espacio y elimina caracteres Unicode de formato (`\p{Cf}`)
  * y de control. Colapsa espacios y recorta al máximo permitido.
@@ -60,6 +67,63 @@ export function detectarImagenValida(
     buffer.subarray(8, 12).toString("ascii") === "WEBP"
   ) {
     return "image/webp";
+  }
+
+  return null;
+}
+
+/**
+ * Valida que el buffer sea realmente audio en formato webm, mp4/m4a, mp3, ogg o wav
+ * leyendo sus primeros bytes (magic bytes). Rechaza imágenes, PDFs y otros archivos.
+ */
+export function detectarAudioValido(buffer: Buffer): TipoAudioPermitido | null {
+  // WebM / Matroska (EBML): 1A 45 DF A3
+  if (
+    buffer.length >= 4 &&
+    buffer[0] === 0x1a &&
+    buffer[1] === 0x45 &&
+    buffer[2] === 0xdf &&
+    buffer[3] === 0xa3
+  ) {
+    return "audio/webm";
+  }
+
+  // OGG: "OggS"
+  if (buffer.length >= 4 && buffer.subarray(0, 4).toString("ascii") === "OggS") {
+    return "audio/ogg";
+  }
+
+  // WAV: "RIFF" + 4 bytes + "WAVE"
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buffer.subarray(8, 12).toString("ascii") === "WAVE"
+  ) {
+    return "audio/wav";
+  }
+
+  // MP4 / M4A (ISO BMFF): 4 bytes de tamaño + "ftyp"
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(4, 8).toString("ascii") === "ftyp"
+  ) {
+    return "audio/mp4";
+  }
+
+  // MP3 con etiqueta ID3v2
+  if (buffer.length >= 3 && buffer.subarray(0, 3).toString("ascii") === "ID3") {
+    return "audio/mpeg";
+  }
+
+  // MP3 sin ID3 (frame sync MPEG 1/2/2.5 Layer I/II/III; excluye JPEG FF D8)
+  if (
+    buffer.length >= 2 &&
+    buffer[0] === 0xff &&
+    (buffer[1] & 0xe0) === 0xe0 &&
+    (buffer[1] & 0x18) !== 0x08 &&
+    (buffer[1] & 0x06) !== 0x00
+  ) {
+    return "audio/mpeg";
   }
 
   return null;

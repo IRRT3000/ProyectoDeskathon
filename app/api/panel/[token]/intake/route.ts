@@ -5,6 +5,12 @@ import {
 } from "@/lib/agentes/extractor";
 import { verificarEvento } from "@/lib/agentes/verificador";
 import {
+  MENSAJE_AUDIO_INVALIDO,
+  MENSAJE_AUDIO_MUY_GRANDE,
+  MENSAJE_AUDIO_NO_ENTENDIDO,
+  transcribirNotaDeVoz,
+} from "@/lib/agentes/voz";
+import {
   manejarErrorRuta,
   respuestaError,
   respuestaJson,
@@ -24,6 +30,8 @@ import {
   MAX_UPLOAD_BYTES,
 } from "@/lib/schema";
 import {
+  MAX_TEXTO_ENTRADA,
+  detectarAudioValido,
   detectarImagenValida,
   logErrorServidor,
   textoDentroDeLimite,
@@ -37,8 +45,9 @@ export async function OPTIONS() {
 
 /**
  * POST /api/panel/[token]/intake
- * Recibe multipart/form-data (`text` y/o `image`), corre Extractor + Verificador,
- * actualiza el borrador existente en Supabase y devuelve `{ event, guests, questions }`.
+ * Recibe multipart/form-data (`text`, `image` y/o `audio`), transcribe el audio con Gemini
+ * si viene una nota de voz, corre Extractor + Verificador, actualiza el borrador existente
+ * en Supabase y devuelve `{ event, guests, questions }`.
  */
 export async function POST(
   request: Request,
@@ -71,6 +80,7 @@ export async function POST(
 
     const campoTexto = formData.get(INTAKE_FIELDS.text);
     const campoImagen = formData.get(INTAKE_FIELDS.image);
+    const campoAudio = formData.get(INTAKE_FIELDS.audio);
 
     const texto = typeof campoTexto === "string" ? campoTexto.trim() : "";
     if (!textoDentroDeLimite(texto)) {
@@ -104,17 +114,58 @@ export async function POST(
       mediaType = tipoDetectado;
     }
 
-    if (!texto && !imagenBuffer) {
+    let audioBuffer: Buffer | undefined;
+    if (campoAudio instanceof Blob) {
+      if (campoAudio.size === 0) {
+        if (!texto && !imagenBuffer) {
+          return respuestaError(
+            "datos_invalidos",
+            MENSAJE_AUDIO_NO_ENTENDIDO,
+            400,
+          );
+        }
+      } else {
+        if (campoAudio.size > MAX_UPLOAD_BYTES) {
+          return respuestaError(
+            "archivo_muy_grande",
+            MENSAJE_AUDIO_MUY_GRANDE,
+            413,
+          );
+        }
+        audioBuffer = Buffer.from(await campoAudio.arrayBuffer());
+        if (!detectarAudioValido(audioBuffer)) {
+          return respuestaError(
+            "datos_invalidos",
+            MENSAJE_AUDIO_INVALIDO,
+            400,
+          );
+        }
+      }
+    }
+
+    if (!texto && !imagenBuffer && !audioBuffer) {
       return respuestaError(
         "datos_invalidos",
-        "Sube una captura del chat o escribe los detalles del plan.",
+        "Sube una captura del chat, graba una nota de voz o escribe los detalles del plan.",
         400,
       );
     }
 
+    let textoFinal = texto;
+    if (audioBuffer) {
+      const textoDeVoz = await transcribirNotaDeVoz({
+        audioBuffer,
+        eventoId: panel.event.id,
+      });
+      textoFinal = [texto, textoDeVoz]
+        .filter(Boolean)
+        .join("\n")
+        .slice(0, MAX_TEXTO_ENTRADA);
+    }
+
     // `registrarFin: false` para escribir `fin` DESPUÉS de guardar invitados en Supabase.
     const extraccion = await extraerEvento({
-      texto: texto || undefined,
+      texto: textoFinal || undefined,
       imagenBuffer,
       mediaType,
       eventoId: panel.event.id,

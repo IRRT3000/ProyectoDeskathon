@@ -187,3 +187,26 @@ export async function ejecutarConModelo<T>(
     throw error;
   }
 }
+
+/**
+ * Ejecuta una llamada directamente en Gemini (necesario para audio, que Claude no escucha).
+ * Usa `GEMINI_API_KEY` o `GOOGLE_GENERATIVE_AI_API_KEY` de `.env.local` / Vercel.
+ */
+export async function ejecutarConGemini<T>(
+  nombreAgente: string,
+  ejecutar: (config: ConfiguracionLlamadaModelo) => Promise<T>,
+  timeoutMs: number = TIMEOUT_MODELO_MS,
+): Promise<T> {
+  cargarEnvLocalSiFalta();
+
+  if (!tieneLlave(process.env.GOOGLE_GENERATIVE_AI_API_KEY)) {
+    throw new Error(
+      `Falta GEMINI_API_KEY (o GOOGLE_GENERATIVE_AI_API_KEY) en .env.local para usar ${nombreAgente}.`,
+    );
+  }
+
+  return await ejecutarConReintentoObjeto(
+    () => crearConfiguracionGemini(timeoutMs),
+    ejecutar,
+  );
+}
