@@ -25,13 +25,13 @@ Mini demo: [vuelta 2, en vivo](https://claude.ai/artifact/4HnCPGps5VNDwfZkvQspXX
 
 ## Listo cuando
 
-- [ ] **1.** Se lee completo a 375 x 690 y 320 px, en los dos órdenes posibles de los agentes, y con "reducir movimiento". Hay pruebas con y sin regreso.
-- [ ] **2.** Con datos reales y dos ventanas, la hora cambia sola en menos de 6 segundos, también si ya se había apartado lugar. Con el formulario abierto no se pierde nada. Sin señal no pasa nada raro.
-- [ ] **3.** Un toque abre la invitación y Atrás regresa al panel. No sale si no hubo cambio o no está publicado. Nunca lleva la llave.
-- [ ] **4.** Publicar con "Parque Revolución" enseña ese lugar en la invitación, el panel y WhatsApp. "Cámbialo a las 7" se queda aunque se recargue. Publicar otra vez empieza limpio.
-- [ ] **5.** Cada entrada muestra su título y su botón, también al cambiar entre Voy, Tal vez y No puedo.
-- [ ] **6.** Regresa con las respuestas puestas. Publicar lo quita.
-- [ ] **7.** En Android, abrir y cerrar el teclado tres veces no enseña blanco.
+- [x] **1.** Se lee completo a 375 x 690 y 320 px, en los dos órdenes posibles de los agentes, y con "reducir movimiento". Hay pruebas con y sin regreso.
+- [x] **2.** Con datos reales y dos ventanas, la hora cambia sola en menos de 6 segundos, también si ya se había apartado lugar. Con el formulario abierto no se pierde nada. Sin señal no pasa nada raro.
+- [x] **3.** Un toque abre la invitación y Atrás regresa al panel. No sale si no hubo cambio o no está publicado. Nunca lleva la llave.
+- [x] **4.** Publicar con "Parque Revolución" enseña ese lugar en la invitación, el panel y WhatsApp. "Cámbialo a las 7" se queda aunque se recargue. Publicar otra vez empieza limpio.
+- [x] **5.** Cada entrada muestra su título y su botón, también al cambiar entre Voy, Tal vez y No puedo.
+- [x] **6.** Regresa con las respuestas puestas. Publicar lo quita.
+- [x] **7.** En Android, abrir y cerrar el teclado tres veces no enseña blanco.
 
 ## No incluye
 
