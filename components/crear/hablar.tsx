@@ -6,7 +6,6 @@ import base from "@/components/mesa/hoja.module.css";
 import { MAX_UPLOAD_BYTES } from "@/lib/schema";
 import { Icono } from "./iconos";
 import {
-  DICTADO_NO_DISPONIBLE,
   dictadoDelNavegador,
   formatoDeGrabacion,
   juntarDictado,
@@ -24,7 +23,11 @@ const MAXIMO_SEGUNDOS = 60;
 const MINIMO_SEGUNDOS = 1;
 const BARRAS = 22;
 
-type Modo = "dictando" | "revisar" | "grabando" | "sordo";
+/** Si no oye nada en este tiempo, el dictado se rinde. */
+const PACIENCIA_MS = 10_000;
+
+/** "sinPermiso": el celular no dejó usar el micrófono. "sordo": sí dejó, pero no se oyó nada. */
+type Modo = "dictando" | "revisar" | "grabando" | "sordo" | "sinPermiso";
 
 /** Si no se oyó nada, el teclado sigue en la salida: "Escribirlo". */
 const enfocarBoton = (boton: HTMLButtonElement | null) => boton?.focus({ preventScroll: true });
@@ -55,6 +58,8 @@ export function Voz({
   /** Lo que hay que hacer para callar el micrófono. Devuelve la grabación si la hubo. */
   const terminar = useRef<(enviar: boolean) => void>(() => {});
   const dicho = useRef(texto);
+  /** El dictado ya falló en este celular: "Intentar otra vez" graba en su lugar. */
+  const dictadoFallo = useRef(false);
   // El dictado avisa por eventos: así siempre ve el texto de este momento.
   const cambiarTexto = useRef(alCambiarTexto);
   const enviarAudio = useRef(alEnviarAudio);
@@ -73,6 +78,7 @@ export function Voz({
   useEffect(() => {
     const oido = {
       dicho,
+      dictadoFallo,
       cambiarTexto,
       enviarAudio,
       terminar,
@@ -87,7 +93,7 @@ export function Voz({
 
   function otraVez() {
     dicho.current = texto;
-    setModo(dictadoDelNavegador() ? "dictando" : "grabando");
+    setModo(dictadoDelNavegador() && !dictadoFallo.current ? "dictando" : "grabando");
     setIntento((n) => n + 1);
   }
 
@@ -103,14 +109,22 @@ export function Voz({
         <p className={crear.entrada}>Qué van a hacer, cuándo, dónde y quién ya dijo que sí.</p>
       )}
 
-      {modo === "sordo" ? (
+      {modo === "sordo" || modo === "sinPermiso" ? (
         <>
           <div className={css.mudo} aria-hidden>
             <Icono nombre="sinMicrofono" />
           </div>
           <p role="alert" className={css.aviso}>
-            No te pude escuchar. ¿Lo escribes?
+            {modo === "sinPermiso"
+              ? "Tu celular no me dejó usar el micrófono."
+              : "No te pude escuchar. ¿Lo escribes?"}
           </p>
+          {modo === "sinPermiso" && (
+            <p className={crear.entrada}>
+              Toca el candado junto a la dirección, entra a Permisos y activa el micrófono. Luego
+              toca «Intentar otra vez». O escríbelo.
+            </p>
+          )}
           <div className={css.abajo}>
             <button
               ref={enfocarBoton}
@@ -222,6 +236,7 @@ export function Voz({
 /** Lo que el micrófono necesita de la pantalla. */
 type Oido = {
   dicho: RefObject<string>;
+  dictadoFallo: RefObject<boolean>;
   cambiarTexto: RefObject<(texto: string) => void>;
   enviarAudio: RefObject<(audio: Blob) => void>;
   terminar: RefObject<(enviar: boolean) => void>;
@@ -230,8 +245,11 @@ type Oido = {
   setSegundos: (segundos: number) => void;
 };
 
-/** El dictado del navegador. Si se corta solo pero seguía hablando, se reanuda. */
-function dictar({ dicho, cambiarTexto, terminar, setModo }: Oido): () => void {
+/**
+ * El dictado del navegador. Primero pide el micrófono, para que el celular muestre su permiso.
+ * Si se corta solo, vuelve a escuchar hasta que la persona toque "Listo" o se quede callada.
+ */
+function dictar({ dicho, dictadoFallo, cambiarTexto, terminar, setModo }: Oido): () => void {
   const Dictador = dictadoDelNavegador();
   if (!Dictador) {
     setModo(puedeGrabar() ? "grabando" : "sordo");
@@ -241,52 +259,95 @@ function dictar({ dicho, cambiarTexto, terminar, setModo }: Oido): () => void {
   let actual: Dictado | null = null;
   let antes = dicho.current;
   let oyoAlgo = false;
+  let permiso = false;
+  let ultimaVoz = performance.now();
+  let inicioVuelta = 0;
+  /** Vueltas seguidas que se apagaron al instante sin oír nada. */
+  let cortadas = 0;
+
+  const rendirse = (modo: Modo) => {
+    if (!vivo) return;
+    vivo = false;
+    actual?.abort();
+    // Lo que ya se dictó no se tira: se queda para revisarlo.
+    setModo(dicho.current.trim() ? "revisar" : modo);
+  };
+  /** El dictado no sirve en este celular: se graba una nota y la escucha el servidor. */
+  const grabarEnSuLugar = () => {
+    dictadoFallo.current = true;
+    rendirse(puedeGrabar() ? "grabando" : "sordo");
+  };
 
   const empezar = () => {
     oyoAlgo = false;
+    inicioVuelta = performance.now();
     const d = new Dictador();
     actual = d;
     d.lang = "es-MX";
     // Una frase por vuelta: en modo continuo, Chrome en Android repite lo ya dicho.
-    // Las pausas no lo cortan porque `onend` vuelve a empezar.
     d.continuous = false;
     d.interimResults = true;
     d.onresult = (e) => {
       const { seguro, aMedias } = leerResultados(e.results);
-      if (seguro || aMedias) oyoAlgo = true;
+      if (seguro || aMedias) {
+        oyoAlgo = true;
+        ultimaVoz = performance.now();
+      }
       dicho.current = juntarDictado(antes, seguro, aMedias);
       cambiarTexto.current(dicho.current);
     };
     d.onerror = (e) => {
       if (!vivo || e.error === "aborted" || e.error === "no-speech") return;
-      vivo = false;
-      // Lo que ya se dictó no se tira: se queda para revisarlo.
-      if (dicho.current.trim()) setModo("revisar");
-      else setModo(DICTADO_NO_DISPONIBLE.has(e.error) && puedeGrabar() ? "grabando" : "sordo");
+      // Sin permiso del micrófono no hay más que hacer; con permiso, el que falla es el dictado.
+      if (e.error === "not-allowed" && !permiso) rendirse("sinPermiso");
+      else grabarEnSuLugar();
     };
     d.onend = () => {
       if (!vivo) return;
+      const ahora = performance.now();
       if (oyoAlgo) {
-        // Android corta el dictado en cada pausa: se sigue escuchando donde iba.
         antes = dicho.current;
-        try {
-          empezar();
-          return;
-        } catch {}
+        cortadas = 0;
+      } else if (ahora - inicioVuelta < 1500) {
+        cortadas++;
       }
-      vivo = false;
-      setModo(dicho.current.trim() ? "revisar" : "sordo");
+      if (cortadas >= 3) return grabarEnSuLugar();
+      if (ahora - ultimaVoz > PACIENCIA_MS) return rendirse("sordo");
+      try {
+        empezar();
+      } catch {
+        grabarEnSuLugar();
+      }
     };
     d.start();
   };
 
-  try {
-    empezar();
-  } catch {
-    vivo = false;
-    setModo(puedeGrabar() ? "grabando" : "sordo");
+  const arrancar = () => {
+    if (!vivo) return;
+    ultimaVoz = performance.now();
+    try {
+      empezar();
+    } catch {
+      grabarEnSuLugar();
+    }
+  };
+
+  if (typeof navigator.mediaDevices?.getUserMedia === "function") {
+    navigator.mediaDevices
+      .getUserMedia({ audio: true })
+      .then((stream) => {
+        // Solo era para el permiso: el dictado usa el micrófono por su cuenta.
+        stream.getTracks().forEach((t) => t.stop());
+        permiso = true;
+        arrancar();
+      })
+      .catch((error: unknown) => rendirse(sinPermiso(error) ? "sinPermiso" : "sordo"));
+  } else {
+    arrancar();
   }
+
   terminar.current = () => {
+    if (!vivo) return;
     vivo = false;
     actual?.stop();
     setModo(dicho.current.trim() ? "revisar" : "sordo");
@@ -296,6 +357,11 @@ function dictar({ dicho, cambiarTexto, terminar, setModo }: Oido): () => void {
     actual?.abort();
   };
 }
+
+/** El celular (o quien lo usa) negó el micrófono. */
+const sinPermiso = (error: unknown) =>
+  error instanceof DOMException &&
+  (error.name === "NotAllowedError" || error.name === "SecurityError");
 
 /** La nota de voz, para los celulares que no saben dictar. */
 function grabar({ enviarAudio, terminar, barras, setModo, setSegundos }: Oido): () => void {
@@ -356,9 +422,9 @@ function grabar({ enviarAudio, terminar, barras, setModo, setSegundos }: Oido): 
       }, 250);
       moverBarras(stream);
     })
-    .catch(() => {
+    .catch((error: unknown) => {
       callar();
-      if (vivo) setModo("sordo");
+      if (vivo) setModo(sinPermiso(error) ? "sinPermiso" : "sordo");
     });
 
   /** Las barras suben y bajan con la voz. */
