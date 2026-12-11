@@ -1,6 +1,6 @@
 import { fechaLarga, horaCorta, lugar } from "@/components/evento/formato";
 import { corto } from "@/components/mesa/acomodo";
-import { countGuests, type Event, type Guest } from "@/lib/schema";
+import { countGuests, type ChatResponse, type Event, type Guest } from "@/lib/schema";
 
 /** Lo que dice el panel. Aquí se decide quién ya es seguro y a quién hay que recordarle. */
 
@@ -30,7 +30,12 @@ export function comoVan(invitados: Guest[]): string | null {
   const ya = personas(invitados.filter(confirmo));
   const faltan = personas(invitados.filter(falta));
   if (!ya && !faltan) return null;
-  if (!ya) return "Nadie ha confirmado todavía";
+  // "Van 7" y "nadie ha confirmado" parecía contradecirse: se dice de dónde salen los 7.
+  if (!ya) {
+    return invitados.filter(falta).length === 1
+      ? "Lo dijo en el chat. Falta que confirme."
+      : "Lo dijeron en el chat. Falta que confirmen.";
+  }
   if (!faltan) return ya === 1 ? "Ya confirmó" : `Ya confirmaron los ${ya}`;
   return `${ya} ya ${ya === 1 ? "confirmó" : "confirmaron"} y ${faltan} sin confirmar`;
 }
@@ -118,6 +123,22 @@ export function noticia(antes: Guest[], ahora: Guest[], ausente: boolean): strin
       : `${quienes} confirmó${otros ? ` con ${otros} más` : ""}`;
   return `${frase}.${cuenta(ahora)}`;
 }
+
+/** Cambió el lugar pero no la dirección: el mapa seguiría llevando al de antes. `null` = todo bien. */
+export function direccionDeAntes(
+  cambios: ChatResponse["changes"],
+  { place_name, address }: Pick<Event, "place_name" | "address">,
+): string | null {
+  const nuevo = cambios.find((c) => c.label === "Lugar");
+  if (!nuevo || !address || cambios.some((c) => c.label === "Dirección")) return null;
+  // Mientras no llega el evento nuevo no se dice nada. Y si la dirección ya es ese lugar, está bien.
+  if (place_name !== nuevo.after || lugar(place_name, address).detalle !== address) return null;
+  return address;
+}
+
+/** El Anfitrión a veces escribe "9:00 PM"; en toda la página se lee "9:00 p.m.". */
+export const horasClaras = (texto: string) =>
+  texto.replace(/(\d)\s?([ap])(?:m\b|\.\s?m\b)\.?/gi, (_, n: string, cual: string) => `${n} ${cual.toLowerCase()}.m.`);
 
 /** La dirección pública. Nunca sale de la dirección de la pantalla: ahí va la llave del panel. */
 export const enlacePublico = (origen: string, slug: string) => `${origen}/e/${slug}`;

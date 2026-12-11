@@ -58,7 +58,7 @@ export function Escena({
   const celebra = celebrar !== undefined;
   // Si la cuenta sube con la página abierta, solo se sientan los que llegaron.
   const [habia, setHabia] = useState({ total: asientos.length, desde: asientos.length });
-  if (habia.total !== asientos.length) {
+  if (habia.total !== asientos.length || (celebra && habia.desde !== asientos.length)) {
     setHabia({
       total: asientos.length,
       desde: celebra ? asientos.length : Math.min(habia.total, asientos.length),

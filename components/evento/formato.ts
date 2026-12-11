@@ -24,18 +24,32 @@ export function horaCorta(time: string): string {
   return `${h % 12 || 12}:${minutos} ${h < 12 ? "a.m." : "p.m."}`;
 }
 
+/** Sin acentos ni mayúsculas, y del mismo largo que el original. */
+const plano = (s: string) =>
+  s.replace(/\p{L}/gu, (letra) => letra.normalize("NFD")[0]).toLowerCase();
+/** Nadie escribe así en una invitación: en su lugar va la dirección. */
+const DE_QUIEN_INVITA = /^(?:la )?casa del? (?:la )?(?:organizador|anfitrion)a?$/;
+
 /** Separa el nombre del lugar de su dirección, sin repetirlo. */
-export function lugar(placeName: string | null, address: string) {
-  const nombre = placeName?.trim();
+export function lugar(placeName: string | null, direccion: string) {
+  const nombre = placeName?.trim().normalize();
+  const address = direccion.trim().normalize();
   // "El parque" no dice nada nuevo si la dirección ya es "Parque Metropolitano, Zapopan".
   const comun = /^(?:el|la|los|las)\s+(\S+)$/i.exec(nombre ?? "")?.[1].toLowerCase();
-  if (!nombre || (comun && address.toLowerCase().startsWith(`${comun} `))) {
+  // Lo que sigue del nombre en la dirección: "Salón Los Arcos" + "Salon Los Arcos, Vallarta 2000".
+  const sigue = nombre && plano(address).startsWith(plano(nombre)) ? address.slice(nombre.length) : null;
+  if (
+    !nombre ||
+    DE_QUIEN_INVITA.test(plano(nombre)) ||
+    (comun && address.toLowerCase().startsWith(`${comun} `)) ||
+    // "Casa" y "Casa de Ian, Calle Roble 45": la dirección ya trae el nombre completo.
+    (sigue && /^ del? /i.test(sigue))
+  ) {
     const [primero, ...resto] = address.split(",");
     return { nombre: primero.trim(), detalle: resto.join(",").trim() || null };
   }
-  const resto = address.toLowerCase().startsWith(nombre.toLowerCase())
-    ? address.slice(nombre.length).replace(/^[\s,]+/, "")
-    : address;
+  // "Casa" no parte "Casablanca".
+  const resto = sigue === null || /^[\p{L}\p{N}]/u.test(sigue) ? address : sigue.replace(/^[\s,]+/, "");
   return { nombre, detalle: resto || null };
 }
 

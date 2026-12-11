@@ -41,7 +41,10 @@ export function Quienes({
           {pendientes.length > 0 && (
             <>
               <p className={css.porque}>
-                {uno
+                {/* Si nadie ha confirmado, arriba ya dice que lo dijeron en el chat. */}
+                {!ya.length
+                  ? `Con este mensaje ${uno ? "le" : "les"} llega la invitación.`
+                  : uno
                   ? "Dijo que sí en el chat que subiste. Falta que confirme en la invitación."
                   : "Dijeron que sí en el chat que subiste. Falta que confirmen en la invitación."}
               </p>

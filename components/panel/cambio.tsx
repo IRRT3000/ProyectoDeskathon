@@ -2,9 +2,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { enfocar } from "@/components/mesa/enfocar";
 import base from "@/components/mesa/hoja.module.css";
-import type { ChatResponse } from "@/lib/schema";
+import type { ChatResponse, Event } from "@/lib/schema";
 import { Pensando } from "./iconos";
-import { porWhatsApp } from "./textos";
+import { direccionDeAntes, porWhatsApp } from "./textos";
 import css from "./panel.module.css";
 import globo from "./quienes.module.css";
 
@@ -45,18 +45,23 @@ export const Respuesta = ({ texto }: { texto: string }) => (
 export function Resultado({
   pedido,
   chat: { changes, reply, whatsapp_text: aviso },
+  evento,
   enlace,
   publica,
   alVolver,
 }: {
   pedido: string;
   chat: ChatResponse;
+  evento: Event;
   enlace: string;
   /** La dirección de la invitación, si ya está publicada. */
   publica: string | null;
   alVolver: () => void;
 }) {
   const [primero, ...otros] = changes.filter((c) => c.before !== c.after);
+  // El cupo no sale en la invitación.
+  const soloCupo = changes.every((c) => c.label === "Cupo");
+  const sigue = direccionDeAntes(changes, evento);
   const volver = (clase: string) => (
     <button type="button" className={clase} onClick={alVolver}>
       Volver al panel
@@ -95,9 +100,16 @@ export function Resultado({
           {before && <p className={css.antes}>Antes: {before}</p>}
         </div>
       ))}
+      {primero && <p className={css.dicho}>{junta(reply)}</p>}
+      {sigue && (
+        <p className={css.dicho}>
+          La dirección sigue siendo <b>{sigue}</b>. Si también cambió, escríbela en el panel.
+        </p>
+      )}
       {primero && publica && (
         <p className={css.quedo}>
-          Ya cambió en la invitación.{aviso && " Falta avisarle al grupo."}
+          {soloCupo ? "Ya quedó guardado." : "Ya cambió en la invitación."}
+          {aviso && " Falta avisarle al grupo."}
         </p>
       )}
       {aviso ? (
@@ -124,7 +136,6 @@ export function Resultado({
         </>
       ) : (
         <>
-          {primero && <p className={css.dicho}>{reply}</p>}
           <div className={base.pie}>{volver(base.principal)}</div>
           {primero && publica && <VerInvitacion a={publica} />}
         </>

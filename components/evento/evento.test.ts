@@ -26,6 +26,20 @@ test("el lugar no repite el nombre en la dirección", () => {
   assert.deepEqual(lugar(null, "Parque Metropolitano, Zapopan, Jalisco"), parque);
   assert.deepEqual(lugar("El parque", "Parque Metropolitano, Zapopan, Jalisco"), parque);
   assert.equal(lugar("La casona", "Reforma 12, Zapopan").nombre, "La casona");
+  // Casos reales: se repetía por un acento, o porque el agente puso "Casa del organizador".
+  assert.deepEqual(lugar("Salón Los Arcos", "Salon Los Arcos, Av Vallarta 2000"), {
+    nombre: "Salón Los Arcos",
+    detalle: "Av Vallarta 2000",
+  });
+  for (const generico of ["Casa del organizador", "casa de la anfitriona", "Casa del anfitrión", "Casa"]) {
+    assert.deepEqual(lugar(generico, "Casa de Ian, Calle Roble 45, Centro"), {
+      nombre: "Casa de Ian",
+      detalle: "Calle Roble 45, Centro",
+    });
+  }
+  assert.deepEqual(lugar("Mi casa", "Calle Hidalgo 45"), { nombre: "Mi casa", detalle: "Calle Hidalgo 45" });
+  assert.deepEqual(lugar("parque méxico", "Parque Mexico"), { nombre: "parque méxico", detalle: null });
+  assert.deepEqual(lugar("Casa", "Casablanca 12"), { nombre: "Casa", detalle: "Casablanca 12" });
   assert.match(enlaceMapa("Río #5 & Mar"), /query=R%C3%ADo%20%235%20%26%20Mar$/);
 });
 

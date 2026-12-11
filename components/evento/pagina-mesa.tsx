@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { ambienteDe } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
@@ -11,10 +11,9 @@ import { Palomita } from "@/components/panel/iconos";
 import { esRecien, useLlave } from "@/components/panel/llave";
 import { enlacePublico, invitacion, porWhatsApp } from "@/components/panel/textos";
 import type { GuestStatus, PublicEvent, RsvpRequest } from "@/lib/schema";
-import { useCambio, type Cambio } from "./al-dia";
+import { useDatos, type Dato as UnDato, type Datos } from "./al-dia";
 import { cuantosVan, ErrorApi, responder, useAlDia } from "./api";
 import { enlaceCalendario } from "./calendario";
-import { fechaLarga, horaCorta, lugar, mayuscula } from "./formato";
 import { Formulario } from "./formulario";
 import { guardar, useGuardado } from "./guardado";
 import { Llegar, useMapa } from "./llegar";
@@ -32,12 +31,13 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
   const llave = useLlave(slug);
   const [recien] = useState(() => esRecien(slug));
   const mapa = useMapa(evento.address);
-  const visto = useCambio(evento);
-  // Quien organiza ya sabe qué cambió.
-  const cambio = llave ? null : visto;
+  const { datos, aviso: cambio } = useDatos(evento);
+  // Quien organiza ya sabe qué cambió: solo lee lo de ahora.
+  const cuando = llave ? sinMarcas(datos) : datos;
   const [yaHabiaDicho, setYaHabiaDicho] = useState(false);
-  const [cerroAhora, setCerroAhora] = useState(false);
-  const cerrado = !evento.rsvp_open || cerroAhora;
+  /** Nos enteramos al contestar; vale hasta que el evento vuelve a leerse, por si se reabren. */
+  const [cerroAhora, setCerroAhora] = useState<PublicEvent | null>(null);
+  const cerrado = !evento.rsvp_open || cerroAhora === evento;
   const sinLugar = cerrado || evento.full;
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -65,6 +65,16 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
       <p className={css.entrada}>Mándala al grupo para que confirmen.</p>
     </>
   );
+
+  // Si se cerró o se llenó mientras la veía, el botón que iba a tocar ya no está: el foco va al título.
+  const [alAbrir] = useState({ cerrado, lleno: evento.full });
+  const hoja = useRef<HTMLDivElement>(null);
+  const estaba = useRef(sinLugar);
+  useEffect(() => {
+    if (estaba.current === sinLugar) return;
+    estaba.current = sinLugar;
+    if (document.activeElement === document.body) enfocar(hoja.current?.querySelector("h1") ?? null);
+  }, [sinLugar]);
 
   const yaNadieMas = (
     <p className={css.entrada}>
@@ -97,7 +107,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
     } catch (error) {
       if (error instanceof ErrorApi && error.codigo === "confirmaciones_cerradas") {
         cambiarVista(() => {
-          setCerroAhora(true);
+          setCerroAhora(evento);
           setContestando(null);
           // Se queda a la vista lo que ya tenía guardado.
           if (guardado) setAviso("Ya se cerraron las respuestas. Tu cambio no se guardó.");
@@ -182,7 +192,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
         {cerrado && !llave && (
           <p className={css.entrada}>Si cambiaron tus planes, escríbele a quien te invitó.</p>
         )}
-        <Cuando evento={evento} cambio={cambio} />
+        <Cuando titulo={evento.title} datos={cuando} />
         {llave && (
           <>
             {sinLugar && (!cerrado || status === "si") && yaNadieMas}
@@ -239,7 +249,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
             ? `${van ? `${personas(van)} y se` : "Se"} cerraron las respuestas. Si quieres ir, escríbele a quien te invitó.`
             : `${personas(van)} y es el máximo. Pregúntale a quien te invitó si se libera un lugar.`}
         </p>
-        <Cuando evento={evento} cambio={cambio} />
+        <Cuando titulo={evento.title} datos={cuando} />
         <div className={base.pie}>
           <a
             className={base.principal}
@@ -271,7 +281,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
         {novedad ? (
           <>
             {yaQuedo}
-            <Cuando evento={evento} cambio={cambio} />
+            <Cuando titulo={evento.title} datos={cuando} />
           </>
         ) : (
           <>
@@ -282,8 +292,8 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
             >
               {evento.title}
             </h1>
-            <FechaYHora evento={evento} cambio={cambio} />
-            <Donde evento={evento} cambio={cambio} />
+            <FechaYHora datos={cuando} />
+            <Donde datos={cuando} />
             {van > 0 && <Van cuantos={van} />}
           </>
         )}
@@ -334,12 +344,17 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
         alto={llave ? "100svh - 22rem" : "100svh - 19rem"}
         etiqueta={describir(mesa.gente as number, mesa.tu)}
       />
-      <div className={base.hoja}>
+      <div ref={hoja} className={base.hoja}>
         <div className={base.columna}>
           {contenido}
           <p role="status" className="sr-only">
-            {cambio &&
-              `Cambió el evento: ${fechaLarga(evento.date)}, ${horaCorta(evento.time)}, ${dondeEs(evento)}`}
+            {[
+              !llave && cambio,
+              cerrado && !alAbrir.cerrado && "Ya se cerraron las respuestas",
+              evento.full && !alAbrir.lleno && "Ya no hay lugar",
+            ]
+              .filter(Boolean)
+              .join(". ")}
           </p>
           <footer className={css.firma}>Hecho con EVENTO.AI</footer>
         </div>
@@ -368,7 +383,11 @@ function Van({
   const [alAbrir] = useState(cuantos);
   return (
     <p className={css.van}>
-      <b key={cuantos} data-nuevo={nuevo || undefined} data-vivo={cuantos !== alAbrir || undefined}>
+      <b
+        key={cuantos}
+        data-nuevo={(nuevo && cuantos === alAbrir) || undefined}
+        data-vivo={cuantos !== alAbrir || undefined}
+      >
         {cuantos}
       </b>{" "}
       {cuantos === 1 ? "ya dijo que sí" : "ya dijeron que sí"}
@@ -459,55 +478,52 @@ const Llevar = ({ cosas }: { cosas: string[] }) =>
     </section>
   );
 
-const fechaDe = ({ date }: PublicEvent) => mayuscula(fechaLarga(date));
-const finDe = ({ end_time }: PublicEvent) => (end_time ? `a ${horaCorta(end_time)}` : "");
-function dondeEs({ place_name, address }: PublicEvent) {
-  const { nombre, detalle } = lugar(place_name, address);
-  return [nombre, detalle].filter(Boolean).join(", ");
-}
-
-type Datos = { evento: PublicEvent; cambio: Cambio | null };
+const sinMarcas = (datos: Datos) =>
+  Object.fromEntries(Object.entries(datos).map(([que, { ahora }]) => [que, { ahora }])) as Datos;
 
 /** Un dato que pudo cambiar con la página abierta: se tacha el de antes y entra el nuevo, marcado. */
-function Dato({ de, evento, cambio }: Datos & { de: (evento: PublicEvent) => string }) {
-  const ahora = de(evento);
-  const antes = cambio && de(cambio.antes);
-  if (!cambio || antes === ahora) return ahora;
+function Dato({ ahora, antes, quieto }: UnDato) {
+  if (antes === undefined) return ahora;
+  if (!ahora && quieto) return null;
   return (
-    <span key={ahora} className={css.cambio} data-quieto={cambio.quieto || undefined}>
-      <del aria-hidden>{antes}</del>
-      <ins>{ahora}</ins>
+    <span key={ahora} className={css.cambio} data-quieto={quieto || undefined}>
+      {antes && (
+        <del aria-hidden>
+          <s>{antes}</s>
+        </del>
+      )}
+      {ahora && <ins>{ahora}</ins>}
     </span>
   );
 }
 
-const FechaYHora = ({ evento, cambio }: Datos) => (
+const FechaYHora = ({ datos: { fecha, hora, fin } }: { datos: Datos }) => (
   <p className={css.cuando}>
-    <Dato de={fechaDe} evento={evento} cambio={cambio} />,{" "}
+    <Dato {...fecha} />{" "}
     <span className={css.junto}>
-      <Dato de={(e) => horaCorta(e.time)} evento={evento} cambio={cambio} />
+      <Dato {...hora} />
     </span>
-    {evento.end_time && (
+    {(fin.ahora || fin.antes) && (
       <>
         {" "}
         <span className={css.junto}>
-          <Dato de={finDe} evento={evento} cambio={cambio} />
+          <Dato {...fin} />
         </span>
       </>
     )}
   </p>
 );
 
-const Donde = (datos: Datos) => (
+const Donde = ({ datos }: { datos: Datos }) => (
   <p className={css.donde}>
-    <Dato de={dondeEs} {...datos} />
+    <Dato {...datos.lugar} />
   </p>
 );
 
-const Cuando = (datos: Datos) => (
+const Cuando = ({ titulo, datos }: { titulo: string; datos: Datos }) => (
   <div className={css.resumen}>
-    <p className={css.nombre}>{datos.evento.title}</p>
-    <FechaYHora {...datos} />
-    <Donde {...datos} />
+    <p className={css.nombre}>{titulo}</p>
+    <FechaYHora datos={datos} />
+    <Donde datos={datos} />
   </div>
 );

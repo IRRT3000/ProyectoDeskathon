@@ -3,24 +3,26 @@ import { useSyncExternalStore } from "react";
 /** Textos que recuerda este celular. */
 
 // Si el navegador no deja guardar (modo privado), al menos dura mientras la página siga abierta.
-// Primero va lo guardado: otra pestaña pudo cambiarlo.
+// Aquí solo queda lo que no se pudo guardar: lo demás lo puede cambiar otra pestaña.
 const memoria = new Map<string, string>();
 const avisar = new Set<() => void>();
 
 export function leer(llave: string): string | null {
+  const enMemoria = memoria.get(llave);
+  if (enMemoria) return enMemoria;
   try {
-    return localStorage.getItem(llave) ?? memoria.get(llave) ?? null;
+    return localStorage.getItem(llave);
   } catch {
-    return memoria.get(llave) ?? null;
+    return null;
   }
 }
 
 export function recordar(llave: string, texto: string) {
-  memoria.set(llave, texto);
   try {
     localStorage.setItem(llave, texto);
+    memoria.delete(llave);
   } catch {
-    // Se queda en memoria.
+    memoria.set(llave, texto);
   }
   avisar.forEach((f) => f());
 }

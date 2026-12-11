@@ -44,3 +44,10 @@ Si lo cambiaste porque 5.5 te dio error, avísanos con el mensaje: con la llave 
 - Cuando la hora es dudosa, la segunda opción puede salir como "No, 5:00 a.m.". Para una fiesta casi nunca tiene sentido, y la pantalla ya ofrece "Elegir otra hora". Conviene mandar solo "Sí, 5:00 p.m." cuando la otra hora cae de madrugada.
 - Que el texto del Diseñador siempre hable del evento real: una boda no puede decir "Se prende el carbón". Eso se vio solo en los ejemplos, pero vale la pena probar una boda y un cumpleaños con datos reales.
 - Guardar el lugar tal como lo escribe el organizador, sin agregarle ciudad ni estado. Hoy ya es así: solo hay que conservarlo.
+
+## De la segunda prueba con usuarios
+
+- **La invitación abierta ahora pregunta cada 5 segundos** a `GET /api/events/{slug}`, solo mientras está a la vista. Así la hora cambia sola en el celular del invitado cuando pides "cámbialo a las 6". Ya funciona con tu ruta tal como está; solo conviene que siga siendo ligera, sin caché y sin tope por IP, porque el día del demo varios celulares pueden salir con la misma.
+- **El regreso del Verificador ahora se ve mucho más:** una flecha roja hacia el Diseñador durante 2.5 segundos. Que la frase tenga 70 letras como máximo.
+- **Cuando el Diseñador corrige, que diga qué:** "Quité «esta noche»: es a las 5 de la tarde", en lugar de "Corregí el texto".
+- Que la descripción no agregue nada que no se dijo en el chat, como "parrilla encendida" o un cupo.

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cambiar } from "./ejemplo";
 
-const evento = { time: "17:00", end_time: null, bring_items: ["Una silla"] };
+const evento = { time: "17:00", end_time: null, place_name: null, address: "Parque Metropolitano, Zapopan", bring_items: ["Una silla"] };
 const pedir = (pedido: string) => cambiar(evento, pedido);
 
 test("el ejemplo respeta la hora que se pide", () => {
@@ -26,4 +26,21 @@ test("solo agrega a la lista lo que se menciona", () => {
 test("si no hay nada que cambiar, no inventa un cambio", () => {
   assert.equal(pedir("cámbialo a las 5").chat.whatsapp_text, null);
   assert.deepEqual(pedir("hazlo más divertido").chat.changes, []);
+});
+
+test("frases que se entendían al revés", () => {
+  assert.equal(pedir("cámbialo a las 7 a mi casa").event.time, "19:00");
+  assert.equal(pedir("cámbialo para las 7").event.time, "19:00");
+  assert.deepEqual(pedir("ya no lleven silla").event, { bring_items: [] });
+  assert.deepEqual(pedir("cámbialo a las 7:75").chat.changes, []);
+  const largo = pedir(`que lleven ${"algo rico ".repeat(20)}`).event.bring_items!.at(-1)!;
+  assert.ok(largo.length <= 80);
+});
+
+test("el ejemplo también enseña un cambio a medias y un lugar sin dirección", () => {
+  const { event, chat } = pedir("que sea en la terraza de Pau a las 9 y quita a Beto");
+  assert.equal(event.place_name, "La terraza de Pau");
+  assert.equal(event.time, "21:00");
+  assert.match(chat.reply, /No pude quitar a Beto/);
+  assert.ok(!chat.changes.some((c) => c.label === "Dirección"));
 });
