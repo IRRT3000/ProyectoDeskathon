@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
 import base from "@/components/mesa/hoja.module.css";
 import { letra } from "@/components/mesa/letra";
-import { guardarLlave, recordarUltimo } from "@/components/panel/llave";
+import { guardarLlave, marcarRecien, recordarUltimo, useUltimoPanel } from "@/components/panel/llave";
 import type { Answer } from "@/lib/schema";
 import {
   ErrorLegible,
@@ -46,6 +47,7 @@ export function Crear() {
   const [texto, setTexto] = useState("");
   const [falta, setFalta] = useState<string | null>(null);
   const [contestado, setContestado] = useState<Contestado>({});
+  const ultimo = useUltimoPanel();
   const router = useRouter();
   const archivo = useRef<HTMLInputElement>(null);
   const trabajo = useRef<AbortController>(null);
@@ -134,6 +136,7 @@ export function Crear() {
         guardarLlave(respuesta.slug, borrador.adminToken);
         const titulo = respuestas.find((r) => r.field === "title")?.value ?? borrador.event.title;
         recordarUltimo(respuesta.slug, titulo ?? "mi evento");
+        marcarRecien(respuesta.slug);
         // Desde la invitación, Atrás lleva al inicio y no a unas preguntas ya contestadas.
         router.replace(`/e/${respuesta.slug}`);
       } else {
@@ -228,7 +231,13 @@ export function Crear() {
               <p className={css.entrada}>Los que ya dijeron que sí entran solos.</p>
               <div className={base.pie}>{botonSubir("Subir captura")}</div>
               {botonEscribir("Escribirlo")}
-              <p className={css.nota}>No necesitas cuenta.</p>
+              {ultimo ? (
+                <Link href={`/panel/${ultimo.token}`} prefetch={false} className={css.miPanel}>
+                  <span>Ir al panel de {ultimo.titulo}</span>
+                </Link>
+              ) : (
+                <p className={css.nota}>No necesitas cuenta.</p>
+              )}
             </div>
           </div>
         </>
@@ -249,6 +258,7 @@ export function Crear() {
               id="plan"
               className={`${base.campo} ${css.texto}`}
               rows={8}
+              placeholder="Carne asada el sábado 19 a las 5 en el parque. Van Beto, y Mariana con su novio."
               autoFocus
               value={texto}
               onChange={(e) => {

@@ -66,6 +66,32 @@
   gap: 0.625rem;
 }
 
+/* Los botones de quien organiza. */
+.organiza {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.organiza > :is(a, button) {
+  width: auto;
+  flex: 1 1 auto;
+  padding-inline: 0.5rem;
+  white-space: nowrap;
+}
+
+.quedo {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.quedo svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+}
+
 .detalles {
   margin-top: 1.75rem;
 }
@@ -151,6 +177,17 @@
   .van b[data-nuevo] {
     animation: subio 0.42s cubic-bezier(0.23, 1, 0.32, 1) 1.15s both;
   }
+
+  .quedo svg {
+    animation: servir 0.42s cubic-bezier(0.23, 1, 0.32, 1) 0.5s both;
+  }
+}
+
+@keyframes servir {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(1.2);
+  }
 }
 
 @keyframes subio {
@@ -162,21 +199,4 @@
     opacity: 1;
     transform: translateY(-8%) scale(1.25);
   }
-}
-
-/* Del mismo papel que los nombres de la mesa. Solo la ve quien organiza. */
-.miPanel {
-  position: absolute;
-  z-index: 40;
-  top: max(0.75rem, env(safe-area-inset-top));
-  right: 0.75rem;
-  display: flex;
-  min-height: 2.75rem;
-  align-items: center;
-  padding-inline: 0.875rem;
-  border-radius: 0.25rem;
-  background: #fff8ea;
-  color: #2a1410;
-  font-weight: 800;
-  box-shadow: 0 2px 0 #0004;
 }

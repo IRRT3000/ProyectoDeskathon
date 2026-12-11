@@ -20,7 +20,7 @@ La mesa también es el panel. Cada respuesta cambia algo que se ve en la mesa, y
 
 1. **Panel.** Mesa arriba con "Van 8 personas", lista abajo y, fijo al pie, "¿Qué quieres cambiar?". Al final, lo último que hicieron los agentes y "Ver todo".
 2. **Panel después de un cambio.** "6:00 p.m." grande y "5:00 p.m." tachado. Debajo, el aviso listo y el botón "Avisar por WhatsApp".
-3. **Panel sin invitados.** Mesa vacía y el botón "Compartir invitación".
+3. **Panel sin invitados.** Mesa vacía y el botón "Compartir por WhatsApp".
 4. **Invitado: "Tal vez".** Su silla separada, "Anotado: tal vez" y "Cambiar mi respuesta". No se le dice que su lugar está apartado.
 5. **Invitado: "No puedo".** "Gracias por avisar" y "Cambiar mi respuesta".
 6. **Invitado: ya no hay lugar, o ya no se puede confirmar.**

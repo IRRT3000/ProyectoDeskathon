@@ -54,7 +54,7 @@ export function Portada({ yaVisto }: { yaVisto: boolean }) {
         gente={FAMILIAS}
         tu="libre"
         entrada={sentados ? undefined : "oculta"}
-        alto="100svh - 22rem"
+        alto="100svh - 23.5rem"
         etiqueta="Los mensajes de un chat se convierten en personas sentadas a una mesa: Beto, Mariana con su novio, Chuy y Karla con sus dos niños. Queda una silla libre para ti."
       >
         {!sentados && (

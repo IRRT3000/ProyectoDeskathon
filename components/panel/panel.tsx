@@ -384,12 +384,12 @@ function Abierto({
             <>
               <Titular texto={titular(dichos)} clase={`${base.titulo} ${gala} ${gala && css.gala}`} />
               {novedad ? (
-                <p key={novedad} className={css.novedad} data-nueva>
+                <p key={novedad} className={`${css.novedad} ${css.comoVan}`} data-nueva>
                   <Palomita />
                   <span>{novedad}</span>
                 </p>
               ) : (
-                <p className={css.novedad}>
+                <p className={`${css.novedad} ${css.comoVan}`}>
                   <span>{van ?? "Cada persona que diga que sí se sienta en esta mesa."}</span>
                 </p>
               )}
@@ -402,7 +402,7 @@ function Abierto({
                     rel="noopener noreferrer"
                     href={porWhatsApp(invitacion(event), enlace)}
                   >
-                    Compartir invitación
+                    Compartir por WhatsApp
                   </a>
                   {dichos.length > 0 && (
                     <div className={gala && `${letraGala.variable} ${css.titulosGala}`}>

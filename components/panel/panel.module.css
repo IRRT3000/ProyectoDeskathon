@@ -130,6 +130,15 @@ main.sola {
   margin-top: 0.875rem;
 }
 
+/* Siempre guarda el alto de dos renglones: el botón no brinca cuando llega una noticia. */
+.comoVan {
+  min-height: 2.6em;
+}
+
+.comoVan + .compartir {
+  margin-top: 0.5rem;
+}
+
 .ultimo {
   margin-top: 2.25rem;
 }

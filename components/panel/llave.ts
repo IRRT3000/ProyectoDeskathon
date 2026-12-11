@@ -26,6 +26,11 @@ export function interpretarUltimo(texto: string | null) {
   }
 }
 
+/** El evento que se publicó hace un momento. Solo en memoria: al recargar ya no es novedad. */
+let recien: string | null = null;
+export const marcarRecien = (slug: string) => void (recien = slug);
+export const esRecien = (slug: string) => recien === slug;
+
 /** El panel de su último evento, para volver a él desde el inicio. */
 export function useUltimoPanel(): { titulo: string; token: string } | null {
   const texto = useRecuerdo(ULTIMO);

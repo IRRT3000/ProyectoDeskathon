@@ -159,8 +159,10 @@
   margin-top: 0.1875rem;
 }
 
-.globo .aqui {
-  color: #4b5a48;
+/* Como se ve un enlace en WhatsApp. Aquí no se toca. */
+.globo .enlace {
+  color: #0b4f78;
+  text-decoration: underline;
 }
 
 .recordar > a {

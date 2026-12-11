@@ -15,7 +15,7 @@ Quien recibe la invitación ve dónde es en un mapa chico, llega con un toque y 
 - [ ] Al apartar tu lugar aparece "Guardar en mi calendario": en Android abre Google Calendar con todo lleno; en iPhone y computadora descarga el evento
 - [x] Día, hora y zona horaria salen bien aunque el celular esté en otra zona. Un evento que termina después de medianoche acaba al día siguiente. Sin hora de fin, no se inventa una
 - [ ] El enlace en WhatsApp trae foto de la mesa (según la fiesta), nombre, día y hora. La foto pesa menos de 300 KB
-- [x] "Compartir invitación" y "Mandar este recordatorio" abren WhatsApp con el mensaje listo (hecho en ian-5)
+- [x] "Compartir por WhatsApp" y "Mandar este recordatorio" abren WhatsApp con el mensaje listo (hecho en ian-5)
 
 ## Usa del contrato
 

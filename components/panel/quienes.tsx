@@ -54,7 +54,7 @@ export function Quienes({
                 {a && <strong>{a}:</strong>} {texto}
               </p>
             ))}
-            <p className={css.aqui}>(aquí va el enlace de tu invitación)</p>
+            <p className={css.enlace}>{enlace}</p>
           </div>
           <a
             className={base.contorno}

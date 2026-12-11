@@ -1,12 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import { fechaLarga, horaCorta } from "@/components/evento/formato";
-import { enfocar } from "@/components/mesa/enfocar";
+import { enfocar, irAlCampo } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
 import { enPalabras, sentados } from "@/components/mesa/gente";
 import base from "@/components/mesa/hoja.module.css";
 import { countGuests, type Answer, type Question, type QuestionField } from "@/lib/schema";
 import type { Borrador } from "./api";
-import { pasos } from "./pasos";
 import {
   avisoDeFalta,
   OTRA,
@@ -17,12 +17,18 @@ import {
 } from "./respuestas";
 import css from "./crear.module.css";
 
-const CONTROL: Record<QuestionField, { tipo: string; otra: string; ejemplo?: string }> = {
-  title: { tipo: "text", otra: "Otro nombre", ejemplo: "Cumpleaños de Sofi" },
-  date: { tipo: "date", otra: "Elegir otra fecha" },
-  time: { tipo: "time", otra: "Elegir otra hora" },
-  address: { tipo: "text", otra: "Otro lugar", ejemplo: "Nombre o dirección" },
+/** `otra` abre el campo y `letrero` va arriba de él. */
+const CONTROL: Record<
+  QuestionField,
+  { tipo: string; otra: string; letrero: string; ejemplo?: string }
+> = {
+  title: { tipo: "text", otra: "Otro nombre", letrero: "¿Cómo se llama el evento?", ejemplo: "Cumpleaños de Sofi" },
+  date: { tipo: "date", otra: "Elegir otra fecha", letrero: "¿Qué día es?" },
+  time: { tipo: "time", otra: "Elegir otra hora", letrero: "¿A qué hora empieza?" },
+  address: { tipo: "text", otra: "Otro lugar", letrero: "¿En dónde es?", ejemplo: "Nombre o dirección" },
 };
+
+const idCampo = (field: QuestionField) => `pregunta-${field}-campo`;
 
 // Fuera del componente a propósito: si fuera nueva en cada render, React la repetiría
 // en cada letra y el aviso le quitaría el foco al campo. Sin preventScroll, porque el
@@ -62,7 +68,10 @@ export function Preguntas({
     e.preventDefault();
     if (faltan.length) {
       setIntento(true);
-      e.currentTarget.querySelector<HTMLInputElement>(`[data-campo="${faltan[0]}"] input`)?.focus();
+      irAlCampo(
+        document.getElementById(idCampo(faltan[0])) ??
+          e.currentTarget.querySelector<HTMLInputElement>(`[data-campo="${faltan[0]}"] input`),
+      );
       return;
     }
     alPublicar(respuestas);
@@ -90,13 +99,11 @@ export function Preguntas({
             {talvez && ` Tal vez: ${talvez}.`}
             {no && ` No puede: ${no}.`}
           </p>
-          <div className={css.renglones}>
-            {pasos(borrador.bitacora).map((paso) => (
-              <p key={paso.agente}>
-                <strong>{paso.agente}:</strong> {paso.detalle}
-              </p>
-            ))}
-          </div>
+          {questions.length > 0 && (
+            <p className={css.necesita}>
+              El Verificador solo necesita {questions.length === 1 ? "1 dato" : `${questions.length} datos`}:
+            </p>
+          )}
 
           {questions.map((q) => (
             <Pregunta
@@ -108,7 +115,7 @@ export function Preguntas({
             />
           ))}
 
-          <div className={`${base.pie} ${css.publicar}`}>
+          <div className={css.publicar}>
             <button type="submit" className={base.principal}>
               Publicar evento
             </button>
@@ -118,7 +125,11 @@ export function Preguntas({
               role="alert"
               className={base.falta}
             >
-              {intento && faltan.length ? avisoDeFalta(faltan) : aviso}
+              {intento && faltan.length ? null : aviso}
+            </p>
+            {/* Cada pregunta enseña lo suyo; quien no ve la pantalla lo oye todo junto. */}
+            <p role="alert" className="sr-only">
+              {intento && faltan.length ? avisoDeFalta(faltan) : null}
             </p>
           </div>
         </form>
@@ -139,14 +150,36 @@ function Pregunta({
   alCambiar: (valor: Valor) => void;
 }) {
   const { field, text, suggestions } = pregunta;
-  const { tipo, otra, ejemplo } = CONTROL[field];
+  const { tipo, otra, letrero, ejemplo } = CONTROL[field];
   const id = `pregunta-${field}`;
   const conOpciones = suggestions.length > 0;
   const opciones = [...suggestions, { label: otra, value: OTRA }];
+  const campo = useRef<HTMLInputElement>(null);
+  /** Eligió "Elegir otra hora": lo que falta es el campo, no una opción. */
+  const enOtra = conOpciones && valor.opcion === OTRA;
+  const aviso = falta && (
+    <p id={`${id}-falta`} className={base.falta}>
+      {avisoDeFalta([field])}
+    </p>
+  );
+
+  /** Un toque en "Elegir otra hora" abre de una vez el reloj. Con las flechas del teclado, no. */
+  function abrirCampo(e: MouseEvent) {
+    if (!e.detail) return;
+    flushSync(() => alCambiar({ ...valor, opcion: OTRA }));
+    irAlCampo(campo.current);
+    if (tipo === "text") return;
+    try {
+      campo.current?.showPicker();
+    } catch {
+      // Navegadores viejos: el campo ya quedó listo para tocarlo.
+    }
+  }
 
   return (
-    <div className={css.pregunta} data-campo={field} data-falta={falta}>
-      {conOpciones ? <h2 id={id}>{text}</h2> : <label htmlFor={`${id}-campo`}>{text}</label>}
+    <div className={css.pregunta} data-campo={field} data-falta={falta && !enOtra}>
+      {conOpciones ? <h2 id={id}>{text}</h2> : <label htmlFor={idCampo(field)}>{text}</label>}
+      {!enOtra && aviso}
       {conOpciones && (
         <div role="radiogroup" aria-labelledby={id} className={css.opciones}>
           {opciones.map((o) => (
@@ -156,20 +189,29 @@ function Pregunta({
                 name={id}
                 checked={valor.opcion === o.value}
                 onChange={() => alCambiar({ ...valor, opcion: o.value })}
+                onClick={o.value === OTRA ? abrirCampo : undefined}
+                aria-describedby={falta && !enOtra ? `${id}-falta` : undefined}
               />
               {o.label}
             </label>
           ))}
         </div>
       )}
-      {(!conOpciones || valor.opcion === OTRA) && (
+      {enOtra && (
+        <label htmlFor={idCampo(field)} className={css.letrero}>
+          {letrero}
+        </label>
+      )}
+      {enOtra && aviso}
+      {(!conOpciones || enOtra) && (
         <input
-          id={`${id}-campo`}
+          ref={campo}
+          id={idCampo(field)}
           className={base.campo}
           type={tipo}
           placeholder={ejemplo}
           maxLength={tipo === "text" ? (field === "title" ? 80 : 240) : undefined}
-          aria-label={conOpciones ? otra : undefined}
+          aria-describedby={falta ? `${id}-falta` : undefined}
           aria-invalid={falta}
           value={valor.escrito}
           onChange={(e) => alCambiar({ ...valor, escrito: e.target.value })}
