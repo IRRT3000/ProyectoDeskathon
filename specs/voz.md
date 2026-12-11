@@ -1,6 +1,6 @@
 # ian-10 y ricardo-10: Contar el plan con la voz
 
-**Estado:** Aprobada (Ian, viernes 11 dic, 4:20 p.m.)
+**Estado:** Terminada (unida a main el viernes 11 dic). Falta probarla en un celular de verdad.
 **Responsable:** Ian (pantalla) y Ricardo (servidor). Cada quien avanza sin esperar al otro.
 
 ## Qué hace
