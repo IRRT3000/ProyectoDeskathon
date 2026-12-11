@@ -1,6 +1,6 @@
 # Dibujos que faltan: respuestas del invitado y panel
 
-**Estado:** Aprobada
+**Estado:** Dibujos aprobados por Ian
 **Responsable:** Ian
 
 Plan de diseño. Sirve para programar ian-4, ian-5 e ian-7.
@@ -30,11 +30,11 @@ En la página del evento todo sigue a la vista, como está dibujada. Dos ajustes
 
 ## Listo cuando
 
-- [ ] Están las 7 en el lienzo, a 375 px, con los datos de `lib/datos-falsos.ts`
-- [ ] Sin leer la lista, se distingue quién confirmó y quién falta
-- [ ] Cada estado se entiende también con palabras, no solo con el dibujo
-- [ ] Hay un solo botón principal en cada pantalla
-- [ ] Pasan las reglas de [diseno.md](diseno.md)
+- [x] Están las 7 en el lienzo, a 375 px, con los datos de `lib/datos-falsos.ts`
+- [x] Sin leer la lista, se distingue quién confirmó y quién falta
+- [x] Cada estado se entiende también con palabras, no solo con el dibujo
+- [x] Hay un solo botón principal en cada pantalla
+- [x] Pasan las reglas de [diseno.md](diseno.md)
 
 ## Usa del contrato
 

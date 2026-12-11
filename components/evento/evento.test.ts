@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ErrorApi, responder } from "./api";
 import { contraste, tintas } from "./colores";
 import { enlaceMapa, fechaLarga, horaCorta, lugar } from "./formato";
+import { interpretar } from "./guardado";
 import { enLineas, unaLinea } from "./letrero";
 
 test("la fecha no cambia de día en ninguna zona horaria", () => {
@@ -57,4 +59,28 @@ test("el título usa todas las palabras y no deja nexos sueltos", () => {
   }
   assert.ok(unaLinea("AÑO").acento);
   assert.ok(!unaLinea("ANO").acento);
+});
+
+test("solo se usa una respuesta guardada si está completa", () => {
+  const buena = { name: "Ana", status: "si", party_size: 2, rsvp_token: "abc" };
+  assert.deepEqual(interpretar(JSON.stringify(buena)), buena);
+  for (const mala of [null, "", "{", "{}", JSON.stringify({ ...buena, status: "quizá" })]) {
+    assert.equal(interpretar(mala), null);
+  }
+});
+
+test("confirmar a alguien del chat no lo cuenta dos veces", async () => {
+  const solicitud = { status: "si" as const, party_size: 1, rsvp_token: null };
+  const abierto = { slug: "x", full: false };
+  assert.equal((await responder(abierto, { ...solicitud, name: "Beto" })).attending, 8);
+  assert.equal((await responder(abierto, { ...solicitud, name: "Ana" })).attending, 9);
+});
+
+test("con cupo lleno solo confirma quien ya había dicho que sí", async () => {
+  const lleno = { slug: "x", full: true };
+  const solicitud = { status: "si" as const, party_size: 1, rsvp_token: null };
+  await responder(lleno, { ...solicitud, name: "Chuy" });
+  await assert.rejects(responder(lleno, { ...solicitud, name: "Ana" }), ErrorApi);
+  await assert.rejects(responder(lleno, { ...solicitud, name: "Chuy", party_size: 4 }), ErrorApi);
+  await responder(lleno, { ...solicitud, name: "Ana", status: "no" });
 });

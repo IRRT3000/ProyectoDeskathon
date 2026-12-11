@@ -1,7 +1,7 @@
+import { enfocar } from "@/components/mesa/enfocar";
 import { sentados } from "@/components/mesa/gente";
 import { Mesa } from "@/components/mesa/mesa";
 import type { Avance } from "./api";
-import { enfocar } from "./enfocar";
 import { Plato } from "./iconos";
 import { pasos } from "./pasos";
 import css from "./crear.module.css";

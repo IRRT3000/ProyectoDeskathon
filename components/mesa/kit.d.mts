@@ -49,3 +49,10 @@ export type OpcionesMesa = {
   id?: string;
 };
 export function mesa(opciones?: OpcionesMesa): string;
+/** Dibujo redondo para contestar. */
+export function opcion(
+  tipo: "voy" | "talvez" | "nopuedo",
+  primary?: string,
+  lado?: number,
+  opciones?: { centro?: Centro; id?: string },
+): string;

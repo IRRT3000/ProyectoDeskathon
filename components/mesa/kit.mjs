@@ -330,7 +330,7 @@ export function mesa({ personas = 0, lugares, tuLugar = "ninguno", tu = { varian
 
   const j = juego(id), o = [], en = (x, y, f, g) => o.push(`<g ${t(x, y, g)}>${f}</g>`);
   o.push(j.defs, ...sitios.map(j.silla));
-  if (tengo) o.push(j.silla(mio));
+  if (tengo) o.push(`<g class="mesa-tu">${j.silla(mio)}</g>`);
   o.push(mantel(primary, accent, { ancho: W, alto: D, id: id + "h" }));
   // platos: uno por tipo de comida en defs
   const carta = CARTA[medio] ?? ["vacio"];
@@ -360,7 +360,7 @@ export function mesa({ personas = 0, lugares, tuLugar = "ninguno", tu = { varian
   if (conPlato) sirve(tuLugar === "ocupado" ? carta[0] : "vacio", W - 25, D / 2);
   if (resto) en(29, D / 2, plato("+" + resto, { radio: 20 }));
   gente.slice(0, n).forEach((p, i) => p && o.push(`<g class="mesa-persona" style="--i:${i}">${j.persona(sitios[i], p)}</g>`));
-  if (tuLugar === "ocupado") o.push(j.persona(mio, tu));
+  if (tuLugar === "ocupado") o.push(`<g class="mesa-tu">${j.persona(mio, tu)}</g>`);
 
   // letreros, en pixeles reales
   const f = letra / s, rotulo = (x, y, txt) => `<text x="${r1(x)}" y="${r1(y)}" text-anchor="middle">${esc(txt)}</text>`, textos = [];
