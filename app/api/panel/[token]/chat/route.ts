@@ -1,14 +1,24 @@
-import { NextResponse } from "next/server";
 import { atenderChatAnfitrion } from "@/lib/agentes/anfitrion";
-import { manejarErrorRuta, respuestaError } from "@/lib/api-utils";
-import { obtenerEventoPorToken } from "@/lib/db";
+import {
+  manejarErrorRuta,
+  respuestaError,
+  respuestaJson,
+  respuestaOptions,
+} from "@/lib/api-utils";
+import { obtenerEventoPorToken, verificarTopeLogsEvento } from "@/lib/db";
 import { ChatRequest, ChatResponse } from "@/lib/schema";
+
+export const maxDuration = 120;
+
+export async function OPTIONS() {
+  return respuestaOptions();
+}
 
 /**
  * POST /api/panel/[token]/chat
  * Recibe una instrucción en lenguaje natural del organizador, delega al Agente
- * Anfitrión (`editor.ts` / `asistente.ts`), registra en `agent_log` y devuelve
- * `{ reply, changes[], whatsapp_text }`.
+ * Anfitrión (que decide en un mismo JSON si es cambio o resumen), registra en `agent_log`
+ * y devuelve `{ reply, changes[], whatsapp_text }`.
  */
 export async function POST(
   request: Request,
@@ -25,6 +35,8 @@ export async function POST(
         404,
       );
     }
+
+    await verificarTopeLogsEvento(panel.event.id);
 
     let rawBody: unknown;
     try {
@@ -48,10 +60,7 @@ export async function POST(
 
     const respuesta = await atenderChatAnfitrion(parsed.data.message, panel);
 
-    return NextResponse.json(ChatResponse.parse(respuesta), {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
-    });
+    return respuestaJson(ChatResponse.parse(respuesta), 200);
   } catch (error) {
     return manejarErrorRuta(
       error,

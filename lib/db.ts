@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import {
@@ -19,6 +19,15 @@ import {
   type Extraction,
   type GuestStatus,
 } from "./schema";
+import {
+  LIMITE_INICIOS_EVENTO,
+  MAX_INVITADOS_EVENTO,
+  logErrorServidor,
+  sanitizarTexto,
+} from "./seguridad";
+
+export const MENSAJE_CUPO_LLENO =
+  "Ya no caben tantas personas. Si ya habías dicho que sí, escribe tu nombre como sales en el grupo y las mismas personas.";
 
 const EVENT_COLUMNS =
   "id, slug, state, title, description, date, time, end_time, timezone, place_name, address, bring_items, capacity, rsvp_open, design";
@@ -73,6 +82,31 @@ export interface BorradorCreado {
 
 let supabaseAdmin: SupabaseClient | null = null;
 
+/** Quita espacios sobrantes y comillas envolventes de una variable de entorno. */
+export function limpiarValorEnv(valor: string | undefined): string {
+  if (!valor) return "";
+  let limpio = valor.trim();
+  while (
+    limpio.length >= 2 &&
+    ((limpio.startsWith('"') && limpio.endsWith('"')) ||
+      (limpio.startsWith("'") && limpio.endsWith("'")))
+  ) {
+    limpio = limpio.slice(1, -1).trim();
+  }
+  return limpio;
+}
+
+/**
+ * Normaliza `SUPABASE_URL`: quita espacios, comillas, barras al final
+ * y un posible sufijo `/rest/v1` (porque el cliente de Supabase lo agrega solo).
+ */
+export function normalizarSupabaseUrl(valor: string | undefined): string {
+  return limpiarValorEnv(valor)
+    .replace(/\/+$/, "")
+    .replace(/\/rest\/v1$/i, "")
+    .replace(/\/+$/, "");
+}
+
 /**
  * Cliente de Supabase solo para servidor (usa la llave secreta / service_role).
  * Se inicializa bajo demanda para no fallar en build o pruebas sin variables.
@@ -80,9 +114,10 @@ let supabaseAdmin: SupabaseClient | null = null;
 function getSupabase(): SupabaseClient {
   if (supabaseAdmin) return supabaseAdmin;
 
-  const url = process.env.SUPABASE_URL;
-  const serviceKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  const url = normalizarSupabaseUrl(process.env.SUPABASE_URL);
+  const serviceKey = limpiarValorEnv(
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY,
+  );
 
   if (!url || !serviceKey) {
     throw new Error(
@@ -100,9 +135,32 @@ function getSupabase(): SupabaseClient {
   return supabaseAdmin;
 }
 
+/** Limpia saltos de línea y caracteres Unicode `\p{Cf}`/control en nombres. */
+export function limpiarNombre(nombre: string): string {
+  return sanitizarTexto(nombre, 60);
+}
+
+/** Limpia saltos de línea y caracteres Unicode `\p{Cf}`/control en títulos. */
+export function limpiarTitulo(titulo: string): string {
+  return sanitizarTexto(titulo, 80);
+}
+
+/** Evalúa si el conteo de filas `inicio` (ya escrita la nueva fila) excede el tope. */
+export function excedeTopeInicios(
+  totalDespuesDeInsertar: number,
+  limite = LIMITE_INICIOS_EVENTO,
+): boolean {
+  return totalDespuesDeInsertar > limite;
+}
+
+/** Genera una llave aleatoria de 16 bytes en hex (32 caracteres). Nunca se imprime. */
+export function generarTokenSeguro(): string {
+  return randomBytes(16).toString("hex");
+}
+
 /**
- * Limpia el título del evento y le agrega un sufijo aleatorio de 4 caracteres.
- * Ejemplo: "Carne Asada del Sábado" -> "carne-asada-del-sabado-a1b2".
+ * Limpia el título del evento y le agrega un sufijo aleatorio de 6 bytes en hex (12 caracteres),
+ * siguiendo `specs/seguridad.md`.
  */
 export function generarSlug(titulo: string | null): string {
   const base = (titulo ?? "evento")
@@ -113,8 +171,96 @@ export function generarSlug(titulo: string | null): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 50);
 
-  const sufijo = randomBytes(2).toString("hex");
+  const sufijo = randomBytes(6).toString("hex");
   return `${base || "evento"}-${sufijo}`;
+}
+
+/** Tope de seguridad: máx. 30 eventos nuevos por hora (`specs/seguridad.md`). */
+export async function verificarTopeEventosPorHora(
+  limite = 30,
+): Promise<void> {
+  const supabase = getSupabase();
+  const haceUnaHora = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+
+  const { count, error } = await supabase
+    .from("events")
+    .select("id", { count: "exact", head: true })
+    .gte("created_at", haceUnaHora);
+
+  if (error) {
+    logErrorServidor("db:tope-eventos", error);
+    return;
+  }
+
+  if ((count ?? 0) >= limite) {
+    throw new ErrorDb(
+      "demasiadas_solicitudes",
+      "Se crearon demasiados eventos en la última hora. Intenta un poco más tarde.",
+      429,
+    );
+  }
+}
+
+/**
+ * Escribe la fila `inicio` en `agent_log` ANTES de contar y cuenta ANTES de llamar a la IA.
+ * Si el evento supera los 40 inicios, lanza `ErrorDb("demasiadas_solicitudes", ..., 429)`.
+ */
+export async function reservarInicioAgente(
+  eventoId: string,
+  agente: AgentName,
+  detalle: string,
+  limite = LIMITE_INICIOS_EVENTO,
+): Promise<AgentLog> {
+  const log = await registrarLog(eventoId, agente, "inicio", detalle);
+  const supabase = getSupabase();
+
+  const { count, error } = await supabase
+    .from("agent_log")
+    .select("id", { count: "exact", head: true })
+    .eq("event_id", eventoId)
+    .eq("action", "inicio");
+
+  if (error) {
+    logErrorServidor("db:tope-inicios", error);
+    return log;
+  }
+
+  if (excedeTopeInicios(count ?? 0, limite)) {
+    throw new ErrorDb(
+      "demasiadas_solicitudes",
+      "Este evento alcanzó el límite de solicitudes por ahora. Intenta más tarde.",
+      429,
+    );
+  }
+
+  return log;
+}
+
+/** Tope de seguridad de lectura rápida: máx. 40 filas `inicio` por evento en `agent_log`. */
+export async function verificarTopeLogsEvento(
+  eventoId: string,
+  limite = LIMITE_INICIOS_EVENTO,
+): Promise<void> {
+  const supabase = getSupabase();
+
+  const { count, error } = await supabase
+    .from("agent_log")
+    .select("id", { count: "exact", head: true })
+    .eq("event_id", eventoId)
+    .eq("action", "inicio");
+
+  if (error) {
+    logErrorServidor("db:tope-logs", error);
+    return;
+  }
+
+  if ((count ?? 0) >= limite) {
+    throw new ErrorDb(
+      "demasiadas_solicitudes",
+      "Este evento alcanzó el límite de solicitudes por ahora. Intenta más tarde.",
+      429,
+    );
+  }
 }
 
 /**
@@ -124,7 +270,7 @@ export function generarSlug(titulo: string | null): string {
 export async function crearBorradorVacio(): Promise<BorradorCreado> {
   const supabase = getSupabase();
   const slug = generarSlug(null);
-  const adminToken = randomUUID();
+  const adminToken = generarTokenSeguro();
 
   const { data, error } = await supabase
     .from("events")
@@ -144,6 +290,25 @@ export async function crearBorradorVacio(): Promise<BorradorCreado> {
   }
 
   const evento = EventRow.parse(data);
+
+  // Escribe la fila antes de contar: si superó 30 eventos/hora, elimina el borrador excedente y responde 429.
+  const haceUnaHora = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const { count, error: countError } = await supabase
+    .from("events")
+    .select("id", { count: "exact", head: true })
+    .gte("created_at", haceUnaHora);
+
+  if (countError) {
+    logErrorServidor("db:tope-eventos", countError);
+  } else if ((count ?? 0) > 30) {
+    await supabase.from("events").delete().eq("id", evento.id);
+    throw new ErrorDb(
+      "demasiadas_solicitudes",
+      "Se crearon demasiados eventos en la última hora. Intenta un poco más tarde.",
+      429,
+    );
+  }
+
   return {
     id: evento.id,
     slug: evento.slug,
@@ -162,7 +327,12 @@ export async function guardarEvento(
 ): Promise<EventRow> {
   const supabase = getSupabase();
   const slug = generarSlug(eventoExtraido.title);
-  const adminToken = randomUUID();
+  const adminToken = generarTokenSeguro();
+
+  const tituloLimpio =
+    eventoExtraido.title !== null
+      ? limpiarTitulo(eventoExtraido.title) || null
+      : null;
 
   const { data, error } = await supabase
     .from("events")
@@ -170,7 +340,7 @@ export async function guardarEvento(
       slug,
       admin_token: adminToken,
       state: "borrador",
-      title: eventoExtraido.title,
+      title: tituloLimpio,
       description: eventoExtraido.description,
       date: fechaResuelta,
       time: eventoExtraido.when?.time ?? null,
@@ -200,25 +370,14 @@ export async function guardarEvento(
       "Borrador del evento guardado",
     );
   } catch (logError) {
-    console.warn(
-      `[guardarEvento] No se pudo registrar el log inicial para el evento ${evento.id}:`,
-      logError,
-    );
+    logErrorServidor("guardarEvento:log", logError);
   }
 
   if (eventoExtraido.guests.length > 0) {
-    for (const invitado of eventoExtraido.guests) {
-      try {
-        await guardarInvitado(evento.id, invitado.name, invitado.status, {
-          partySize: invitado.party_size,
-          source: "chat",
-        });
-      } catch (guestError) {
-        console.warn(
-          `[guardarEvento] No se pudo guardar al invitado "${invitado.name}" para el evento ${evento.id}:`,
-          guestError,
-        );
-      }
+    try {
+      await reemplazarInvitadosDelChat(evento.id, eventoExtraido.guests);
+    } catch (guestError) {
+      logErrorServidor("guardarEvento:guests", guestError);
     }
   }
 
@@ -227,7 +386,7 @@ export async function guardarEvento(
 
 /**
  * Reemplaza los invitados con `source = "chat"` de un borrador existente
- * (deduplicando por `name_key`) y devuelve la lista actualizada de invitados.
+ * en UN solo insert (deduplicando por `name_key`, máx. 200 invitados) y devuelve la lista actualizada.
  */
 export async function reemplazarInvitadosDelChat(
   eventoId: string,
@@ -242,28 +401,42 @@ export async function reemplazarInvitadosDelChat(
     .eq("source", "chat");
 
   if (deleteError) {
-    console.warn(
-      `[reemplazarInvitadosDelChat] No se pudieron limpiar invitados previos de chat:`,
-      deleteError,
-    );
+    logErrorServidor("reemplazarInvitados:delete", deleteError);
   }
 
   const vistos = new Set<string>();
+  const filas: Array<{
+    event_id: string;
+    name: string;
+    name_key: string;
+    status: GuestStatus;
+    party_size: number;
+    source: "chat";
+    rsvp_token: null;
+  }> = [];
+
   for (const invitado of invitados) {
-    const clave = toNameKey(invitado.name);
-    if (!clave || vistos.has(clave)) continue;
+    if (filas.length >= MAX_INVITADOS_EVENTO) break;
+    const nombreLimpio = limpiarNombre(invitado.name);
+    const clave = toNameKey(nombreLimpio);
+    if (!nombreLimpio || !clave || vistos.has(clave)) continue;
     vistos.add(clave);
 
-    try {
-      await guardarInvitado(eventoId, invitado.name, invitado.status, {
-        partySize: invitado.party_size,
-        source: "chat",
-      });
-    } catch (guestError) {
-      console.warn(
-        `[reemplazarInvitadosDelChat] No se pudo guardar a "${invitado.name}":`,
-        guestError,
-      );
+    filas.push({
+      event_id: eventoId,
+      name: nombreLimpio,
+      name_key: clave,
+      status: invitado.status,
+      party_size: Math.min(20, Math.max(1, Math.round(invitado.party_size))),
+      source: "chat",
+      rsvp_token: null,
+    });
+  }
+
+  if (filas.length > 0) {
+    const { error: insertError } = await supabase.from("guests").insert(filas);
+    if (insertError) {
+      logErrorServidor("reemplazarInvitados:insert", insertError);
     }
   }
 
@@ -429,6 +602,18 @@ export async function actualizarEvento(
 ): Promise<Event> {
   const cambiosValidados = CambiosEvento.parse(cambios);
 
+  if (typeof cambiosValidados.title === "string") {
+    const tituloLimpio = limpiarTitulo(cambiosValidados.title);
+    if (!tituloLimpio) {
+      throw new ErrorDb(
+        "datos_invalidos",
+        "Escribe un título válido para el evento.",
+        400,
+      );
+    }
+    cambiosValidados.title = tituloLimpio;
+  }
+
   if (Object.keys(cambiosValidados).length === 0) {
     throw new Error("No se proporcionaron cambios para actualizar el evento.");
   }
@@ -459,11 +644,14 @@ export async function guardarInvitado(
   opciones: OpcionesInvitado = {},
 ): Promise<GuestRow> {
   const supabase = getSupabase();
-  const nombreLimpio = nombre.trim();
-  const partySize = opciones.partySize ?? 1;
+  const nombreLimpio = limpiarNombre(nombre);
+  if (!nombreLimpio) {
+    throw new ErrorDb("datos_invalidos", "Escribe un nombre válido.", 400);
+  }
+  const partySize = Math.min(20, Math.max(1, Math.round(opciones.partySize ?? 1)));
   const source = opciones.source ?? "chat";
   const rsvpToken =
-    opciones.rsvpToken ?? (source === "web" ? randomUUID() : null);
+    opciones.rsvpToken ?? (source === "web" ? generarTokenSeguro() : null);
 
   const { data, error } = await supabase
     .from("guests")
@@ -506,11 +694,16 @@ export function evaluarRsvp(
     throw new ErrorDb(
       "confirmaciones_cerradas",
       "Ya se cerraron las respuestas para este evento.",
-      409,
+      403,
     );
   }
 
-  const clave = toNameKey(solicitud.name);
+  const nombreLimpio = limpiarNombre(solicitud.name);
+  if (!nombreLimpio) {
+    throw new ErrorDb("datos_invalidos", "Escribe un nombre válido.", 400);
+  }
+
+  const clave = toNameKey(nombreLimpio);
   const porToken = solicitud.rsvp_token
     ? (invitadosActuales.find((g) => g.rsvp_token === solicitud.rsvp_token) ??
       null)
@@ -520,11 +713,14 @@ export function evaluarRsvp(
     invitadosActuales.find((g) => g.source === "chat" && g.name_key === clave) ??
     null;
 
+  if (!porChat && invitadosActuales.length >= MAX_INVITADOS_EVENTO) {
+    throw new ErrorDb("cupo_lleno", MENSAJE_CUPO_LLENO, 403);
+  }
+
   const otros = porChat
     ? invitadosActuales.filter((g) => g.id !== porChat.id)
     : invitadosActuales;
 
-  const ocupadosActuales = countGuests(invitadosActuales).attending;
   const ocupadosOtros = countGuests(otros).attending;
   const nuevosLugares = solicitud.status === "si" ? solicitud.party_size : 0;
   const attendingDespues = ocupadosOtros + nuevosLugares;
@@ -532,30 +728,7 @@ export function evaluarRsvp(
   if (evento.capacity !== null && solicitud.status === "si") {
     const restantes = evento.capacity - ocupadosOtros;
     if (solicitud.party_size > restantes) {
-      if (ocupadosActuales >= evento.capacity) {
-        if (!porChat || porChat.status !== "si") {
-          throw new ErrorDb(
-            "cupo_lleno",
-            "No encontramos tu nombre entre los que ya habían dicho que sí. Escríbelo como sales en el grupo.",
-            409,
-          );
-        }
-        throw new ErrorDb(
-          "cupo_lleno",
-          `Apartaste lugar para ${porChat.party_size}. Ya no caben más.`,
-          409,
-        );
-      }
-
-      throw new ErrorDb(
-        "cupo_lleno",
-        restantes <= 0
-          ? "Ya se llenó el cupo para este evento."
-          : restantes === 1
-            ? "Solo queda 1 lugar."
-            : `Solo quedan ${restantes} lugares.`,
-        409,
-      );
+      throw new ErrorDb("cupo_lleno", MENSAJE_CUPO_LLENO, 403);
     }
   }
 
@@ -606,9 +779,9 @@ export async function guardarRsvp(
     solicitud,
   );
 
-  const nombreLimpio = solicitud.name.trim();
+  const nombreLimpio = limpiarNombre(solicitud.name);
   const clave = toNameKey(nombreLimpio);
-  const rsvpToken = existente?.rsvp_token ?? randomUUID();
+  const rsvpToken = existente?.rsvp_token ?? generarTokenSeguro();
 
   if (existente) {
     const { error: updateError } = await supabase

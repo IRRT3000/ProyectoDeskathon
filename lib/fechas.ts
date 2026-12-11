@@ -1,13 +1,14 @@
 import { LocalDate, ZONA_HORARIA, type WhenMention } from "./schema";
 
-const DIA_SEMANA_INDICE: Record<NonNullable<WhenMention["weekday"]>, number> = {
-  domingo: 0,
+/** ISO 8601: lunes = 1 ... sábado = 6, domingo = 7. */
+const DIA_SEMANA_ISO: Record<NonNullable<WhenMention["weekday"]>, number> = {
   lunes: 1,
   martes: 2,
   miercoles: 3,
   jueves: 4,
   viernes: 5,
   sabado: 6,
+  domingo: 7,
 };
 
 interface PartesFecha {
@@ -49,8 +50,12 @@ function sumarDias(base: PartesFecha, dias: number): PartesFecha {
   };
 }
 
-function diaDeLaSemana(fecha: PartesFecha): number {
-  return new Date(Date.UTC(fecha.year, fecha.month - 1, fecha.day)).getUTCDay();
+/** Día de la semana en ISO (lunes = 1 ... domingo = 7). */
+function diaSemanaIso(fecha: PartesFecha): number {
+  const jsDay = new Date(
+    Date.UTC(fecha.year, fecha.month - 1, fecha.day),
+  ).getUTCDay();
+  return jsDay === 0 ? 7 : jsDay;
 }
 
 function compararFechas(a: PartesFecha, b: PartesFecha): number {
@@ -59,30 +64,82 @@ function compararFechas(a: PartesFecha, b: PartesFecha): number {
   return a.day - b.day;
 }
 
+const DIAS_SEMANA_TEXTO = [
+  "domingo",
+  "lunes",
+  "martes",
+  "miércoles",
+  "jueves",
+  "viernes",
+  "sábado",
+] as const;
+
+const MESES_TEXTO = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+] as const;
+
+/**
+ * Formatea una fecha local `"YYYY-MM-DD"` para el usuario en español de México.
+ * Ejemplo: `"2026-12-20"` -> `"domingo 20 de diciembre"`.
+ */
+export function formatearFechaUsuario(isoDate: string | null): string | null {
+  if (!isoDate || !LocalDate.safeParse(isoDate).success) return isoDate;
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const utc = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  const diaSemana = DIAS_SEMANA_TEXTO[utc.getUTCDay()];
+  const mes = MESES_TEXTO[m - 1];
+  return `${diaSemana} ${d} de ${mes}`;
+}
+
 export interface FechaResuelta {
   date: string | null;
   yaPaso: boolean;
+  noCuadra: boolean;
 }
 
 /**
  * Convierte un `WhenMention` del Extractor en una fecha local `YYYY-MM-DD`
- * usando la zona horaria `America/Mexico_City`. Nunca inventa una fecha si no hay pistas.
+ * usando la zona horaria `America/Mexico_City`.
+ * - Para `next_week` usa `diff = (8 - hoy) + (objetivo - 1)` en numeración ISO (lunes=1..domingo=7).
+ * - Si la fecha ya pasó o el día de la semana no cuadra con el número (ej. "viernes 19"
+ *   cuando el 19 es sábado), devuelve `date: null` para que el Verificador pregunte.
  */
 export function resolverFecha(
   when: WhenMention | null | undefined,
   ahora: Date = new Date(),
 ): FechaResuelta {
-  if (!when) return { date: null, yaPaso: false };
+  if (!when) return { date: null, yaPaso: false, noCuadra: false };
 
   const hoy = hoyEnMexico(ahora);
 
   // 1. Referencia relativa directa ("hoy" = 0, "mañana" = 1, etc.)
   if (when.days_from_today !== null) {
     const objetivo = sumarDias(hoy, when.days_from_today);
-    const iso = formatearFecha(objetivo);
+    const yaPaso = compararFechas(objetivo, hoy) < 0;
+    if (yaPaso) {
+      return { date: null, yaPaso: true, noCuadra: false };
+    }
+    if (
+      when.weekday !== null &&
+      diaSemanaIso(objetivo) !== DIA_SEMANA_ISO[when.weekday]
+    ) {
+      return { date: null, yaPaso: false, noCuadra: true };
+    }
     return {
-      date: iso,
-      yaPaso: compararFechas(objetivo, hoy) < 0,
+      date: formatearFecha(objetivo),
+      yaPaso: false,
+      noCuadra: false,
     };
   }
 
@@ -92,7 +149,6 @@ export function resolverFecha(
     let month = when.month ?? hoy.month;
 
     if (when.month === null && when.year === null) {
-      // Si el día ya pasó este mes, avanzamos al mes siguiente
       if (when.day < hoy.day) {
         month += 1;
         if (month > 12) {
@@ -109,30 +165,37 @@ export function resolverFecha(
 
     const objetivo: PartesFecha = { year, month, day: when.day };
     const iso = formatearFecha(objetivo);
-    if (!iso) return { date: null, yaPaso: false };
+    if (!iso) return { date: null, yaPaso: false, noCuadra: true };
 
-    return {
-      date: iso,
-      yaPaso: compararFechas(objetivo, hoy) < 0,
-    };
+    if (compararFechas(objetivo, hoy) < 0) {
+      return { date: null, yaPaso: true, noCuadra: false };
+    }
+
+    if (
+      when.weekday !== null &&
+      diaSemanaIso(objetivo) !== DIA_SEMANA_ISO[when.weekday]
+    ) {
+      return { date: null, yaPaso: false, noCuadra: true };
+    }
+
+    return { date: iso, yaPaso: false, noCuadra: false };
   }
 
-  // 3. Día de la semana sin número ("el sábado", "el próximo viernes")
+  // 3. Día de la semana sin número ("el sábado", "el lunes de la próxima semana")
   if (when.weekday !== null) {
-    const hoySemana = diaDeLaSemana(hoy);
-    const objetivoSemana = DIA_SEMANA_INDICE[when.weekday];
-    let diff = (objetivoSemana - hoySemana + 7) % 7;
-
-    if (when.next_week) {
-      diff = diff === 0 ? 7 : diff + 7;
-    }
+    const hoyIso = diaSemanaIso(hoy);
+    const objetivoIso = DIA_SEMANA_ISO[when.weekday];
+    const diff = when.next_week
+      ? 8 - hoyIso + (objetivoIso - 1)
+      : (objetivoIso - hoyIso + 7) % 7;
 
     const objetivo = sumarDias(hoy, diff);
     return {
       date: formatearFecha(objetivo),
       yaPaso: false,
+      noCuadra: false,
     };
   }
 
-  return { date: null, yaPaso: false };
+  return { date: null, yaPaso: false, noCuadra: false };
 }

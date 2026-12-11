@@ -1,7 +1,15 @@
-import { NextResponse } from "next/server";
-import { manejarErrorRuta, respuestaError } from "@/lib/api-utils";
+import {
+  manejarErrorRuta,
+  respuestaError,
+  respuestaJson,
+  respuestaOptions,
+} from "@/lib/api-utils";
 import { ErrorDb, guardarRsvp } from "@/lib/db";
 import { RsvpRequest, RsvpResponse } from "@/lib/schema";
+
+export async function OPTIONS() {
+  return respuestaOptions();
+}
 
 /**
  * POST /api/events/[slug]/rsvp
@@ -37,10 +45,7 @@ export async function POST(
 
     const resultado = await guardarRsvp(slug, parsed.data);
 
-    return NextResponse.json(RsvpResponse.parse(resultado), {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
-    });
+    return respuestaJson(RsvpResponse.parse(resultado), 200);
   } catch (error) {
     if (error instanceof ErrorDb) {
       if (

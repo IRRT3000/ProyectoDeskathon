@@ -1,19 +1,33 @@
-import { NextResponse } from "next/server";
 import { disenarYVerificar } from "@/lib/agentes/disenador";
 import { verificarEvento } from "@/lib/agentes/verificador";
-import { manejarErrorRuta, respuestaError } from "@/lib/api-utils";
+import {
+  manejarErrorRuta,
+  respuestaError,
+  respuestaJson,
+  respuestaOptions,
+} from "@/lib/api-utils";
 import {
   actualizarEvento,
+  limpiarTitulo,
   obtenerEventoPorToken,
+  registrarLog,
+  verificarTopeLogsEvento,
   type CambiosEvento,
 } from "@/lib/db";
 import { PublishRequest, PublishResponse } from "@/lib/schema";
+import { logErrorServidor } from "@/lib/seguridad";
+
+export const maxDuration = 120;
+
+export async function OPTIONS() {
+  return respuestaOptions();
+}
 
 /**
  * POST /api/panel/[token]/publish
  * Aplica las respuestas del organizador. Si aún falta información, devuelve
  * `{ published: false, questions }`. Si ya está completo, corre Diseñador + Verificador
- * (con loop de regreso máx. 1 vez), publica el evento y devuelve `{ published: true, slug }`.
+ * (con loop de regreso y diseño seguro de respaldo), publica el evento y devuelve `{ published: true, slug }`.
  */
 export async function POST(
   request: Request,
@@ -30,6 +44,8 @@ export async function POST(
         404,
       );
     }
+
+    await verificarTopeLogsEvento(panel.event.id);
 
     let rawBody: unknown;
     try {
@@ -54,9 +70,18 @@ export async function POST(
     const cambios: CambiosEvento = {};
     for (const answer of parsed.data.answers) {
       switch (answer.field) {
-        case "title":
-          cambios.title = answer.value;
+        case "title": {
+          const tituloLimpio = limpiarTitulo(answer.value);
+          if (!tituloLimpio) {
+            return respuestaError(
+              "datos_invalidos",
+              "Escribe un título válido para el evento.",
+              400,
+            );
+          }
+          cambios.title = tituloLimpio;
           break;
+        }
         case "date":
           cambios.date = answer.value;
           break;
@@ -74,7 +99,9 @@ export async function POST(
         ? await actualizarEvento(panel.event.id, cambios)
         : panel.event;
 
-    const questions = await verificarEvento(eventoConRespuestas, {
+    // `desdeExtractor: false`: acepta respuestas directas del usuario como "Mi casa" o "Casa".
+    const { questions } = await verificarEvento(eventoConRespuestas, {
+      desdeExtractor: false,
       eventoId: panel.event.id,
     });
 
@@ -83,10 +110,7 @@ export async function POST(
         published: false,
         questions,
       });
-      return NextResponse.json(pendiente, {
-        status: 200,
-        headers: { "Cache-Control": "no-store" },
-      });
+      return respuestaJson(pendiente, 200);
     }
 
     const design = await disenarYVerificar(
@@ -99,15 +123,24 @@ export async function POST(
       state: "publicado",
     });
 
+    // Solo escribimos "publicada" DESPUÉS de guardar `state: "publicado"` en Supabase.
+    try {
+      await registrarLog(
+        panel.event.id,
+        "verificador",
+        "fin",
+        "Todo coincide. Tu página está publicada",
+      );
+    } catch (logError) {
+      logErrorServidor("publish:log-final", logError);
+    }
+
     const publicado = PublishResponse.parse({
       published: true,
       slug: eventoPublicado.slug,
     });
 
-    return NextResponse.json(publicado, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
-    });
+    return respuestaJson(publicado, 200);
   } catch (error) {
     return manejarErrorRuta(
       error,
