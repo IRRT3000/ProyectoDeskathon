@@ -1,4 +1,4 @@
-import { generateObject, type UserContent } from "ai";
+import { generateText, Output, type UserContent } from "ai";
 import {
   ErrorDb,
   limpiarNombre,
@@ -189,8 +189,8 @@ export async function extraerEvento(
       );
     }
     content.push({
-      type: "image",
-      image: entrada.imagenBuffer,
+      type: "file",
+      data: entrada.imagenBuffer,
       mediaType: tipoReal,
     });
   }
@@ -214,22 +214,24 @@ export async function extraerEvento(
   );
 
   try {
-    const { object } = await ejecutarConModelo("extractor", (cfg) =>
-      generateObject({
+    const { output } = await ejecutarConModelo("extractor", (cfg) =>
+      generateText({
         model: cfg.model,
         providerOptions: cfg.providerOptions,
         maxRetries: cfg.maxRetries,
         abortSignal: cfg.abortSignal,
-        schema: Extraction,
-        schemaName: "Extraction",
-        schemaDescription:
-          "Datos estructurados de un evento y sus invitados extraídos de un chat o mensaje.",
+        output: Output.object({
+          schema: Extraction,
+          name: "Extraction",
+          description:
+            "Datos estructurados de un evento y sus invitados extraídos de un chat o mensaje.",
+        }),
         system: INSTRUCCIONES_EXTRACTOR,
         messages: [{ role: "user", content }],
       }),
     );
 
-    const extraccion = limpiarExtraccion(object);
+    const extraccion = limpiarExtraccion(output);
 
     if (entrada.registrarFin !== false) {
       await registrarLogSeguro(
@@ -241,6 +243,7 @@ export async function extraerEvento(
 
     return extraccion;
   } catch (error) {
+    console.error("Error real de la IA:", error);
     await registrarLogSeguro(
       entrada.eventoId,
       "error",
