@@ -26,10 +26,10 @@
 }
 
 .ficha[data-tipo="hoy"] {
-  border-color: var(--canto);
-  background: var(--boton);
-  box-shadow: 0 3px 0 var(--canto);
-  color: var(--sobre-boton);
+  border-color: color-mix(in srgb, var(--boton) 55%, transparent);
+  background: color-mix(in srgb, var(--boton) 12%, transparent);
+  box-shadow: none;
+  color: var(--boton);
 }
 
 .ficha[data-tipo="paso"] {
