@@ -21,6 +21,7 @@ Dibujo en el [lienzo](https://claude.ai/artifact/CwnQf36HPbWTR5rdcE2pH2): 3 Preg
 - [x] Si algo falla, lo dice, conserva las respuestas y deja intentar otra vez
 - [x] Si no falta nada, va directo a "Publicar evento"
 - [x] Al terminar abre `/e/{slug}`
+- [x] Cambios de [noche-1](noche-1-pulido.md): "Publicar evento" va al final y no tapa nada, un solo renglón del Verificador con cuántos datos faltan, y cada aviso junto a su pregunta
 - [x] A 375 px como el dibujo, sin desbordarse a 320 px, y se puede usar con teclado
 
 ## Usa del contrato

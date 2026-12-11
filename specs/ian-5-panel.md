@@ -11,11 +11,11 @@ El organizador abre su enlace secreto `/panel/{token}`. Ve la mesa con quién va
 
 ## Pantallas
 
-1. **Panel.** La mesa con el ambiente de la fiesta, "Van 8 personas", "Compartir invitación", el recordatorio, lo último que hicieron los agentes y, fija al pie, una barra de un renglón: "¿Qué quieres cambiar?".
+1. **Panel.** La mesa con el ambiente de la fiesta, "Van 8 personas", "Compartir por WhatsApp", el recordatorio, lo último que hicieron los agentes y, fija al pie, una barra de un renglón: "¿Qué quieres cambiar?".
 2. **Alguien confirma.** El momento de arriba y una línea: "Karla confirmó con 2 más". Si pasó con el panel cerrado, al abrir se sirven todos juntos: "Mientras no estabas: Karla y Diana". Si está escribiendo, espera.
 3. **Escribiendo.** La barra crece y la mesa se encoge a una franja con el título y la hora, para ver lo que va a cambiar.
 4. **Después de un cambio.** Franja de la mesa, lo que pidió, "6:00 p.m." enorme con "5:00 p.m." tachado, el aviso y "Avisar por WhatsApp".
-5. **Sin invitados.** Mesa vacía y "Compartir invitación".
+5. **Sin invitados.** Mesa vacía y "Compartir por WhatsApp".
 
 | La persona | En la mesa | Abajo |
 |---|---|---|
@@ -35,7 +35,7 @@ El organizador abre su enlace secreto `/panel/{token}`. Ve la mesa con quién va
 - [x] El panel se actualiza solo cuando alguien confirma, nadie cambia de silla y no se borra lo que el organizador escribe
 - [x] "Ver todo" muestra la bitácora completa, con lo que el Verificador regresó
 - [x] Al pedir un cambio se ve que el Anfitrión trabaja; luego sale lo nuevo junto a lo anterior y el aviso
-- [x] "Avisar por WhatsApp" abre WhatsApp con el aviso y el enlace; "Compartir invitación", con la invitación
+- [x] "Avisar por WhatsApp" abre WhatsApp con el aviso y el enlace; "Compartir por WhatsApp", con la invitación
 - [x] Si el cambio falla, lo dice y no borra lo escrito
 - [x] Un enlace de panel que no existe lo dice, sin mostrar datos
 - [x] A 375 px como el dibujo, a 320 px sin desbordarse, con teclado y con "reducir movimiento"
@@ -45,7 +45,7 @@ El organizador abre su enlace secreto `/panel/{token}`. Ve la mesa con quién va
 Sirve para la demo, como un documento compartido por enlace: quien lo tiene, entra. El resto está en [seguridad.md](seguridad.md).
 
 - [x] El celular guarda la llave al publicar, antes de abrir la página del evento, y también cuando el panel carga bien. La página del evento muestra "Ir a mi panel" **solo** en ese celular
-- [x] "Compartir invitación" y los avisos usan siempre `/e/{slug}`, nunca la dirección de la pantalla
+- [x] "Compartir por WhatsApp" y los avisos usan siempre `/e/{slug}`, nunca la dirección de la pantalla
 - [x] "Copiar el enlace de mi panel" va pequeño y al final: "Guárdalo solo para ti. Quien lo tenga puede cambiar tu evento". Si no deja copiar, muestra el enlace
 - [x] El panel tiene título fijo, sin datos del evento, y no sale en buscadores
 

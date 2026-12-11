@@ -10,12 +10,12 @@ Las pantallas dejan de usar datos de ejemplo y hablan con las rutas de Ricardo. 
 ## Listo cuando
 
 - [ ] La versión publicada usa datos reales. Los de ejemplo solo salen si se pide con `NEXT_PUBLIC_DATOS=ejemplos` (plan B para el demo)
-- [ ] En la computadora de cada quien se siguen viendo los de ejemplo, y con `NEXT_PUBLIC_DATOS=reales` en `.env.local` se prueban los reales
-- [ ] Al leer el plan y al publicar, los pasos de los agentes salen en vivo y de uno en uno, aunque lleguen juntos. Un regreso del Verificador siempre se alcanza a ver
-- [ ] Los invitados se sientan hasta que el Extractor termina
+- [x] En la computadora de cada quien se siguen viendo los de ejemplo, y con `NEXT_PUBLIC_DATOS=reales` en `.env.local` se prueban los reales
+- [x] Al leer el plan y al publicar, los pasos de los agentes salen en vivo y de uno en uno, aunque lleguen juntos. Un regreso del Verificador siempre se alcanza a ver
+- [x] Los invitados se sientan hasta que el Extractor termina
 - [ ] Los errores de la API se muestran con su frase. Sin conexión o si tarda demasiado, se puede intentar otra vez
 - [ ] Cancelar detiene las consultas
-- [ ] Probado de principio a fin con las rutas de Ricardo y una base simulada
+- [x] Probado de principio a fin con las rutas de Ricardo y una base simulada
 
 ## Usa del contrato
 

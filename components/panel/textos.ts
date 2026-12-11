@@ -81,20 +81,42 @@ export function invitacion(evento: Datos): string {
     .join("\n");
 }
 
-/** Quién acaba de confirmar en la página. `null` = nadie nuevo. */
+const LARGO = 22;
+const recortar = (nombre: string) =>
+  nombre.length > LARGO ? `${nombre.slice(0, LARGO - 1).trimEnd()}…` : nombre;
+
+/** "Beto, Chuy y 2 más": tres nombres como máximo, y menos si son largos. */
+function resumir(nombres: string[]): string {
+  let caben = nombres.length > 3 ? 2 : nombres.length;
+  while (caben > 1 && nombres.slice(0, caben).join("").length > LARGO) caben--;
+  const primeros = nombres.slice(0, caben).map(recortar);
+  return enLista(caben < nombres.length ? [...primeros, `${nombres.length - caben} más`] : primeros);
+}
+
+/** "Ya son 6 de 8." No se parte en dos renglones. */
+function cuenta(invitados: Guest[]): string {
+  const { attending } = countGuests(invitados);
+  const ya = personas(invitados.filter(confirmo));
+  if (attending === 1) return "";
+  const texto =
+    ya === attending ? `Ya son los ${ya}.` : `${ya === 1 ? "Ya es" : "Ya son"} ${ya} de ${attending}.`;
+  return ` ${texto.replaceAll(" ", "\u00a0")}`;
+}
+
+/** Quién acaba de confirmar en la página y cuántos van con eso. `null` = nadie nuevo. */
 export function noticia(antes: Guest[], ahora: Guest[], ausente: boolean): string | null {
   const ya = new Set(antes.filter(confirmo).map((g) => g.id));
   const nuevos = ahora.filter((g) => confirmo(g) && !ya.has(g.id));
   if (!nuevos.length) return null;
   const van = ahora.filter((g) => g.status === "si").map((g) => ({ nombre: g.name }));
-  const nombres = nuevos.map((g) => corto(g.name, van));
-  const quienes = enLista(
-    nombres.length > 3 ? [...nombres.slice(0, 2), `${nombres.length - 2} más`] : nombres,
-  );
-  if (ausente) return `Mientras no estabas: ${quienes}`;
-  if (nuevos.length > 1) return `Confirmaron ${quienes}`;
+  const quienes = resumir(nuevos.map((g) => corto(g.name, van)));
   const otros = nuevos[0].party_size - 1;
-  return otros ? `${quienes} confirmó con ${otros} más` : `${quienes} confirmó`;
+  const frase = ausente
+    ? `Mientras no estabas: ${quienes}`
+    : nuevos.length > 1
+      ? `Confirmaron ${quienes}`
+      : `${quienes} confirmó${otros ? ` con ${otros} más` : ""}`;
+  return `${frase}.${cuenta(ahora)}`;
 }
 
 /** La dirección pública. Nunca sale de la dirección de la pantalla: ahí va la llave del panel. */

@@ -6,7 +6,7 @@ import * as ejemplos from "./falsos";
 export { ErrorApi };
 
 export const responder: (
-  evento: { slug: string; full: boolean },
+  evento: { slug: string; full: boolean; attending: number },
   solicitud: RsvpRequest,
 ) => Promise<RsvpResponse> = CON_EJEMPLOS
   ? ejemplos.responder

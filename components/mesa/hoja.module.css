@@ -160,6 +160,18 @@
 }
 
 /* El botón principal siempre queda a la vista, aunque la hoja sea larga. */
+/* Lo que casi nunca se toca: texto subrayado. */
+.enlace {
+  min-height: 2.75rem;
+  color: var(--tinta);
+  font-weight: 800;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
 .pie {
   position: sticky;
   z-index: 2;

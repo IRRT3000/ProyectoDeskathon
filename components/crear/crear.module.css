@@ -44,7 +44,7 @@
 }
 
 .nota {
-  padding-block: 1rem 2rem;
+  padding-block: 0.875rem 1.25rem;
   color: var(--suave);
   text-align: center;
 }
@@ -53,6 +53,11 @@
   margin-top: 0.875rem;
   padding: 0.75rem 0.875rem;
   resize: vertical;
+}
+
+/* Más claro que la ayuda, para que no parezca algo ya escrito. */
+textarea.texto::placeholder {
+  color: #876451;
 }
 
 .pasos {
@@ -81,19 +86,10 @@
   margin-bottom: 2rem;
 }
 
-.renglones {
-  margin-top: 0.875rem;
-  color: var(--suave);
-  font-size: 1rem;
-  line-height: 1.25;
-}
-
-.renglones strong {
-  color: var(--tinta);
-}
-
-.renglones p + p {
-  margin-top: 0.25rem;
+.necesita {
+  margin-top: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 .pregunta {
@@ -108,6 +104,18 @@
   text-wrap: pretty;
 }
 
+/* Entre la pregunta y su respuesta: abajo lo taparía el teclado. */
+.pregunta > p {
+  margin-top: 0.25rem;
+}
+
+.letrero {
+  display: block;
+  margin-top: 0.875rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
 .opciones {
   display: flex;
   flex-wrap: wrap;
@@ -120,7 +128,27 @@
 }
 
 .publicar {
-  margin-top: 0.625rem;
+  margin-block: 1.75rem 2rem;
+  text-wrap: pretty;
+}
+
+/* El último evento de este celular, en el lugar de "No necesitas cuenta." */
+.miPanel {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  margin-block: 0.375rem 0.75rem;
+  font-weight: 800;
+}
+
+/* La raya es un borde: el subrayado se corta antes de los puntos. */
+.miPanel > span {
+  overflow: hidden;
+  border-bottom: 2px solid;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: no-preference) {

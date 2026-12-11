@@ -22,7 +22,7 @@ import { cargarPanel, ErrorApi, pedirCambio } from "./api";
 import { Bitacora } from "./bitacora";
 import { junta, MiEnlace, Respuesta, Resultado, Trabajando } from "./cambio";
 import { Palomita, Pensando } from "./iconos";
-import { guardarLlave } from "./llave";
+import { guardarLlave, olvidarPanel, recordarUltimo } from "./llave";
 import { comoEstaban, interpretarVisto, loVisto, ponerMesa } from "./mesa";
 import { fotosNuevas, MesaPanel } from "./mesa-panel";
 import { mover, quieto } from "./movimiento";
@@ -48,11 +48,16 @@ export function Panel({ token }: { token: string }) {
       setPanel((antes) => (JSON.stringify(antes) === JSON.stringify(nuevo) ? antes : nuevo));
       setFallo(null);
       guardarLlave(nuevo.event.slug, token);
+      if (nuevo.event.state === "publicado" && nuevo.event.title) {
+        recordarUltimo(nuevo.event.slug, nuevo.event.title);
+      }
     } catch (error) {
       if (mio !== turno.current) return;
+      const noexiste = error instanceof ErrorApi && error.codigo === "no_encontrado";
+      if (noexiste) olvidarPanel(token);
       setFallo(
         error instanceof ErrorApi
-          ? { noexiste: error.codigo === "no_encontrado", mensaje: error.message }
+          ? { noexiste, mensaje: error.message }
           : { noexiste: false, mensaje: "Revisa tu conexión. Tu evento sigue igual." },
       );
     }
@@ -379,12 +384,12 @@ function Abierto({
             <>
               <Titular texto={titular(dichos)} clase={`${base.titulo} ${gala} ${gala && css.gala}`} />
               {novedad ? (
-                <p key={novedad} className={css.novedad} data-nueva>
+                <p key={novedad} className={`${css.novedad} ${css.comoVan}`} data-nueva>
                   <Palomita />
                   <span>{novedad}</span>
                 </p>
               ) : (
-                <p className={css.novedad}>
+                <p className={`${css.novedad} ${css.comoVan}`}>
                   <span>{van ?? "Cada persona que diga que sí se sienta en esta mesa."}</span>
                 </p>
               )}
@@ -397,7 +402,7 @@ function Abierto({
                     rel="noopener noreferrer"
                     href={porWhatsApp(invitacion(event), enlace)}
                   >
-                    Compartir invitación
+                    Compartir por WhatsApp
                   </a>
                   {dichos.length > 0 && (
                     <div className={gala && `${letraGala.variable} ${css.titulosGala}`}>

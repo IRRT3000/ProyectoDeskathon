@@ -1,5 +1,6 @@
 /** Datos de ejemplo del panel, para revisar el diseño. La versión publicada no los usa. */
 import { ErrorApi } from "@/components/api";
+import { leerGuardado } from "@/components/evento/guardado";
 import { chatFalso, eventoFalso, invitadosFalsos, panelFalso } from "@/lib/datos-falsos";
 import { toNameKey, type ChatResponse, type Guest, type PanelResponse } from "@/lib/schema";
 
@@ -14,7 +15,23 @@ export async function cargarPanel(token: string): Promise<PanelResponse> {
     (lista, llegada) => (pasaron > llegada.alos ? confirmar(lista, llegada) : lista),
     panel.datos.guests,
   );
-  return structuredClone({ ...panel.datos, guests });
+  return structuredClone({ ...panel.datos, guests: conMiRespuesta(guests, panel.datos.event.slug) });
+}
+
+/** Lo que contestó este mismo celular en la invitación, para que las dos páginas cuenten igual. */
+function conMiRespuesta(invitados: Guest[], slug: string): Guest[] {
+  const mia = leerGuardado(slug);
+  if (!mia) return invitados;
+  const clave = toNameKey(mia.name);
+  const ya = invitados.find((g) => g.name_key === clave);
+  const nuevo: Guest = {
+    ...(ya ?? { ...invitadosFalsos[0], id: "00000000-0000-4000-8200-000000000000", name: mia.name }),
+    name_key: clave,
+    status: mia.status,
+    party_size: mia.party_size,
+    source: "web",
+  };
+  return ya ? invitados.map((g) => (g === ya ? nuevo : g)) : [...invitados, nuevo];
 }
 
 export async function pedirCambio(token: string, message: string): Promise<ChatResponse> {

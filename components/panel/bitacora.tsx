@@ -1,3 +1,4 @@
+import base from "@/components/mesa/hoja.module.css";
 import { useState } from "react";
 import { NOMBRE } from "@/components/crear/pasos";
 import type { AgentLog } from "@/lib/schema";
@@ -22,7 +23,7 @@ export function Bitacora({ logs }: { logs: AgentLog[] }) {
         {orden.length > CORTA && (
           <button
             type="button"
-            className={css.enlace}
+            className={base.enlace}
             aria-controls="bitacora"
             aria-expanded={toda}
             onClick={() => setToda(!toda)}

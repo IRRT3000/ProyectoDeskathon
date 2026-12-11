@@ -23,3 +23,10 @@ Pendientes del backend que salieron de probar las pantallas. Los escribe el equi
 | La bitácora dice "Actualicé tu evento (time, bring_items, design)" y "colores #B3261E y #F2A900" | Frases normales: "Cambié la hora a las 6:00 p.m." |
 | El Verificador escribe "Faltan 2 datos por confirmar" y enseguida "Revisé el borrador y dejé preguntas" | Basta con la primera |
 | `place_name` fue "El parque" aunque la dirección ya decía cuál | Dejarlo en `null` cuando es un nombre genérico. La pantalla ya no lo repite |
+
+## De la primera prueba con usuarios
+
+- La frase con la que el Extractor termina debería contar igual que la pantalla. "6 personas que ya contestaron" incluye a quien dijo tal vez o no, y junto a "Ya van 7" confunde. Mejor: "Encontré una carne asada: van 7, 1 tal vez y 1 no puede".
+- Cuando la hora es dudosa, la segunda opción puede salir como "No, 5:00 a.m.". Para una fiesta casi nunca tiene sentido, y la pantalla ya ofrece "Elegir otra hora". Conviene mandar solo "Sí, 5:00 p.m." cuando la otra hora cae de madrugada.
+- Que el texto del Diseñador siempre hable del evento real: una boda no puede decir "Se prende el carbón". Eso se vio solo en los ejemplos, pero vale la pena probar una boda y un cumpleaños con datos reales.
+- Guardar el lugar tal como lo escribe el organizador, sin agregarle ciudad ni estado. Hoy ya es así: solo hay que conservarlo.

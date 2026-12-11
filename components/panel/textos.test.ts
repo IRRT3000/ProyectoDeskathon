@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { invitadosFalsos, panelFalso } from "@/lib/datos-falsos";
+import { interpretarUltimo } from "./llave";
 import { comoVan, invitacion, losDemas, noticia, porWhatsApp, recordatorio, titular } from "./textos";
 
 const { event } = panelFalso;
@@ -34,11 +35,22 @@ test("el recordatorio solo nombra a quien falta", () => {
 test("la noticia dice quién acaba de confirmar", () => {
   const con = (...n: string[]) => cambiar({ status: "si", source: "web" }, ...n);
   assert.equal(noticia(invitadosFalsos, invitadosFalsos, false), null);
-  assert.equal(noticia(invitadosFalsos, con("Karla"), false), "Karla confirmó con 2 más");
-  assert.equal(noticia(invitadosFalsos, con("Sofi"), false), "Sofi confirmó");
-  assert.equal(noticia(invitadosFalsos, con("Beto", "Karla"), false), "Confirmaron Beto y Karla");
-  assert.equal(noticia(invitadosFalsos, con("Beto", "Karla"), true), "Mientras no estabas: Beto y Karla");
-  assert.equal(noticia(invitadosFalsos, con("Beto", "Karla", "Chuy", "Sofi"), false), "Confirmaron Beto, Chuy y 2 más");
+  const dice = (ahora: typeof invitadosFalsos, ausente = false) =>
+    noticia(invitadosFalsos, ahora, ausente)?.replaceAll("\u00a0", " ");
+  assert.equal(dice(con("Karla")), "Karla confirmó con 2 más. Ya son 6 de 8.");
+  assert.equal(dice(con("Sofi")), "Sofi confirmó. Ya son 4 de 9.");
+  assert.equal(dice(con("Beto", "Karla")), "Confirmaron Beto y Karla. Ya son 7 de 8.");
+  assert.equal(dice(con("Beto", "Karla"), true), "Mientras no estabas: Beto y Karla. Ya son 7 de 8.");
+  assert.equal(dice(con("Beto", "Karla", "Chuy", "Sofi")), "Confirmaron Beto, Chuy y 2 más. Ya son los 9.");
+  // Con Sofi en "tal vez" no se dice "todos": a ella todavía se le pregunta.
+  const casi = cambiar({ source: "web" }, "Beto", "Chuy");
+  const listos = cambiar({ source: "web" }, "Beto", "Chuy", "Karla");
+  assert.equal(noticia(casi, listos, false)!.replaceAll("\u00a0", " "), "Karla confirmó con 2 más. Ya son los 8.");
+  const solo = [{ ...invitadosFalsos[0], status: "si" as const, party_size: 1 }];
+  assert.equal(noticia([], solo.map((g) => ({ ...g, source: "web" as const })), false), `${solo[0].name} confirmó.`);
+  // El nombre se recorta; la cuenta, nunca.
+  const largo = con("Beto").map((g) => (g.name === "Beto" ? { ...g, name: "Maximilianoguadalupehernandez" } : g));
+  assert.match(dice(largo)!, /^Maximilianoguadalupeh… confirmó\. Ya son 4 de 8\.$/);
 });
 
 test("los mensajes llevan el enlace público completo", () => {
@@ -47,4 +59,12 @@ test("los mensajes llevan el enlace público completo", () => {
   const texto = url.searchParams.get("text")!;
   assert.match(texto, /Carne asada de fin de año\nsábado 19 de diciembre, 5:00 p\.m\., Parque Metropolitano\nConfirma aquí:/);
   assert.ok(texto.endsWith("\nhttps://x.mx/e/carne"));
+});
+
+test("el inicio solo ofrece un panel si lo guardado está completo", () => {
+  const bueno = { slug: "carne-asada-k7m2", titulo: "Carne asada" };
+  assert.deepEqual(interpretarUltimo(JSON.stringify(bueno)), bueno);
+  for (const malo of [null, "", "{}", "no es json", '{"slug":"","titulo":"x"}', '{"slug":"a"}']) {
+    assert.equal(interpretarUltimo(malo), null);
+  }
 });
