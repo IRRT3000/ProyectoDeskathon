@@ -16,7 +16,7 @@ import {
   type CambiosEvento,
 } from "@/lib/db";
 import { PublishRequest, PublishResponse } from "@/lib/schema";
-import { logErrorServidor } from "@/lib/seguridad";
+import { logErrorServidor, sanitizarTexto } from "@/lib/seguridad";
 
 export const maxDuration = 120;
 
@@ -89,9 +89,18 @@ export async function POST(
         case "time":
           cambios.time = answer.value;
           break;
-        case "address":
-          cambios.address = answer.value;
+        case "address": {
+          const direccionLimpia = sanitizarTexto(answer.value, 240);
+          if (!direccionLimpia) {
+            return respuestaError(
+              "datos_invalidos",
+              "Escribe una dirección válida para el evento.",
+              400,
+            );
+          }
+          cambios.address = direccionLimpia;
           break;
+        }
       }
     }
 
