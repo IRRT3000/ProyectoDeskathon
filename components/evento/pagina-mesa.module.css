@@ -47,8 +47,9 @@
   text-decoration: none;
 }
 
+/* Solo ocupa lugar mientras se va: uno largo dejaba un hueco. */
 .cambio del {
-  visibility: hidden;
+  display: none;
 }
 
 /* La raya es un fondo: así tacha también cuando el texto ocupa dos renglones. */
@@ -224,7 +225,7 @@
   }
 
   .cambio:not([data-quieto]) del {
-    visibility: visible;
+    display: block;
     animation: salir 0.22s ease-in 1.1s both;
   }
 

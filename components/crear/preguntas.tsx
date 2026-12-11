@@ -81,12 +81,17 @@ export function Preguntas({
 
   /** "Listo" en el teclado lo cierra y enseña lo que falta. Publicar es solo con el botón. */
   function alTeclear(e: KeyboardEvent<HTMLFormElement>) {
-    if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
-    e.preventDefault();
-    if (e.nativeEvent.isComposing) return;
-    const estoy = e.target.closest("[data-campo]")?.getAttribute("data-campo");
-    const sigue = faltan.find((campo) => campo !== estoy);
-    irAlCampo(e.currentTarget.querySelector<HTMLElement>(sigue ? `[data-campo="${sigue}"]` : "[data-publicar]"));
+    if (e.key !== "Enter") return;
+    const campo = e.target instanceof HTMLInputElement ? e.target : null;
+    // Dejar la tecla apretada tampoco publica.
+    if (campo || e.repeat) e.preventDefault();
+    if (!campo || e.repeat || e.nativeEvent.isComposing) return;
+    const estoy = campo.closest("[data-campo]")?.getAttribute("data-campo");
+    const sigue = faltan.find((field) => field !== estoy);
+    if (!sigue && faltan.length) return;
+    irAlCampo(
+      e.currentTarget.querySelector<HTMLElement>(sigue ? `[data-campo="${sigue}"] input` : "[type=submit]"),
+    );
   }
 
   const gente = sentados(guests);
@@ -128,7 +133,7 @@ export function Preguntas({
             />
           ))}
 
-          <div className={css.publicar} data-publicar tabIndex={-1}>
+          <div className={css.publicar}>
             <button type="submit" className={base.principal}>
               Publicar evento
             </button>
@@ -191,7 +196,7 @@ function Pregunta({
   }
 
   return (
-    <div className={css.pregunta} data-campo={field} data-falta={falta && !enOtra} tabIndex={-1}>
+    <div className={css.pregunta} data-campo={field} data-falta={falta && !enOtra}>
       {conOpciones ? <h2 id={id}>{text}</h2> : <label htmlFor={idCampo(field)}>{text}</label>}
       {!enOtra && aviso}
       {conOpciones && (

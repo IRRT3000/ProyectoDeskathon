@@ -8,8 +8,12 @@ main.panel {
   overflow: clip auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  /* Al cerrarse el teclado, la página tarda un instante en crecer: que no asome el blanco. */
-  box-shadow: 0 60vh 0 var(--hoja);
+  /* Al cerrarse el teclado, la página tarda un instante en crecer: que no asome el blanco.
+     Son tres porque la sombra mide lo mismo que la página, y con una sola quedaba un hueco. */
+  box-shadow:
+    0 20vh 0 var(--hoja),
+    0 40vh 0 var(--hoja),
+    0 60vh 0 var(--hoja);
 }
 
 main.sola {

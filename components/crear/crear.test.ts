@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bitacoraFalsa, intakeFalso, invitadosDelChat } from "@/lib/datos-falsos";
-import { countGuests } from "@/lib/schema";
+import { countGuests, type AgentLog } from "@/lib/schema";
 import { enPalabras, sentados } from "@/components/mesa/gente";
 import { leerPlan, type Avance } from "./api";
 import { medidas } from "./imagen";
@@ -152,12 +152,24 @@ test("el panel recién abierto enseña quién regresó el trabajo y quién lo co
   assert.equal(dicen(sin).length, 3);
   const cambio = { ...deVerdad[0], id: 20, agent: "anfitrion" as const, action: "cambio" as const };
   assert.deepEqual(dicen([...deVerdad, cambio] as typeof deVerdad), ["verificador fin", "verificador fin", "anfitrion cambio"]);
+  // Una pregunta no es un cambio.
+  const pregunta = { ...cambio, action: "fin" as const };
+  assert.equal(dicen([...deVerdad, pregunta] as typeof deVerdad).length, 5);
+  // Falló la corrección y se publicó al segundo intento: lo último es lo último.
+  const otraVez: AgentLog[] = [
+    ...deVerdad.slice(4, 8),
+    { ...deVerdad[9], id: 30, action: "error" },
+    ...deVerdad.slice(3, 6).concat(deVerdad.slice(11)).map((l) => ({ ...l, id: l.id + 40 })),
+  ];
+  assert.equal(loUltimo(resultados(otraVez)).at(-1)?.detail, "Todo coincide. Tu página está publicada");
   // Quien sigue trabajando, o falló, se queda a la vista.
   assert.equal(resultados(deVerdad.slice(0, 5)).at(-1)?.action, "inicio");
 });
 
 test("en la bitácora no salen códigos de color ni puntos de más", () => {
   assert.equal(claro("Estilo casual con colores #7A1F0E y #FFB703"), "Estilo casual");
+  assert.equal(claro("El acento (#FFB703) no se lee"), "El acento no se lee");
+  assert.equal(claro("No se lee sobre #7A1F0E"), "No se lee sobre ese color");
   assert.equal(claro("Quita la música.. Se lo regresé"), "Quita la música. Se lo regresé");
   assert.equal(claro("de fin de año.+. Se lo regresé"), "de fin de año. Se lo regresé");
   assert.equal(claro("Es a las 6:00 p.m. Estilo casual con rojo y amarillo"), "Es a las 6:00 p.m. Estilo casual con rojo y amarillo");
@@ -170,5 +182,6 @@ test("las horas de madrugada solo salen si no hay otra", () => {
     suggestions: value.map((v) => ({ label: v, value: v })),
   });
   assert.deepEqual(opcionesDe(hora("17:00", "05:00")).map((s) => s.value), ["17:00"]);
-  assert.deepEqual(opcionesDe(hora("05:00")).map((s) => s.value), ["05:00"]);
+  // La primera es la que se pregunta: "¿Es a las 12:00 a.m.?" necesita su "Sí".
+  assert.deepEqual(opcionesDe(hora("00:00", "12:00")).map((s) => s.value), ["00:00", "12:00"]);
 });

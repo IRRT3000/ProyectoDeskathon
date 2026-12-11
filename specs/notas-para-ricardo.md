@@ -51,3 +51,16 @@ Si lo cambiaste porque 5.5 te dio error, avísanos con el mensaje: con la llave 
 - **El regreso del Verificador ahora se ve mucho más:** una flecha roja hacia el Diseñador durante 2.5 segundos. Que la frase tenga 70 letras como máximo.
 - **Cuando el Diseñador corrige, que diga qué:** "Quité «esta noche»: es a las 5 de la tarde", en lugar de "Corregí el texto".
 - Que la descripción no agregue nada que no se dijo en el chat, como "parrilla encendida" o un cupo.
+
+## De la tercera prueba, ya con Claude de verdad
+
+1. **Lo más importante: si cambia el lugar, la dirección de antes no se puede quedar.** Quedó "Terraza de Pau" con "Casa de Ian, Calle Roble 45": el mapa manda a la gente al lugar equivocado. Si no dan la dirección nueva, guarda el nombre nuevo también como dirección y pídela en `reply`. La pantalla ya avisa mientras tanto.
+2. **Si piden varias cosas y una no se puede, que `reply` lo diga:** "Cambié la hora a las 9:00 p.m. No pude quitar a Memo: eso lo cambia él desde la invitación." Ahora esa frase sale siempre.
+3. Si contestan la pregunta del lugar, el nombre genérico ya no sirve: "Casa del organizador" más "Casa de Ian, Calle Roble 45" salía repetido. Que el Extractor copie "mi casa" como lo dijeron.
+4. Si el lugar ya tiene nombre propio, preguntar "¿Cuál es la dirección de Salón Los Arcos?" en vez de "¿En cuál?".
+5. "Qué llevar" es solo para cosas. "Vestir de negro" y "No decirle nada a mamá" van en la descripción.
+6. Las respuestas a preguntas, cortas y sin felicitar: "Faltan Dani y Pau. Memo dijo que tal vez. Para los 4 que van necesitas 4 sillas."
+7. El Anfitrión no recuerda el mensaje anterior. Si necesita una aclaración, que pida el cambio completo: "Escríbelo así: pásalo al domingo 20 a las 5".
+8. El aviso y la descripción, como si los escribiera alguien del grupo: "en mi casa", no "en casa del anfitrión"; "mi mamá", no "mamá del organizador".
+9. La frase del regreso, con 70 letras como máximo, "texto" en lugar de "tagline" y un solo punto: sale en el video.
+10. La pantalla ya tapa tres cosas, pero conviene quitarlas de origen: "No, 5:00 a.m." para una carne asada, los colores con código y "9:00 PM" o "20:00".

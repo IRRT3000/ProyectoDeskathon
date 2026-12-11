@@ -107,7 +107,7 @@ export function cambiar(
 
   // "Ya no lleven silla" quita; "lleven hielo" agrega.
   const sinLlevar = /\bno\b[^.,]*\b(?:llev|tra[ie])/iu.test(pedido);
-  const llevar = /\b(?:llev|traig|trai)\p{L}*\s+(?:sus?\s+)?([^.,!]+)/iu.exec(pedido)?.[1].trim();
+  const llevar = /\b(?:llev|traig|trai)\p{L}*\s+(?:sus?\s+)?([^.,!]+?)(?= y (?:quita|que|ya|c[aá]mbia)|[.,!]|$)/iu.exec(pedido)?.[1].trim();
   const ya = evento.bring_items;
   if (llevar && sinLlevar) {
     const palabra = llevar.split(" ").at(-1)!.toLowerCase();
@@ -132,8 +132,11 @@ export function cambiar(
     }
   }
 
-  const donde = /\b(?:sea|va a ser) en ([^.,!?]+?)(?= (?:y (?:quita|que|ya)|(?:a|para) las? \d)|[.,!?]|$)/iu.exec(pedido)?.[1].trim();
-  if (donde) {
+  const enDonde = /(?<!no )\b(?:sea|va a ser) en ([^.,!?]+?)(?= (?:y (?:quita|que|ya)|(?:a|para) las? \d)|[.,!?]|$)/iu.exec(pedido)?.[1].trim();
+  const donde = /^(?:la (?:noche|tarde|mañana)|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|enero|diciembre)\b/iu.test(enDonde ?? "")
+    ? null
+    : enDonde;
+  if (donde && donde.toLowerCase() !== evento.place_name?.toLowerCase()) {
     const nuevo = (donde.charAt(0).toUpperCase() + donde.slice(1)).slice(0, 120);
     event.place_name = nuevo;
     changes.push({ label: "Lugar", before: evento.place_name ?? evento.address, after: nuevo });
@@ -142,7 +145,7 @@ export function cambiar(
   }
 
   // Para ver un pedido que se hace a medias.
-  const quien = /\b(?:quita a|ya no va)\s+(\p{L}+)/iu.exec(pedido)?.[1];
+  const quien = /\b(?:quita a|ya no va)\s+(\p{L}{3,})/iu.exec(pedido)?.[1];
   if (quien && changes.length) dice.push(`No pude quitar a ${quien}: eso lo cambia cada quien en la invitación`);
 
   const punto = (s: string) => (/[.🔥]$/u.test(s) ? s : `${s}.`);
