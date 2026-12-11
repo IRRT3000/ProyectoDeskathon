@@ -1,4 +1,4 @@
-import type { Design } from "@/lib/schema";
+import type { Design, Escena } from "@/lib/schema";
 
 /** La luz y la comida de la fiesta. Cada uno tiene su carpeta en public/mesa. */
 export type Ambiente = "dia" | "noche" | "gala";
@@ -15,11 +15,27 @@ const ASADA = /\basad[ao]|\bparrill|[🔥🥩🍖]/iu;
 export const comidaDeDia = (plan: string | null): Comida =>
   ASADA.test(plan ?? "") ? "" : "-tacos";
 
-/** Qué mesa le toca a cada evento. Sale de lo que eligió el Diseñador y del nombre. */
+/**
+ * La mesa de cada escena que elige el Diseñador. La peda y el partido todavía no tienen
+ * la suya: mientras, salen con la regla de antes. Cuando estén en public/mesa, van aquí.
+ */
+const MESA_DE: Partial<Record<Escena, Fiesta>> = {
+  asada: { ambiente: "dia", comida: "" },
+  cumple: { ambiente: "noche", comida: "" },
+  posada: { ambiente: "noche", comida: "-posada" },
+  gala: { ambiente: "gala", comida: "" },
+};
+
+/**
+ * Qué mesa le toca a cada evento. Manda la escena que eligió el Diseñador; los eventos
+ * guardados antes de que existiera salen del tipo de fiesta, el emoji y el nombre.
+ */
 export function ambienteDe(
-  { template, emoji }: Pick<Design, "template" | "emoji">,
+  { template, emoji, escena }: Pick<Design, "template" | "emoji" | "escena">,
   titulo: string | null,
 ): Fiesta {
+  const elegida = escena && MESA_DE[escena];
+  if (elegida) return elegida;
   if (template === "elegante") return { ambiente: "gala", comida: "" };
   if (PASTEL.test(emoji) || CUMPLE.test(titulo ?? "")) return { ambiente: "noche", comida: "" };
   const comida = comidaDeDia(`${titulo} ${emoji}`);
