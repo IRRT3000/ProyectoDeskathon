@@ -23,6 +23,11 @@ const CONTROL: Record<QuestionField, { tipo: string; otra: string; ejemplo?: str
   address: { tipo: "text", otra: "Otro lugar", ejemplo: "Nombre o dirección" },
 };
 
+// Fuera del componente a propósito: si fuera nueva en cada render, React la repetiría
+// en cada letra y el aviso le quitaría el foco al campo. Sin preventScroll, porque el
+// aviso queda abajo y hay que bajar a verlo.
+const enfocarAviso = (aviso: HTMLParagraphElement | null) => aviso?.focus();
+
 export function Preguntas({
   borrador,
   aviso,
@@ -109,8 +114,7 @@ export function Preguntas({
               Publicar evento
             </button>
             <p
-              // Con un aviso, el foco va a él: si no, queda abajo y nadie lo ve.
-              ref={aviso ? (p) => p?.focus() : undefined}
+              ref={aviso ? enfocarAviso : undefined}
               tabIndex={-1}
               role="alert"
               className={css.falta}

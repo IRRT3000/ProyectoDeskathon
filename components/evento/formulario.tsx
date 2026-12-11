@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { enfocar } from "@/components/mesa/enfocar";
 import { opcion, type Centro } from "@/components/mesa/kit.mjs";
 import type { GuestStatus, RsvpRequest } from "@/lib/schema";
 import css from "./pagina-mesa.module.css";
@@ -14,6 +15,7 @@ const MAXIMO = 20;
 
 export function Formulario({
   titulo,
+  enfocarTitulo,
   primary,
   centro,
   inicial,
@@ -23,6 +25,8 @@ export function Formulario({
   alCancelar,
 }: {
   titulo: string;
+  /** true cuando la persona llegó aquí tocando un botón, no al abrir la página. */
+  enfocarTitulo: boolean;
   primary: string;
   centro: Centro;
   inicial?: Partial<Respuesta>;
@@ -61,7 +65,9 @@ export function Formulario({
 
   return (
     <form onSubmit={enviar} noValidate className={css.formulario}>
-      <h2>{titulo}</h2>
+      <h2 ref={enfocarTitulo ? enfocar : undefined} tabIndex={-1}>
+        {titulo}
+      </h2>
       <div
         role="radiogroup"
         aria-label="¿Vas a ir?"

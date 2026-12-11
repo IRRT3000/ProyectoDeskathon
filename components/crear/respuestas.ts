@@ -16,7 +16,10 @@ const FALTA: Record<QuestionField, string> = {
 
 function respuesta(pregunta: Question, valor: Valor = SIN_CONTESTAR) {
   const escribe = !pregunta.suggestions.length || valor.opcion === OTRA;
-  const value = escribe ? valor.escrito : valor.opcion;
+  // Una opción elegida antes ya no cuenta si la pregunta volvió con otras sugerencias.
+  const value = escribe
+    ? valor.escrito
+    : pregunta.suggestions.find((s) => s.value === valor.opcion)?.value;
   return Answer.safeParse({ field: pregunta.field, value });
 }
 

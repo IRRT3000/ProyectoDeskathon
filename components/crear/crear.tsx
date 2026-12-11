@@ -24,13 +24,14 @@ import css from "./crear.module.css";
 
 type Origen = Plan["tipo"];
 type Estado =
-  | { paso: "inicio" }
+  | { paso: "inicio"; regreso?: boolean }
   | { paso: "escribir" }
   | { paso: "leyendo"; origen: Origen; avance: Avance }
   | { paso: "preguntas"; borrador: Borrador; aviso?: string }
   | { paso: "publicando"; avance: Avance }
   | { paso: "error"; origen: Origen; mensaje: string };
 
+const MAXIMO_TEXTO = 20_000;
 const SIN_AVANCE: Avance = { bitacora: [], invitados: [] };
 
 const mensajeDe = (error: unknown) =>
@@ -41,7 +42,7 @@ const mensajeDe = (error: unknown) =>
 export function Crear() {
   const [estado, setEstado] = useState<Estado>({ paso: "inicio" });
   const [texto, setTexto] = useState("");
-  const [falta, setFalta] = useState(false);
+  const [falta, setFalta] = useState<string | null>(null);
   const [contestado, setContestado] = useState<Contestado>({});
   const router = useRouter();
   const archivo = useRef<HTMLInputElement>(null);
@@ -56,6 +57,8 @@ export function Crear() {
     trabajo.current?.abort();
     const control = new AbortController();
     trabajo.current = control;
+    // Un avance que llega tarde no debe tapar la pantalla siguiente.
+    let trabajando = true;
     ir({ paso: "leyendo", origen, avance: SIN_AVANCE });
     try {
       const plan = await preparar();
@@ -63,13 +66,17 @@ export function Crear() {
       const borrador = await leerPlan(plan, {
         signal: control.signal,
         alAvanzar: (avance) => {
-          if (!control.signal.aborted) setEstado({ paso: "leyendo", origen, avance });
+          if (trabajando && !control.signal.aborted) {
+            setEstado({ paso: "leyendo", origen, avance });
+          }
         },
       });
+      trabajando = false;
       if (control.signal.aborted) return;
       setContestado({});
       ir({ paso: "preguntas", borrador });
     } catch (error) {
+      trabajando = false;
       if (!control.signal.aborted) ir({ paso: "error", origen, mensaje: mensajeDe(error) });
     }
   }
@@ -77,12 +84,16 @@ export function Crear() {
   async function publicarEvento(borrador: Borrador, respuestas: Answer[]) {
     const control = new AbortController();
     trabajo.current = control;
+    let trabajando = true;
     ir({ paso: "publicando", avance: { bitacora: [], invitados: borrador.guests } });
     try {
       const respuesta = await publicar(borrador.adminToken, respuestas, {
         signal: control.signal,
-        alAvanzar: (avance) => setEstado({ paso: "publicando", avance }),
+        alAvanzar: (avance) => {
+          if (trabajando) setEstado({ paso: "publicando", avance });
+        },
       });
+      trabajando = false;
       if (respuesta.published) {
         router.push(`/e/${respuesta.slug}`);
       } else {
@@ -95,6 +106,7 @@ export function Crear() {
         });
       }
     } catch (error) {
+      trabajando = false;
       ir({ paso: "preguntas", borrador, aviso: mensajeDe(error) });
     }
   }
@@ -116,8 +128,12 @@ export function Crear() {
   function enviarTexto(e: FormEvent) {
     e.preventDefault();
     const plan = texto.trim();
-    if (!plan) {
-      setFalta(true);
+    if (!plan || plan.length > MAXIMO_TEXTO) {
+      setFalta(
+        plan
+          ? "Es demasiado texto. Deja solo los mensajes donde se pusieron de acuerdo."
+          : "Falta escribir el plan.",
+      );
       document.getElementById("plan")?.focus();
       return;
     }
@@ -126,7 +142,7 @@ export function Crear() {
 
   function cancelar() {
     trabajo.current?.abort();
-    ir({ paso: "inicio" });
+    ir({ paso: "inicio", regreso: true });
   }
 
   const botonSubir = (nombre: string) => (
@@ -161,7 +177,11 @@ export function Crear() {
           <p className={css.marca}>EVENTO.AI</p>
           <Portada />
           <div className={css.margen}>
-            <h1 className={css.titulo}>
+            <h1
+              ref={estado.regreso ? enfocar : undefined}
+              tabIndex={-1}
+              className={css.titulo}
+            >
               Sube el chat del grupo <br />y sale tu evento
             </h1>
             <p className={css.entrada}>Los que ya dijeron que sí entran solos.</p>
@@ -189,19 +209,18 @@ export function Crear() {
               id="plan"
               className={css.texto}
               rows={8}
-              maxLength={6000}
               autoFocus
               value={texto}
               onChange={(e) => {
                 setTexto(e.target.value);
-                setFalta(false);
+                setFalta(null);
               }}
-              aria-invalid={falta}
+              aria-invalid={falta !== null}
               aria-describedby={falta ? "plan-falta" : "plan-ayuda"}
             />
             {falta && (
               <p id="plan-falta" role="alert" className={css.falta}>
-                Falta escribir el plan.
+                {falta}
               </p>
             )}
             <div className={css.botones}>
