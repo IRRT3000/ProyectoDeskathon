@@ -31,7 +31,17 @@ import { fotosNuevas, MesaPanel } from "./mesa-panel";
 import { mover, quieto } from "./movimiento";
 import { comoRecordar, Quienes } from "./quienes";
 import { pistaDeReparto, Reparto } from "./reparto";
-import { comoVan, enlacePublico, horasClaras, invitacion, noticia, porWhatsApp, titular } from "./textos";
+import {
+  comoVan,
+  EJEMPLOS,
+  enlacePublico,
+  horasClaras,
+  invitacion,
+  noticia,
+  porWhatsApp,
+  titular,
+  verEjemplos,
+} from "./textos";
 import css from "./panel.module.css";
 
 const CADA = 5_000;
@@ -344,8 +354,7 @@ function Abierto({
 
   function salir(destino: Vista = pendiente ?? { modo: "panel" }) {
     setAviso(null);
-    // Lo que el Anfitrión ya contestó no se queda escrito; un cambio a medias, sí.
-    if (vista.modo === "escribiendo" && vista.respuesta && texto.trim() === vista.pedido) setTexto("");
+    // Un cambio a medias se queda escrito; lo que el Anfitrión ya contestó se borró al contestar.
     if (texto.trim() === DIRECCION.trim()) setTexto("");
     campo.current?.blur();
     irA(destino);
@@ -377,7 +386,8 @@ function Abierto({
         setTexto("");
         setVista({ modo: "cambio", pedido, chat });
       } else {
-        // Solo contestó: la respuesta va en grande y la barra sigue abierta.
+        // Solo contestó: la respuesta queda arriba, la barra sigue abierta y el cuadro, vacío.
+        setTexto("");
         setVista({ modo: "escribiendo", respuesta: chat.reply, pedido, pendiente });
       }
     } catch (error) {
@@ -400,6 +410,18 @@ function Abierto({
   /** Solo si todavía pueden contestar. */
   const aQuien = publicado && event.rsvp_open ? comoRecordar(dichos) : null;
   const repartir = vista.modo === "escribiendo" && vista.repartir;
+  const conEjemplos = verEjemplos(texto, { repartir: !!repartir, pendiente: !!pendiente });
+
+  /** Escribe el ejemplo en el cuadro y deja el cursor al final, sin enviarlo. */
+  function usarEjemplo(ejemplo: string) {
+    if (modo === "panel") return escribir({ modo: "escribiendo" }, ejemplo);
+    flushSync(() => {
+      setAviso(null);
+      setTexto(ejemplo);
+    });
+    campo.current?.focus();
+    campo.current?.setSelectionRange(ejemplo.length, ejemplo.length);
+  }
   return (
     <main
       ref={pagina}
@@ -499,7 +521,7 @@ function Abierto({
           {vista.modo === "escribiendo" &&
             (vista.respuesta ? (
               <>
-                <Respuesta texto={vista.respuesta} />
+                <Respuesta pedido={vista.pedido ?? ""} texto={vista.respuesta} />
                 {aQuien && (
                   <p className={css.trasRespuesta}>
                     <button
@@ -557,9 +579,11 @@ function Abierto({
               placeholder={
                 repartir
                   ? pistaDeReparto(dichos)
-                  : modo === "escribiendo"
-                    ? "Cámbialo a las 6"
-                    : "¿Qué quieres cambiar?"
+                  : modo !== "escribiendo"
+                    ? "¿Qué quieres cambiar?"
+                    : pendiente
+                      ? "Cámbialo a las 6"
+                      : undefined
               }
               value={texto}
               onChange={(e) => {
@@ -582,6 +606,16 @@ function Abierto({
           <p id="falta" role="alert" className={base.falta}>
             {aviso}
           </p>
+          {/* Se pliegan, sin brincar, mientras hay texto. Al tocarlos, el campo no pierde el foco. */}
+          <div className={css.ejemplos} data-oculto={!conEjemplos || undefined} inert={!conEjemplos}>
+            <div onPointerDown={(e) => e.preventDefault()}>
+              {EJEMPLOS.map((ejemplo) => (
+                <button key={ejemplo} type="button" onClick={() => usarEjemplo(ejemplo)}>
+                  {ejemplo}
+                </button>
+              ))}
+            </div>
+          </div>
           {/* Al tocarlos, el campo no pierde el foco y el teclado no brinca. */}
           <div className={css.botones} onPointerDown={(e) => e.preventDefault()}>
             <button type="button" className={base.contorno} onClick={() => salir()}>

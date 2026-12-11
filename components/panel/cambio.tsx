@@ -38,15 +38,16 @@ export function Trabajando({ pedido, tarda }: { pedido: string; tarda: boolean }
   );
 }
 
-export const Respuesta = ({ texto }: { texto: string }) => (
-  <h1
-    ref={enfocar}
-    tabIndex={-1}
-    className={css.respuesta}
-    data-larga={texto.length > 140 || undefined}
-  >
-    {junta(texto)}
-  </h1>
+/** Lo que preguntó, citado en chico, y la respuesta como plática: no es un regaño. */
+export const Respuesta = ({ pedido, texto }: { pedido: string; texto: string }) => (
+  <>
+    <h1 ref={enfocar} tabIndex={-1} className={css.cita}>
+      «{pedido}»
+    </h1>
+    <p role="status" className={css.respuesta}>
+      {junta(texto)}
+    </p>
+  </>
 );
 
 /** Lo nuevo junto a lo anterior, y el aviso listo para el grupo. */
@@ -84,9 +85,9 @@ export function Resultado({
   );
   return (
     <>
-      <p className={css.pedido}>«{pedido}»</p>
       {primero ? (
         <>
+          <p className={css.pedido}>«{pedido}»</p>
           {primero.label !== "Hora" && (
             <p className={css.que} aria-hidden>
               {primero.label}
@@ -106,7 +107,7 @@ export function Resultado({
           </div>
         </>
       ) : (
-        <Respuesta texto={reply} />
+        <Respuesta pedido={pedido} texto={reply} />
       )}
       {otros.map(({ label, before, after }) => (
         <div key={label} className={css.tambien}>

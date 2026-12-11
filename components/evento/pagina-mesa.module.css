@@ -116,10 +116,52 @@
   font-weight: 800;
 }
 
+/* La invitación sin contestar: la mesa llena lo que sobra y es lo primero que cede, hasta unos 150 px.
+   --encima lo mide la página; este es solo el primer cálculo. Abajo queda piso para «Tu lugar». */
+.cabe {
+  --encima: 21rem;
+  --escena-aire: 1rem;
+  --escena-min: calc(150px - var(--escena-aire));
+}
+
+/* El botón principal siempre queda a la vista. En vez de una raya, la hoja se desvanece detrás. */
+.barra {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  margin-top: 0.75rem;
+  margin-inline: -1.375rem;
+  padding: 0.75rem 1.375rem max(0.75rem, env(safe-area-inset-bottom));
+  background: var(--hoja);
+}
+
+.barra::before {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 1.25rem;
+  background: linear-gradient(#0000, var(--hoja));
+  content: "";
+  pointer-events: none;
+}
+
+/* Al pasar con el teclado, lo elegido no queda detrás de la barra, que ahora es más alta. */
+main.cabe :is(input, button, a) {
+  scroll-margin-bottom: 9.5rem;
+}
+
+/* «Tal vez» y «No puedo»: un renglón discreto debajo del botón. */
 .otros {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
-  gap: 0.625rem;
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-top: 0.375rem;
+}
+
+.otros > button {
+  padding-inline: 0.5rem;
+  font-size: 1.0625rem;
 }
 
 /* Los botones de quien organiza. */

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { invitadosFalsos, panelFalso } from "@/lib/datos-falsos";
 import { interpretarUltimo } from "./llave";
-import { comoVan, direccionDeAntes, horasClaras, invitacion, losDemas, noticia, porWhatsApp, recordatorio, titular } from "./textos";
+import { comoVan, direccionDeAntes, EJEMPLOS, horasClaras, invitacion, losDemas, noticia, porWhatsApp, recordatorio, titular, verEjemplos } from "./textos";
 
 const { event } = panelFalso;
 const renglones = (g: typeof invitadosFalsos) =>
@@ -109,4 +109,16 @@ test("si el lugar nuevo quedó como dirección, sale el botón sin la frase del 
   // Mientras la pantalla todavía tiene el evento de antes.
   assert.equal(a("Parque Metropolitano, Zapopan")?.yaLoDijo, true);
   assert.equal(a("Terraza de Pau, Calle Roble 45"), null);
+});
+
+test("los ejemplos se esconden mientras hay texto y vuelven si el cuadro queda vacío", () => {
+  assert.equal(verEjemplos(""), true);
+  assert.equal(verEjemplos("   \n"), true);
+  assert.equal(verEjemplos("Cámbialo"), false);
+  assert.equal(verEjemplos(EJEMPLOS[0]), false);
+  // Al repartir o al dar la dirección que falta no sirven.
+  assert.equal(verEjemplos("", { repartir: true }), false);
+  assert.equal(verEjemplos("", { pendiente: true }), false);
+  // Caben en una fila a 375 px: que no crezcan sin querer.
+  assert.ok(EJEMPLOS.join("").length <= 41);
 });

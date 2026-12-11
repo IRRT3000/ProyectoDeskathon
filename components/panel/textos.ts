@@ -165,3 +165,10 @@ export const enlacePublico = (origen: string, slug: string) => `${origen}/e/${sl
 
 export const porWhatsApp = (texto: string, enlace: string) =>
   `https://wa.me/?text=${encodeURIComponent(`${texto}\n${enlace}`)}`;
+
+/** Ideas para tocar debajo del cuadro: al tocar una, se escribe tal cual. */
+export const EJEMPLOS = ["Cámbialo a las 7", "Agrega dónde estacionarse"] as const;
+
+/** Se ven con el cuadro vacío, y no al repartir ni cuando falta la dirección: ahí no sirven. */
+export const verEjemplos = (texto: string, { repartir = false, pendiente = false } = {}) =>
+  !texto.trim() && !repartir && !pendiente;
