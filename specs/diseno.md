@@ -94,4 +94,4 @@ Están en el lienzo [Diseño de EVENTO.AI](https://claude.ai/artifact/CwnQf36HPb
 
 **Dibujos.** Todas las pantallas están en la página "Mesa (elegida)" del lienzo. Las piezas (silla, personas, mantel, centro de mesa) están en [components/mesa/kit.mjs](../components/mesa/kit.mjs).
 
-**Falta dibujar:** lo que dice el plan [mesa-respuestas-y-panel.md](mesa-respuestas-y-panel.md).
+También están aprobados el panel y las respuestas del invitado: [mesa-respuestas-y-panel.md](mesa-respuestas-y-panel.md).

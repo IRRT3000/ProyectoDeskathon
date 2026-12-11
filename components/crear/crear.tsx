@@ -1,8 +1,9 @@
 "use client";
 
-import { Alegreya_Sans } from "next/font/google";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
+import { enfocar } from "@/components/mesa/enfocar";
+import { letra } from "@/components/mesa/letra";
 import { Mesa } from "@/components/mesa/mesa";
 import type { Answer } from "@/lib/schema";
 import {
@@ -13,7 +14,6 @@ import {
   type Borrador,
   type Plan,
 } from "./api";
-import { enfocar } from "./enfocar";
 import { Icono } from "./iconos";
 import { reducirImagen } from "./imagen";
 import { Portada } from "./portada";
@@ -21,8 +21,6 @@ import { Preguntas } from "./preguntas";
 import { juntar, type Contestado } from "./respuestas";
 import { Trabajando } from "./trabajando";
 import css from "./crear.module.css";
-
-const letra = Alegreya_Sans({ weight: ["400", "500", "700", "800", "900"], subsets: ["latin"] });
 
 type Origen = Plan["tipo"];
 type Estado =

@@ -1,6 +1,6 @@
 # ian-4: Página con la mesa y confirmar asistencia
 
-**Estado:** Por aprobar
+**Estado:** Aprobada
 **Responsable:** Ian
 
 ## Qué hace
@@ -11,16 +11,18 @@ Dibujos en el [lienzo](https://claude.ai/artifact/CwnQf36HPbWTR5rdcE2pH2): 4 Pá
 
 ## Listo cuando
 
-- [ ] `/e/carne-asada-k7m2` se ve como el dibujo 4, con los colores de `design`
-- [ ] Voy, Tal vez y No puedo abren sin elegir; "¿Cuántos van?" solo sale con Voy
-- [ ] "Enviar respuesta" con algo vacío no envía: lo marca y lo dice
-- [ ] **Voy:** la silla se acerca, "Listo, ya tienes tu lugar" y el total que devuelve la API
-- [ ] **Tal vez** y **No puedo:** su pantalla, sin prometer lugar
-- [ ] Al volver a abrir el enlace en ese celular sale su respuesta y puede cambiarla sin escribir todo otra vez
-- [ ] Con cupo lleno o respuestas cerradas sale su pantalla, también si se llenó mientras escribía
-- [ ] Si falla, lo dice y no borra lo escrito
-- [ ] Se lee con cualquier par de colores y con el título más largo
-- [ ] A 375 px como el dibujo, sin desbordarse a 320 px, con teclado y sin animación si se pide
+- [x] `/e/carne-asada-k7m2` se ve como el dibujo 4, con los colores de `design`
+- [x] Voy, Tal vez y No puedo abren sin elegir; "¿Cuántos van?" solo sale con Voy
+- [x] "Enviar respuesta" con algo vacío no envía: lo marca y lo dice
+- [x] **Voy:** la silla se acerca, "Listo, ya tienes tu lugar" y el total que devuelve la API
+- [x] **Tal vez** y **No puedo:** su pantalla, sin prometer lugar
+- [x] Al volver a abrir el enlace en ese celular sale su respuesta y puede cambiarla sin escribir todo otra vez
+- [x] Con cupo lleno o respuestas cerradas sale su pantalla
+- [x] Si se llenó mientras escribía, o son más de los que caben, lo dice ahí mismo y puede bajar el número
+- [x] Con cupo lleno, "Yo ya había dicho que sí" deja confirmar a quien estaba en el chat
+- [x] Si falla, lo dice y no borra lo escrito
+- [x] Se lee con cualquier par de colores y con el título más largo
+- [x] A 375 px como el dibujo, sin desbordarse a 320 px, con teclado y sin animación si se pide
 
 ## Usa del contrato
 
@@ -36,4 +38,6 @@ Calendario, WhatsApp e imagen del enlace (ian-7), ni el panel (ian-5).
 
 ## Dudas
 
-Qué ve quien ya había dicho que sí en el chat si la fiesta se llenó.
+Ninguna. Ian decidió que, con la fiesta llena, quien ya había dicho que sí en el chat puede confirmar.
+
+**Para Ricardo (ricardo-6):** con cupo lleno, `POST /rsvp` debe aceptar un "sí" si el nombre ya está en la lista con "sí" y no pide más lugares que antes. A los demás les responde `cupo_lleno`, con un mensaje que diga cuántos lugares quedan.

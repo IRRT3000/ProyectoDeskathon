@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Fiesta } from "@/components/evento/fiesta";
 import { fechaLarga, horaCorta } from "@/components/evento/formato";
+import { PaginaMesa } from "@/components/evento/pagina-mesa";
 import { buscarEvento } from "./datos";
 
 export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Promise<Metadata> {
@@ -14,8 +14,9 @@ export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Prom
 }
 
 export default async function PaginaEvento({ params }: PageProps<"/e/[slug]">) {
-  const evento = await buscarEvento((await params).slug);
+  const { slug } = await params;
+  const evento = await buscarEvento(slug);
   if (!evento) notFound();
-  // ian-6 agrega "elegante" y "casual"; por ahora todas usan "fiesta".
-  return <Fiesta evento={evento} />;
+  // Por ahora todos usan la mesa. ian-6 elige según `design.template`; el cartel está en fiesta.tsx.
+  return <PaginaMesa slug={slug} evento={evento} />;
 }

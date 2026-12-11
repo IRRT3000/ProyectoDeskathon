@@ -3,7 +3,7 @@ import type { PublicEvent } from "@/lib/schema";
 
 /** Casos para revisar el diseño. No existen en la versión publicada. */
 const PRUEBAS: Record<string, PublicEvent> = {
-  // Colores claros y poco contraste, título largo, hora de fin, cupo lleno.
+  // Colores claros y poco contraste, título largo, hora de fin, más de 10 personas.
   "prueba-larga": {
     ...eventoPublicoFalso,
     title: "Fiesta sorpresa de cumpleaños número treinta de Maximiliano",
@@ -12,7 +12,7 @@ const PRUEBAS: Record<string, PublicEvent> = {
     end_time: "04:00",
     place_name: null,
     address: "Salón Los Arcos del Bosque, Prolongación Avenida Inventada 4821, Zapopan, Jalisco",
-    full: true,
+    attending: 14,
     design: { ...eventoPublicoFalso.design, primary: "#FFE066", accent: "#FFD1DC", emoji: "🎂" },
   },
   // Lo mínimo: sin descripción, sin cosas que llevar, sin confirmados.
@@ -24,6 +24,8 @@ const PRUEBAS: Record<string, PublicEvent> = {
     attending: 0,
     design: { ...eventoPublicoFalso.design, primary: "#14532D", accent: "#F9A8D4", emoji: "⭐" },
   },
+  "prueba-llena": { ...eventoPublicoFalso, attending: 20, full: true },
+  "prueba-cerrada": { ...eventoPublicoFalso, rsvp_open: false },
 };
 
 /** TODO(ricardo-4): leer de la base de datos en lugar de los datos falsos. */

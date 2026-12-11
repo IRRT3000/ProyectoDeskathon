@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { fechaLarga, horaCorta } from "@/components/evento/formato";
+import { enfocar } from "@/components/mesa/enfocar";
 import { sentados } from "@/components/mesa/gente";
 import { Mesa } from "@/components/mesa/mesa";
 import { countGuests, type Answer, type Question, type QuestionField } from "@/lib/schema";
 import type { Borrador } from "./api";
-import { enfocar } from "./enfocar";
 import { pasos } from "./pasos";
 import {
   avisoDeFalta,
