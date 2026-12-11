@@ -1,0 +1,117 @@
+import { NextResponse } from "next/server";
+import { disenarYVerificar } from "@/lib/agentes/disenador";
+import { verificarEvento } from "@/lib/agentes/verificador";
+import { manejarErrorRuta, respuestaError } from "@/lib/api-utils";
+import {
+  actualizarEvento,
+  obtenerEventoPorToken,
+  type CambiosEvento,
+} from "@/lib/db";
+import { PublishRequest, PublishResponse } from "@/lib/schema";
+
+/**
+ * POST /api/panel/[token]/publish
+ * Aplica las respuestas del organizador. Si aún falta información, devuelve
+ * `{ published: false, questions }`. Si ya está completo, corre Diseñador + Verificador
+ * (con loop de regreso máx. 1 vez), publica el evento y devuelve `{ published: true, slug }`.
+ */
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ token: string }> },
+) {
+  try {
+    const { token } = await params;
+    const panel = await obtenerEventoPorToken(token);
+
+    if (!panel) {
+      return respuestaError(
+        "no_encontrado",
+        "No encontramos este evento.",
+        404,
+      );
+    }
+
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return respuestaError(
+        "datos_invalidos",
+        "No pudimos leer tus respuestas. Inténtalo otra vez.",
+        400,
+      );
+    }
+
+    const parsed = PublishRequest.safeParse(rawBody);
+    if (!parsed.success) {
+      return respuestaError(
+        "datos_invalidos",
+        "Alguna de tus respuestas tiene un formato inválido. Revísalas e inténtalo otra vez.",
+        400,
+      );
+    }
+
+    const cambios: CambiosEvento = {};
+    for (const answer of parsed.data.answers) {
+      switch (answer.field) {
+        case "title":
+          cambios.title = answer.value;
+          break;
+        case "date":
+          cambios.date = answer.value;
+          break;
+        case "time":
+          cambios.time = answer.value;
+          break;
+        case "address":
+          cambios.address = answer.value;
+          break;
+      }
+    }
+
+    const eventoConRespuestas =
+      Object.keys(cambios).length > 0
+        ? await actualizarEvento(panel.event.id, cambios)
+        : panel.event;
+
+    const questions = await verificarEvento(eventoConRespuestas, {
+      eventoId: panel.event.id,
+    });
+
+    if (questions.length > 0) {
+      const pendiente = PublishResponse.parse({
+        published: false,
+        questions,
+      });
+      return NextResponse.json(pendiente, {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+
+    const design = await disenarYVerificar(
+      eventoConRespuestas,
+      panel.event.id,
+    );
+
+    const eventoPublicado = await actualizarEvento(panel.event.id, {
+      design,
+      state: "publicado",
+    });
+
+    const publicado = PublishResponse.parse({
+      published: true,
+      slug: eventoPublicado.slug,
+    });
+
+    return NextResponse.json(publicado, {
+      status: 200,
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch (error) {
+    return manejarErrorRuta(
+      error,
+      "No pudimos publicar tu evento. Inténtalo otra vez.",
+    );
+  }
+}
