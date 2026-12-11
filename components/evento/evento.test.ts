@@ -23,6 +23,8 @@ test("el lugar no repite el nombre en la dirección", () => {
   const parque = { nombre: "Parque Metropolitano", detalle: "Zapopan, Jalisco" };
   assert.deepEqual(lugar("Parque Metropolitano", "Parque Metropolitano, Zapopan, Jalisco"), parque);
   assert.deepEqual(lugar(null, "Parque Metropolitano, Zapopan, Jalisco"), parque);
+  assert.deepEqual(lugar("El parque", "Parque Metropolitano, Zapopan, Jalisco"), parque);
+  assert.equal(lugar("La casona", "Reforma 12, Zapopan").nombre, "La casona");
   assert.match(enlaceMapa("Río #5 & Mar"), /query=R%C3%ADo%20%235%20%26%20Mar$/);
 });
 

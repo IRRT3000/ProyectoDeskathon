@@ -8,8 +8,8 @@ const de = (...cuantos: number[]): Familia[] =>
   cuantos.map((n, i) => ({ nombre: `Familia${i}`, cuantos: n }));
 
 test("el ambiente sale del tipo de fiesta", () => {
-  const ver = (template: "fiesta" | "elegante" | "casual", emoji: string) => {
-    const { ambiente, pastel } = ambienteDe({ template, emoji });
+  const ver = (template: "fiesta" | "elegante" | "casual", emoji: string, titulo = "Fiesta") => {
+    const { ambiente, pastel } = ambienteDe({ template, emoji }, titulo);
     return pastel ? `${ambiente} con pastel` : ambiente;
   };
   assert.equal(ver("fiesta", "🔥"), "dia");
@@ -18,6 +18,8 @@ test("el ambiente sale del tipo de fiesta", () => {
   assert.equal(ver("casual", "🎂"), "noche con pastel");
   assert.equal(ver("fiesta", "⭐"), "noche");
   assert.equal(ver("elegante", "🎂"), "gala");
+  assert.equal(ver("fiesta", "🎉", "Carne asada de fin de año"), "dia");
+  assert.equal(ver("fiesta", "🎉", "Cumpleaños de Dani"), "noche con pastel");
 });
 
 test("nadie comparte silla, nadie se repite y no se pierde a nadie", () => {

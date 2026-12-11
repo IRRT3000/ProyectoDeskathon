@@ -52,7 +52,7 @@ export function Resultado({
   enlace: string;
   alVolver: () => void;
 }) {
-  const [primero, ...otros] = changes;
+  const [primero, ...otros] = changes.filter((c) => c.before !== c.after);
   const volver = (clase: string) => (
     <button type="button" className={clase} onClick={alVolver}>
       Volver al panel

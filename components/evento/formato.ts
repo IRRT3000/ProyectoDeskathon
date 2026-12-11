@@ -27,7 +27,9 @@ export function horaCorta(time: string): string {
 /** Separa el nombre del lugar de su dirección, sin repetirlo. */
 export function lugar(placeName: string | null, address: string) {
   const nombre = placeName?.trim();
-  if (!nombre) {
+  // "El parque" no dice nada nuevo si la dirección ya es "Parque Metropolitano, Zapopan".
+  const comun = /^(?:el|la|los|las)\s+(\S+)$/i.exec(nombre ?? "")?.[1].toLowerCase();
+  if (!nombre || (comun && address.toLowerCase().startsWith(`${comun} `))) {
     const [primero, ...resto] = address.split(",");
     return { nombre: primero.trim(), detalle: resto.join(",").trim() || null };
   }

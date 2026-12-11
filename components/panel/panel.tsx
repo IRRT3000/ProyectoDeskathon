@@ -173,7 +173,9 @@ function Abierto({
   const antes = useRef<{ hoja: number; barra: number; desde: Vista["modo"] }>(null);
 
   const { modo } = vista;
-  const fiesta = event.design ? ambienteDe(event.design) : { ambiente: "dia" as const, pastel: false };
+  const fiesta = event.design
+    ? ambienteDe(event.design, event.title)
+    : { ambiente: "dia" as const, pastel: false };
   const { ambiente, pastel } = fiesta;
   const gala = ambiente === "gala" ? letraGala.className : "";
   const publicado = event.state === "publicado";

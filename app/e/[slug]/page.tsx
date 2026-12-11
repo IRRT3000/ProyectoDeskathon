@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Prom
   const { nombre } = lugar(evento.place_name, evento.address);
   // "5:00 p.m." ya termina en punto.
   const description = `${mayuscula(fechaLarga(evento.date))}, ${horaCorta(evento.time)} ${nombre}.${evento.rsvp_open ? " Aparta tu lugar." : ""}`;
-  const { ambiente, pastel } = ambienteDe(evento.design);
+  const { ambiente, pastel } = ambienteDe(evento.design, evento.title);
   const foto = ambiente === "noche" && !pastel ? "vista-posada" : "vista";
   return {
     title: evento.title,
