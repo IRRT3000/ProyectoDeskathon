@@ -10,13 +10,15 @@ En la pantalla de inicio, quien organiza toca "Grabar voz" y dice el plan: "Carn
 ## Listo cuando
 
 **Ian** (`components/crear`):
-- [ ] En `/` aparece "Grabar voz" junto a "Subir captura" y "Escribirlo", a 375 px y sin desbordarse a 320 px
+- [x] En `/` aparece "Grabar voz" junto a "Subir captura" y "Escribirlo", a 375 px y sin desbordarse a 320 px
 - [ ] Con dictado del navegador (Chrome en Android, Safari en iPhone): las palabras salen en vivo en el cuadro de "Escribirlo", en español de México, y se envían como `text`
-- [ ] Sin dictado: graba con el micrófono hasta 60 segundos, con contador y botón "Listo", y envía el archivo como `audio`
-- [ ] Mientras escucha se nota con claridad (punto rojo que late, o quieto si el celular pide menos movimiento)
-- [ ] Si niega el permiso del micrófono o no se oye nada: "No te pude escuchar. ¿Lo escribes?" y abre el cuadro de texto
-- [ ] Si el navegador no tiene micrófono, el botón no aparece
-- [ ] Con los datos falsos funciona la grabación de punta a punta antes de que exista la parte de Ricardo
+- [x] Sin dictado: graba con el micrófono hasta 60 segundos, con contador y botón "Listo", y envía el archivo como `audio`
+- [x] Mientras escucha se nota con claridad (punto rojo que late, o quieto si el celular pide menos movimiento)
+- [x] Si niega el permiso del micrófono o no se oye nada: "No te pude escuchar. ¿Lo escribes?" con el botón "Escribirlo", que abre el cuadro con lo que ya se haya dictado (así quedó en la mini demo aprobada)
+- [x] Si el navegador no tiene micrófono, el botón no aparece
+- [x] Con los datos falsos funciona la grabación de punta a punta antes de que exista la parte de Ricardo
+
+> Comprobado el 11 dic en el navegador de Claude, a 375 y 320 px, con micrófono y dictado simulados (ese navegador bloquea el micrófono de verdad). El dictado salió en vivo y se envió como texto; la grabación se envió como audio; sin permiso, sin micrófono o si la grabación se corta sola, sale "No te pude escuchar". **Falta probarlo en un celular de verdad** (Chrome en Android y Safari en iPhone): por eso el segundo punto sigue sin marcar. El corte a los 60 segundos tampoco se probó.
 
 **Ricardo** (`app/api/panel/[token]/intake` y `lib`):
 - [ ] La ruta acepta el campo `audio` (webm, mp4, m4a, mp3, ogg o wav; máximo 4 MB). Si pesa más: error `archivo_muy_grande`

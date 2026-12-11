@@ -10,7 +10,12 @@ export async function leerPlan(
   plan: Plan,
   { signal, alAvanzar }: Opciones,
 ): Promise<Borrador> {
-  const hastaLaPregunta = bitacoraFalsa.slice(0, 4);
+  // Con una nota de voz, el Extractor primero escucha (así lo dice la ruta de Ricardo).
+  const hastaLaPregunta = bitacoraFalsa
+    .slice(0, 4)
+    .map((l, i) =>
+      i === 0 && plan.tipo === "audio" ? { ...l, detail: "Escuchando tu nota de voz…" } : l,
+    );
   for (const [i, log] of hastaLaPregunta.entries()) {
     const yaSeSabeQuienVa = hastaLaPregunta
       .slice(0, i + 1)

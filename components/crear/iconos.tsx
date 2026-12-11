@@ -1,6 +1,8 @@
 const TRAZOS = {
   subir: "M10 14V3.5M5.5 7.5L10 3l4.5 4.5M3.5 17h13",
   lapiz: "M4 16l1-4L14 3l3 3-9 9z",
+  microfono: "M7 5.5a3 3 0 016 0v4a3 3 0 01-6 0zM4.5 10a5.5 5.5 0 0011 0M10 15.5V18",
+  sinMicrofono: "M7 5.5a3 3 0 016 0v4a3 3 0 01-6 0zM4.5 10a5.5 5.5 0 0011 0M10 15.5V18M3 3l14 14",
 };
 
 export function Icono({ nombre }: { nombre: keyof typeof TRAZOS }) {

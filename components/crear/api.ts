@@ -16,7 +16,10 @@ import { seguir } from "./seguir";
 
 export { ErrorLegible };
 
-export type Plan = { tipo: "imagen"; imagen: Blob } | { tipo: "texto"; texto: string };
+export type Plan =
+  | { tipo: "imagen"; imagen: Blob }
+  | { tipo: "texto"; texto: string }
+  | { tipo: "audio"; audio: Blob };
 export type Avance = { bitacora: AgentLog[]; invitados: Guest[] };
 export type Borrador = IntakeResponse & { adminToken: string; bitacora: AgentLog[] };
 export type Opciones = { signal: AbortSignal; alAvanzar: (avance: Avance) => void };
@@ -32,10 +35,15 @@ const ruta = (token: string) => `/api/panel/${encodeURIComponent(token)}`;
 const panel = (token: string, signal: AbortSignal) =>
   pedir<PanelResponse>(ruta(token), { signal, segundos: 10 });
 
+/** El servidor reconoce el formato por el nombre o por el tipo; mandamos los dos. */
+const nombreDeNota = (audio: Blob) =>
+  `nota.${audio.type.includes("mp4") ? "m4a" : audio.type.includes("ogg") ? "ogg" : "webm"}`;
+
 const leerDeVerdad: LeerPlan = async (plan, { signal, alAvanzar }) => {
   const { admin_token } = await pedir<CreateEventResponse>("/api/events", { method: "POST", signal });
   const body = new FormData();
   if (plan.tipo === "texto") body.set(INTAKE_FIELDS.text, plan.texto);
+  else if (plan.tipo === "audio") body.set(INTAKE_FIELDS.audio, plan.audio, nombreDeNota(plan.audio));
   else body.set(INTAKE_FIELDS.image, plan.imagen);
 
   let bitacora: AgentLog[] = [];

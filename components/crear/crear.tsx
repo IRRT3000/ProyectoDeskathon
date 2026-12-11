@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import { comidaDeDia } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
@@ -32,12 +39,15 @@ import { Portada } from "./portada";
 import { Preguntas } from "./preguntas";
 import { juntar, type Contestado } from "./respuestas";
 import { Trabajando } from "./trabajando";
+import { dictadoDelNavegador, puedeGrabar } from "./voz";
+import { Voz } from "./hablar";
 import css from "./crear.module.css";
 
 type Origen = Plan["tipo"];
 type Estado =
   | { paso: "inicio"; regreso?: boolean }
   | { paso: "escribir" }
+  | { paso: "voz" }
   | { paso: "leyendo"; origen: Origen; avance: Avance }
   | { paso: "preguntas"; borrador: Borrador; aviso?: string }
   | { paso: "publicando"; avance: Avance; titulo: string | null }
@@ -45,6 +55,10 @@ type Estado =
 
 const MAXIMO_TEXTO = 20_000;
 const SIN_AVANCE: Avance = { bitacora: [], invitados: [] };
+
+const sinCambios = () => () => {};
+/** Si el celular puede oír. En el servidor no se sabe: el botón sale hasta que carga. */
+const tieneMicrofono = () => Boolean(dictadoDelNavegador()) || puedeGrabar();
 
 const mensajeDe = (error: unknown) =>
   error instanceof ErrorLegible
@@ -57,6 +71,7 @@ export function Crear() {
   const [falta, setFalta] = useState<string | null>(null);
   const [contestado, setContestado] = useState<Contestado>({});
   const ultimo = useUltimoPanel();
+  const conVoz = useSyncExternalStore(sinCambios, tieneMicrofono, () => false);
   const router = useRouter();
   const archivo = useRef<HTMLInputElement>(null);
   const trabajo = useRef<AbortController>(null);
@@ -196,6 +211,11 @@ export function Crear() {
 
   function enviarTexto(e: FormEvent) {
     e.preventDefault();
+    mandarTexto();
+  }
+
+  /** También lo usa la voz: si algo falta, se corrige en "Escribirlo". */
+  function mandarTexto() {
     const plan = texto.trim();
     if (!plan || plan.length > MAXIMO_TEXTO) {
       setFalta(
@@ -203,10 +223,15 @@ export function Crear() {
           ? "Es demasiado texto. Deja solo los mensajes donde se pusieron de acuerdo."
           : "Falta escribir el plan.",
       );
-      document.getElementById("plan")?.focus();
+      if (estado.paso === "escribir") document.getElementById("plan")?.focus();
+      else ir({ paso: "escribir" });
       return;
     }
     void empezar("texto", async () => ({ tipo: "texto", texto: plan }));
+  }
+
+  function enviarAudio(audio: Blob) {
+    void empezar("audio", async () => ({ tipo: "audio", audio }));
   }
 
   function cancelar() {
@@ -223,6 +248,12 @@ export function Crear() {
   const botonEscribir = (nombre: string) => (
     <button type="button" className={base.contorno} onClick={() => ir({ paso: "escribir" })}>
       <Icono nombre="lapiz" />
+      {nombre}
+    </button>
+  );
+  const botonVoz = (nombre: string) => (
+    <button type="button" className={base.contorno} onClick={() => ir({ paso: "voz" })}>
+      <Icono nombre="microfono" />
       {nombre}
     </button>
   );
@@ -256,7 +287,14 @@ export function Crear() {
               </h1>
               <p className={css.entrada}>Los que ya dijeron que sí entran solos.</p>
               <div className={base.pie}>{botonSubir("Subir captura")}</div>
-              {botonEscribir("Escribirlo")}
+              {conVoz ? (
+                <div className={css.par}>
+                  {botonEscribir("Escribirlo")}
+                  {botonVoz("Grabar voz")}
+                </div>
+              ) : (
+                botonEscribir("Escribirlo")
+              )}
               {pendiente ? (
                 <button
                   type="button"
@@ -321,6 +359,20 @@ export function Crear() {
         </div>
       )}
 
+      {estado.paso === "voz" && (
+        <Voz
+          texto={texto}
+          alCambiarTexto={(nuevo) => {
+            setTexto(nuevo);
+            setFalta(null);
+          }}
+          alEnviarTexto={mandarTexto}
+          alEnviarAudio={enviarAudio}
+          alEscribir={() => mostrar({ paso: "escribir" })}
+          alRegresar={cancelar}
+        />
+      )}
+
       {estado.paso === "leyendo" && (
         <Trabajando
           titulo={
@@ -328,7 +380,9 @@ export function Crear() {
               ? "Estamos sentando a los que dijeron que sí"
               : estado.origen === "imagen"
                 ? "Estamos leyendo tu captura"
-                : "Estamos leyendo tu plan"
+                : estado.origen === "audio"
+                  ? "Estamos escuchando tu nota de voz"
+                  : "Estamos leyendo tu plan"
           }
           entrada="Si falta algún dato, te lo preguntamos."
           // De una captura todavía no se sabe qué es: se queda la mesa del inicio.
@@ -366,7 +420,9 @@ export function Crear() {
               <h1 ref={enfocar} tabIndex={-1} className={base.tituloLargo}>
                 {estado.origen === "imagen"
                   ? "No se pudo leer la captura"
-                  : "No se pudo leer el plan"}
+                  : estado.origen === "audio"
+                    ? "No se pudo escuchar la nota"
+                    : "No se pudo leer el plan"}
               </h1>
               <p role="alert" className={css.entrada}>
                 {estado.mensaje}
@@ -375,6 +431,18 @@ export function Crear() {
                 {estado.origen === "imagen" ? (
                   <>
                     {botonSubir("Subir otra captura")}
+                    {botonEscribir("Escribirlo")}
+                  </>
+                ) : estado.origen === "audio" ? (
+                  <>
+                    <button
+                      type="button"
+                      className={base.principal}
+                      onClick={() => ir({ paso: "voz" })}
+                    >
+                      <Icono nombre="microfono" />
+                      Grabar otra vez
+                    </button>
                     {botonEscribir("Escribirlo")}
                   </>
                 ) : (

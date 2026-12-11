@@ -43,6 +43,18 @@
   margin-block: 1.25rem 2rem;
 }
 
+/* "Escribirlo" y "Grabar voz", lado a lado, para no quitarle lugar a la mesa. */
+.par {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.par > button {
+  gap: 0.375rem;
+  padding-inline: 0.5rem;
+}
+
 .nota {
   padding-block: 0.875rem 1.25rem;
   color: var(--suave);
