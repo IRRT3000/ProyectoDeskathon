@@ -596,6 +596,18 @@ main.sola {
   margin-top: 0.25rem;
 }
 
+/* "Ver la invitación" y, a su lado, "Recordarles". */
+.atajos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 1.25rem;
+}
+
+.direccion {
+  margin-top: 0.75rem;
+}
+
 .ver > a {
   display: flex;
   align-items: center;
@@ -617,6 +629,10 @@ main.sola {
 
 .pedido + .respuesta {
   margin-top: 0.75rem;
+}
+
+.trasRespuesta {
+  margin: -0.75rem 0 0.75rem;
 }
 
 .respuesta[data-larga] {

@@ -50,6 +50,7 @@ export function Resultado({
   enlace,
   publica,
   alVolver,
+  alDarDireccion,
 }: {
   pedido: string;
   chat: ChatResponse;
@@ -58,6 +59,8 @@ export function Resultado({
   /** La dirección de la invitación, si ya está publicada. */
   publica: string | null;
   alVolver: () => void;
+  /** Abre la barra para escribir la dirección que falta. */
+  alDarDireccion: () => void;
 }) {
   const [primero, ...otros] = changes.filter((c) => c.before !== c.after);
   // El cupo y "Casa del organizador" no salen en la invitación.
@@ -103,9 +106,16 @@ export function Resultado({
       ))}
       {primero && <p className={css.dicho}>{junta(reply)}</p>}
       {sigue && (
-        <p className={css.dicho}>
-          La dirección sigue siendo <b>{sigue}</b>. Si también cambió, escríbela en el panel.
-        </p>
+        <>
+          {!sigue.yaLoDijo && (
+            <p className={css.dicho}>
+              El mapa todavía lleva a <b>{sigue.direccion}</b>.
+            </p>
+          )}
+          <button type="button" className={`${base.contorno} ${css.direccion}`} onClick={alDarDireccion}>
+            Escribir la dirección nueva
+          </button>
+        </>
       )}
       {primero && publica && (
         <p className={css.quedo}>

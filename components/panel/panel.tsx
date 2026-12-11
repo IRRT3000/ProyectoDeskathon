@@ -27,7 +27,8 @@ import { guardarLlave, olvidarPanel, recordarUltimo, yaNoEsRecien } from "./llav
 import { comoEstaban, interpretarVisto, loVisto, ponerMesa } from "./mesa";
 import { fotosNuevas, MesaPanel } from "./mesa-panel";
 import { mover, quieto } from "./movimiento";
-import { Quienes } from "./quienes";
+import { comoRecordar, Quienes } from "./quienes";
+import { pistaDeReparto, Reparto } from "./reparto";
 import { comoVan, enlacePublico, horasClaras, invitacion, noticia, porWhatsApp, titular } from "./textos";
 import css from "./panel.module.css";
 
@@ -142,11 +143,16 @@ function SinPanel({ children }: { children: ReactNode }) {
   );
 }
 
+/** Con esto empieza lo que se escribe al tocar "Escribir la dirección nueva". */
+const DIRECCION = "La dirección es ";
+
+type Cambio = { modo: "cambio"; pedido: string; chat: ChatResponse };
 type Vista =
   | { modo: "panel" }
-  | { modo: "escribiendo"; respuesta?: string; pedido?: string }
+  /** `pendiente` = falta la dirección de ese cambio, y el grupo todavía no lo sabe. */
+  | { modo: "escribiendo"; respuesta?: string; pedido?: string; repartir?: true; pendiente?: Cambio }
   | { modo: "trabajando"; pedido: string; tarda: boolean }
-  | { modo: "cambio"; pedido: string; chat: ChatResponse };
+  | Cambio;
 
 function Abierto({
   token,
@@ -179,6 +185,9 @@ function Abierto({
   /** Dónde estaban la hoja y la barra antes de cambiar, para deslizarlas desde ahí. */
   const antes = useRef<{ hoja: number; barra: number; desde: Vista["modo"] }>(null);
 
+  /** Al volver al panel, ir directo al recordatorio. */
+  const irARecordar = useRef(false);
+
   const { modo } = vista;
   const fiesta = event.design
     ? ambienteDe(event.design, event.title)
@@ -201,12 +210,35 @@ function Abierto({
     setVista(nueva);
   }
 
+  function verRecordatorio() {
+    const titulo = document.getElementById("recordar");
+    titulo?.focus({ preventScroll: true });
+    titulo?.scrollIntoView({ block: "start", behavior: quieto() ? "auto" : "smooth" });
+  }
+  /** Abre la barra ya lista para escribir. El foco va en el mismo toque: si no, iPhone no saca el teclado. */
+  function escribir(nueva: Vista, inicio: string) {
+    flushSync(() => {
+      setAviso(null);
+      setTexto(inicio);
+      irA(nueva);
+    });
+    campo.current?.focus();
+    campo.current?.setSelectionRange(inicio.length, inicio.length);
+  }
+
   // Todo queda en su lugar final de una vez: solo se deslizan la hoja y la barra.
   useLayoutEffect(() => {
     const previo = antes.current;
     antes.current = null;
     if (!previo) return;
     if (previo.desde !== modo) pagina.current!.scrollTop = 0;
+    if (irARecordar.current && modo === "panel") {
+      irARecordar.current = false;
+      const titulo = document.getElementById("recordar");
+      titulo?.focus({ preventScroll: true });
+      titulo?.scrollIntoView({ block: "start" });
+      return;
+    }
     if (quieto()) return;
     // Si la hoja iba más arriba de la pantalla, sale desde la orilla.
     const salida = previo.desde === modo ? previo.hoja : Math.max(previo.hoja, 0);
@@ -306,18 +338,21 @@ function Abierto({
     return () => clearTimeout(reloj);
   }, [tarda]);
 
-  function salir() {
+  const pendiente = vista.modo === "escribiendo" ? vista.pendiente : undefined;
+
+  function salir(destino: Vista = pendiente ?? { modo: "panel" }) {
     setAviso(null);
     // Lo que el Anfitrión ya contestó no se queda escrito; un cambio a medias, sí.
     if (vista.modo === "escribiendo" && vista.respuesta && texto.trim() === vista.pedido) setTexto("");
+    if (texto.trim() === DIRECCION.trim()) setTexto("");
     campo.current?.blur();
-    irA({ modo: "panel" });
+    irA(destino);
   }
 
   async function enviar() {
     const pedido = texto.trim();
-    if (!pedido) {
-      setAviso("Escribe qué quieres cambiar.");
+    if (!pedido || pedido === DIRECCION.trim()) {
+      setAviso(pedido ? "Falta la dirección." : "Escribe qué quieres cambiar.");
       campo.current?.focus();
       return;
     }
@@ -334,17 +369,20 @@ function Abierto({
       void actualizar();
       medir();
       if (chat.changes.length || chat.whatsapp_text) {
+        // El lugar y su dirección se avisan juntos: el primer aviso no se pierde.
+        chat.whatsapp_text =
+          [pendiente?.chat.whatsapp_text, chat.whatsapp_text].filter(Boolean).join(" ") || null;
         setTexto("");
         setVista({ modo: "cambio", pedido, chat });
       } else {
         // Solo contestó: la respuesta va en grande y la barra sigue abierta.
-        setVista({ modo: "escribiendo", respuesta: chat.reply, pedido });
+        setVista({ modo: "escribiendo", respuesta: chat.reply, pedido, pendiente });
       }
     } catch (error) {
       medir();
       // De una vez, para que el campo ya esté a la vista y pueda recibir el foco.
       flushSync(() => {
-        setVista({ modo: "escribiendo" });
+        setVista({ modo: "escribiendo", pendiente });
         setAviso(
           error instanceof ErrorApi
             ? error.message
@@ -357,6 +395,9 @@ function Abierto({
   }
 
   const van = comoVan(dichos);
+  /** Solo si todavía pueden contestar. */
+  const aQuien = publicado && event.rsvp_open ? comoRecordar(dichos) : null;
+  const repartir = vista.modo === "escribiendo" && vista.repartir;
   return (
     <main
       ref={pagina}
@@ -414,7 +455,16 @@ function Abierto({
                   >
                     Compartir por WhatsApp
                   </a>
-                  <VerInvitacion a={`/e/${event.slug}`} />
+                  <div className={css.atajos}>
+                    <VerInvitacion a={`/e/${event.slug}`} />
+                    {aQuien && (
+                      <p className={css.ver}>
+                        <button type="button" className={base.enlace} onClick={verRecordatorio}>
+                          {aQuien.corto}
+                        </button>
+                      </p>
+                    )}
+                  </div>
                   {dichos.length > 0 && (
                     <div className={gala && `${letraGala.variable} ${css.titulosGala}`}>
                       <Quienes
@@ -432,13 +482,40 @@ function Abierto({
                 <p className={css.dicho}>Tu página todavía no está publicada.</p>
               )}
               <div className={gala && `${letraGala.variable} ${css.titulosGala}`}>
+                {publicado && (
+                  <Reparto
+                    cosas={event.bring_items}
+                    invitados={dichos}
+                    alRepartir={() => escribir({ modo: "escribiendo", repartir: true }, "")}
+                  />
+                )}
                 <Bitacora logs={logs} />
               </div>
               <MiEnlace token={token} />
             </>
           )}
           {vista.modo === "escribiendo" &&
-            (vista.respuesta ? <Respuesta texto={vista.respuesta} /> : <AsiEsta evento={event} gala={gala} />)}
+            (vista.respuesta ? (
+              <>
+                <Respuesta texto={vista.respuesta} />
+                {aQuien && (
+                  <p className={css.trasRespuesta}>
+                    <button
+                      type="button"
+                      className={base.enlace}
+                      onClick={() => {
+                        irARecordar.current = true;
+                        salir({ modo: "panel" });
+                      }}
+                    >
+                      {aQuien.largo}
+                    </button>
+                  </p>
+                )}
+              </>
+            ) : (
+              <AsiEsta evento={event} gala={gala} />
+            ))}
           {vista.modo === "trabajando" && <Trabajando {...vista} />}
           {vista.modo === "cambio" && (
             <Resultado
@@ -449,6 +526,7 @@ function Abierto({
               enlace={enlace}
               publica={publicado ? `/e/${event.slug}` : null}
               alVolver={() => irA({ modo: "panel" })}
+              alDarDireccion={() => escribir({ modo: "escribiendo", pendiente: vista }, DIRECCION)}
             />
           )}
         </div>
@@ -463,7 +541,7 @@ function Abierto({
             void enviar();
           }}
         >
-          <label htmlFor="cambio">¿Qué quieres cambiar?</label>
+          <label htmlFor="cambio">{repartir ? "¿Quién lleva qué?" : "¿Qué quieres cambiar?"}</label>
           <span className={css.campo}>
             <textarea
               ref={campo}
@@ -474,7 +552,13 @@ function Abierto({
               autoComplete="off"
               aria-describedby="falta"
               aria-invalid={aviso ? true : undefined}
-              placeholder={modo === "escribiendo" ? "Cámbialo a las 6" : "¿Qué quieres cambiar?"}
+              placeholder={
+                repartir
+                  ? pistaDeReparto(dichos)
+                  : modo === "escribiendo"
+                    ? "Cámbialo a las 6"
+                    : "¿Qué quieres cambiar?"
+              }
               value={texto}
               onChange={(e) => {
                 setTexto(e.target.value);
@@ -498,8 +582,8 @@ function Abierto({
           </p>
           {/* Al tocarlos, el campo no pierde el foco y el teclado no brinca. */}
           <div className={css.botones} onPointerDown={(e) => e.preventDefault()}>
-            <button type="button" className={base.contorno} onClick={salir}>
-              {vista.modo === "escribiendo" && vista.respuesta ? "Volver al panel" : "Cancelar"}
+            <button type="button" className={base.contorno} onClick={() => salir()}>
+              {pendiente ? "Regresar" : vista.modo === "escribiendo" && vista.respuesta ? "Volver al panel" : "Cancelar"}
             </button>
             <button type="submit" className={base.principal}>
               Enviar cambio

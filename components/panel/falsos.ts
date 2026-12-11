@@ -77,7 +77,11 @@ export async function pedirCambio(token: string, message: string): Promise<ChatR
     return { reply, changes: [], whatsapp_text: null };
   }
   const { datos } = panel;
-  const { event, chat } = cambiar(datos.event, message);
+  const { event, chat } = cambiar(
+    datos.event,
+    message,
+    datos.guests.map((g) => g.name),
+  );
   if (!chat.changes.length) return chat;
   if (token === TOKEN) {
     // Se queda guardado: sobrevive a recargar y la invitación también lo ve.

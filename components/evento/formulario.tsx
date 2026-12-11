@@ -25,7 +25,8 @@ const MAXIMO = 20;
 // Fuera del componente para que React no la repita en cada letra.
 const llegar = (titulo: HTMLHeadingElement | null) => {
   titulo?.focus({ preventScroll: true });
-  titulo?.scrollIntoView({ block: "center" });
+  // Arriba se queda un pedazo de la mesa, y el contador cabe completo sobre el botón.
+  titulo?.scrollIntoView({ block: "start" });
 };
 
 export function Formulario({
@@ -40,7 +41,8 @@ export function Formulario({
   inicial: Partial<Respuesta> & Pick<Respuesta, "status">;
   enviando: boolean;
   aviso: string | null;
-  alEnviar: (respuesta: Respuesta) => void;
+  /** `cuantos` es lo que dice el contador, aunque no vaya: solo lo recuerda su celular. */
+  alEnviar: (respuesta: Respuesta, cuantos: number) => void;
   alCancelar: () => void;
 }) {
   const [status, setStatus] = useState(inicial.status);
@@ -60,12 +62,12 @@ export function Formulario({
       return;
     }
     // Los acompañantes solo cuentan si la persona va.
-    alEnviar({ name: name.trim(), status, party_size: status === "si" ? cuantos : 1 });
+    alEnviar({ name: name.trim(), status, party_size: status === "si" ? cuantos : 1 }, cuantos);
   }
 
   return (
     <form onSubmit={enviar} noValidate>
-      <h1 ref={llegar} tabIndex={-1} className={base.tituloLargo}>
+      <h1 ref={llegar} tabIndex={-1} className={`${base.tituloLargo} ${css.alAbrir}`}>
         {titulo}
       </h1>
       <div role="radiogroup" aria-label="¿Vas a ir?" className={css.respuestas}>

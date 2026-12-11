@@ -66,6 +66,31 @@
   color: #2a1410;
 }
 
+/* Lo que te toca llevar: la tarjeta que marca tu lugar, del amarillo de los nombres en la mesa. */
+.toca {
+  margin-block: 1.125rem 1.25rem;
+  padding: 1.5rem 1rem 0.875rem;
+  border-radius: 0.3125rem;
+  /* Doblada por arriba, como las que se paran en la mesa. */
+  background: linear-gradient(#ffdc92 0 12px, #d99a2b 12px 13px, #ffcb62 13px, #ffc145 60%);
+  color: #2a1410;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow:
+    0 3px 0 #c98a1c,
+    0 10px 16px -6px #2a141066;
+}
+
+.toca strong {
+  display: block;
+  font-size: 2.125rem;
+  font-weight: 900;
+  letter-spacing: -0.012em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
 .donde {
   margin-top: 0.125rem;
   color: var(--suave);
@@ -154,6 +179,10 @@
   font-size: 1rem;
 }
 
+.alAbrir {
+  scroll-margin-top: max(1rem, 100svh - 31.5rem);
+}
+
 .respuestas {
   display: flex;
   flex-wrap: wrap;
@@ -235,6 +264,10 @@
 
   .cambio:not([data-quieto]) ins {
     animation: llegar 0.46s cubic-bezier(0.23, 1, 0.32, 1) 1.28s both;
+  }
+
+  .toca[data-nuevo] {
+    animation: servir 0.46s cubic-bezier(0.23, 1, 0.32, 1) 0.2s both;
   }
 
   .quedo svg {

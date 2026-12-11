@@ -68,3 +68,10 @@ test("con cupo lleno solo confirma quien ya había dicho que sí", async () => {
   await assert.rejects(responder(lleno, { ...solicitud, name: "Chuy", party_size: 4 }), ErrorApi);
   await responder(lleno, { ...solicitud, name: "Ana", status: "no" });
 });
+
+test("el celular recuerda a los acompañantes aunque cambie de opinión", () => {
+  const cambio = { name: "Ana", status: "no", party_size: 1, rsvp_token: "abc", cuantos: 3 };
+  assert.equal(interpretar(JSON.stringify(cambio))?.cuantos, 3);
+  // Una respuesta guardada antes de este cambio sigue sirviendo.
+  assert.equal(interpretar(JSON.stringify({ ...cambio, cuantos: undefined }))?.name, "Ana");
+});

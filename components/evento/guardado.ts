@@ -4,7 +4,11 @@ import { leer, recordar, useRecuerdo } from "@/components/memoria";
 import { RsvpRequest } from "@/lib/schema";
 
 /** Lo que este celular recuerda: la respuesta y el permiso para cambiarla. */
-const Guardado = RsvpRequest.extend({ rsvp_token: z.string() });
+const Guardado = RsvpRequest.extend({
+  rsvp_token: z.string(),
+  /** Cuántos iban, aunque ahora diga que no puede: si cambia de opinión, no pierde a sus acompañantes. */
+  cuantos: RsvpRequest.shape.party_size.optional(),
+});
 export type Guardado = z.infer<typeof Guardado>;
 
 const llave = (slug: string) => `evento-ai:respuesta:${slug}`;

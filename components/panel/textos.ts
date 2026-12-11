@@ -128,14 +128,16 @@ export function noticia(antes: Guest[], ahora: Guest[], ausente: boolean): strin
 export function direccionDeAntes(
   { changes: cambios, reply }: Pick<ChatResponse, "changes" | "reply">,
   { address }: Pick<Event, "address">,
-): string | null {
+): { direccion: string; yaLoDijo: boolean } | null {
   const nuevo = cambios.find((c) => c.label === "Lugar");
   if (!nuevo || !address || cambios.some((c) => c.label === "Dirección")) return null;
-  // La dirección ya es la de ese lugar, o el Anfitrión ya aclaró que no la cambió.
+  // La dirección ya es la de ese lugar.
   const ya = plano(address).startsWith(plano(nuevo.after).replace(/^(?:el|la|los|las) /, ""));
-  const loDijo =
+  if (ya) return null;
+  // Si el Anfitrión ya aclaró que no la cambió, no se repite; el botón para escribirla sí sale.
+  const yaLoDijo =
     plano(reply).includes(plano(address)) || /direccion[^.]*\b(?:sigue|igual|misma|no cambi)/.test(plano(reply));
-  return ya || loDijo ? null : address;
+  return { direccion: address, yaLoDijo };
 }
 
 /** El Anfitrión a veces escribe "9:00 PM" o "21:00"; en toda la página se lee "9:00 p.m.". */
