@@ -4,15 +4,24 @@
 
 ## Los dos, antes de empezar
 
-- [ ] Confirmar que ambos aparecen en https://deskathon.deska.dev/mi-equipo (jueves, antes de las 6 p.m.)
+- [x] Confirmar que ambos aparecen en https://deskathon.deska.dev/mi-equipo (jueves, antes de las 6 p.m.)
 - [ ] Ian: reclamar el crédito de Claude y pasarle su llave a Ricardo en privado
 - [ ] Cada quien: copiar `.env.example` como `.env.local` y poner sus llaves
+
+## Cómo avanzar sin esperar al otro
+
+1. Escribe `/tarea`, lee el resumen y contesta "aprobada" o pide cambios.
+2. Cuando termine, pruébalo tú. Si funciona, di "únelo a main y sube".
+3. Abre una conversación nueva y escribe `/tarea` otra vez: toma la siguiente.
+
+Avisa al otro solo en tres casos: hay que cambiar `lib/schema.ts`, llevas 30 minutos atorado, o terminaste algo que el otro estaba esperando. Si se te ocurre una función nueva, anótala al final en **Ideas** y sigue con tu lista.
 
 ## Ian: lo que se ve
 
 Carpetas: páginas de `app` y `components`. Usa los datos de `lib/datos-falsos.ts` hasta que exista la API.
 
 **Jueves**
+- [ ] **0. Elegir el diseño** de toda la app. Listo cuando: la dirección está escrita en [specs/diseno.md](specs/diseno.md).
 - [ ] **1. Página del evento** (`/e/...`), estilo fiesta. Listo cuando: se ve bien en el celular con la carne asada falsa.
 - [ ] **2. Pantalla para subir la captura o escribir texto.** Listo cuando: se puede elegir una imagen y ver cómo trabajan los agentes (con la bitácora falsa).
 - [ ] **3. Pantalla de preguntas.** Listo cuando: se puede contestar la dirección y la hora.
@@ -26,7 +35,9 @@ Carpetas: páginas de `app` y `components`. Usa los datos de `lib/datos-falsos.t
 
 ## Ricardo: lo que piensa
 
-Carpetas: `app/api`, `lib`, `supabase` y `deska-panel`.
+Carpetas: `app/api`, `lib`, `supabase` y `deska-panel`. Las rutas que necesita la app están en la tabla "Contrato compartido" de [PLAN.md](PLAN.md).
+
+La 3 no depende de nadie: puede hacerse mientras llega la llave de Claude. La 4 necesita las tres anteriores.
 
 **Jueves**
 - [ ] **1. Extractor:** lee la captura y saca los datos. Listo cuando: con `pruebas/chat-carne-asada.png` acierta fecha, hora y las 6 personas, y deja la dirección vacía.
@@ -49,3 +60,7 @@ Carpetas: `app/api`, `lib`, `supabase` y `deska-panel`.
 - [ ] **Viernes, 5 p.m.:** se acaban las funciones nuevas
 - [ ] **Viernes, 11 p.m.:** proyecto guardado en la página del Deskathon
 - [ ] **Sábado, 10:30 a.m.:** entrega final (el límite es a las 12:00 p.m.)
+
+## Ideas
+
+Solo se hacen si todo lo de arriba ya funciona.
