@@ -1,40 +1,63 @@
 # ian-5: Panel del organizador
 
-**Estado:** Aprobada, en pausa mientras se mejora el diseño
+**Estado:** Aprobada
 **Responsable:** Ian
 
 ## Qué hace
 
 El organizador abre su enlace secreto `/panel/{token}`. Ve la mesa con quién va, quién confirmó y quién falta, lo último que hicieron los agentes, y al pie escribe lo que quiere cambiar: "cámbialo a las 6". El Anfitrión le muestra qué cambió y le deja listo el aviso para el grupo.
 
-Dibujos en el [lienzo](https://claude.ai/artifact/CwnQf36HPbWTR5rdcE2pH2): 8 Panel, 9 Después de un cambio y 10 Sin invitados.
+**Lo memorable:** cuando alguien confirma, le sirven. Llega su plato, su globo se vuelve tarjeta y la mesa brinca una vez.
+
+## Pantallas
+
+1. **Panel.** La mesa con el ambiente de la fiesta, "Van 8 personas", "Compartir invitación", la lista, lo último que hicieron los agentes y, fija al pie, una barra de un renglón: "¿Qué quieres cambiar?".
+2. **Alguien confirma.** El momento de arriba y una línea: "Karla confirmó, son 3". Si pasó con el panel cerrado, al abrir se sirven todos juntos: "Mientras no estabas: Karla y Diana". Si está escribiendo, espera.
+3. **Escribiendo.** La barra crece y la mesa se encoge a una franja con el título y la hora, para ver lo que va a cambiar.
+4. **Después de un cambio.** Franja de la mesa, lo que pidió, "6:00 p.m." enorme con "5:00 p.m." tachado, el aviso y "Avisar por WhatsApp".
+5. **Sin invitados.** Mesa vacía y "Compartir invitación".
+
+| La persona | En la mesa | En la lista |
+|---|---|---|
+| Lo dijo en el chat | Sentada, plato vacío, nombre en globo de chat | "Lo dijo en el chat" |
+| Confirmó en la página | Sentada, plato servido, nombre en tarjeta con palomita | "Confirmó" |
+| Contestó "Tal vez" | Una silla vacía al frente: "Sofi: tal vez" | "Tal vez" |
+| Contestó "No puedo" | No aparece | "No puede" |
 
 ## Listo cuando
 
-- [ ] El panel se ve como el dibujo 8 con los datos falsos, y sin invitados como el 10
-- [ ] En la mesa y en la lista se distingue quién confirmó, quién lo dijo en el chat, quién duda y quién no puede
-- [ ] Los números son los de `countGuests`
+- [ ] Se ve como el dibujo aprobado en los tres ambientes, y sin invitados
+- [ ] En la mesa y en la lista se distingue a los cuatro tipos de persona
+- [ ] El número grande es `attending` de `countGuests`, y los demás se dicen con nombres
+- [ ] El panel se actualiza solo cuando alguien confirma, nadie cambia de silla y no se borra lo que el organizador escribe
 - [ ] "Ver todo" muestra la bitácora completa, con lo que el Verificador regresó
-- [ ] Al escribir un cambio se ve que el Anfitrión trabaja; luego sale lo nuevo junto a lo anterior y el aviso, como el dibujo 9
+- [ ] Al pedir un cambio se ve que el Anfitrión trabaja; luego sale lo nuevo junto a lo anterior y el aviso
 - [ ] "Avisar por WhatsApp" abre WhatsApp con el aviso y el enlace; "Compartir invitación", con la invitación
 - [ ] Si el cambio falla, lo dice y no borra lo escrito
-- [ ] El panel se actualiza solo cuando alguien confirma, sin borrar lo que el organizador escribe
-- [ ] Después de publicar, la página del evento muestra "Ir a mi panel" **solo** en el celular del organizador
 - [ ] Un enlace de panel que no existe lo dice, sin mostrar datos
-- [ ] A 375 px como el dibujo, sin desbordarse a 320 px y con teclado
-
-## Usa del contrato
-
-`PanelResponse`, `ChatRequest`, `ChatResponse`, `AgentLog`, `countGuests`, `ApiError`. Las llamadas van en `components/panel/api.ts`, falsas hasta que existan las rutas (ricardo-4 y ricardo-7). No cambia el contrato.
+- [ ] A 375 px como el dibujo, a 320 px sin desbordarse, con teclado y con "reducir movimiento"
 
 ## Seguridad del enlace
 
-Ian pidió probarlo antes de programar. Dos atacantes, un desarrollador y un juez lo revisaron en una copia. **Sirve para la demo**, como un documento compartido por enlace: quien lo tiene, entra. Cuentas o cookies no valen la pena antes del sábado. Lo que sigue va en [seguridad.md](seguridad.md).
+Sirve para la demo, como un documento compartido por enlace: quien lo tiene, entra. El resto está en [seguridad.md](seguridad.md).
 
-- [ ] El celular guarda la llave al publicar, antes de abrir la página del evento, y también cuando el panel carga bien
+- [ ] El celular guarda la llave al publicar, antes de abrir la página del evento, y también cuando el panel carga bien. La página del evento muestra "Ir a mi panel" **solo** en ese celular
 - [ ] "Compartir invitación" y los avisos usan siempre `/e/{slug}`, nunca la dirección de la pantalla
 - [ ] "Copiar el enlace de mi panel" va pequeño y al final: "Guárdalo solo para ti. Quien lo tenga puede cambiar tu evento". Si no deja copiar, muestra el enlace
 - [ ] El panel tiene título fijo, sin datos del evento, y no sale en buscadores
+
+## Usa del contrato
+
+`PanelResponse`, `ChatRequest`, `ChatResponse`, `AgentLog`, `countGuests`, `ApiError`. Las llamadas van en `components/panel/api.ts`, falsas hasta que existan las rutas. No cambia el contrato.
+
+## Referencias
+
+- **PlateUp!** (juego): quien ya tiene comida se distingue por su plato.
+- **Wendus** (bodas): las respuestas nuevas van juntas y separadas de quienes faltan.
+- **Google Calendar:** lo nuevo junto a lo viejo tachado.
+- **Apple Maps:** la escena llena la pantalla y al pie queda una barra baja.
+
+Los dibujos 8, 9 y 10 del [lienzo](https://claude.ai/artifact/CwnQf36HPbWTR5rdcE2pH2) son de la mesa plana: sirven para los textos y el orden, no para cómo se ve.
 
 ## No incluye
 
