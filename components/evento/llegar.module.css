@@ -1,0 +1,121 @@
+/* El mapa asoma debajo del papel de "Cómo llegar", como la mesa asoma debajo de la hoja. */
+.llegar {
+  --bajo: #fff3df;
+  --sombra: #2a141033;
+  --mezcla: multiply;
+  --filtro: brightness(0.87) contrast(1.45) sepia(0.36) saturate(0.95);
+  position: relative;
+  overflow: hidden;
+  margin-top: 1rem;
+  border: 2px solid var(--borde);
+  border-radius: 0.75rem;
+}
+
+.llegar[data-pegado] {
+  margin-top: 0;
+}
+
+[data-ambiente="noche"] .llegar {
+  --bajo: #281c54;
+  --sombra: #0000004d;
+  --mezcla: screen;
+  --filtro: invert(1) hue-rotate(180deg) saturate(0.7) brightness(1.05);
+}
+
+[data-ambiente="gala"] .llegar {
+  --bajo: #f6eddb;
+  --sombra: #33201a33;
+  --filtro: brightness(0.86) contrast(1.45) sepia(0.5) saturate(0.7) hue-rotate(-10deg);
+}
+
+.llegar:has(a:focus-visible) {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+
+.llegar a {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 2.875rem;
+  align-items: center;
+  justify-content: center;
+  background: var(--hoja);
+  filter: drop-shadow(0 2px 0 var(--sombra));
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.llegar a:focus-visible {
+  outline: none;
+}
+
+/* El enlace cubre también el mapa: el dedo nunca se queda atrapado en él. */
+.llegar a:not(:last-child)::after {
+  position: absolute;
+  inset: 0 0 -154px;
+  content: "";
+}
+
+/* La orilla del papel, la misma de la hoja: ondas de día, filo dorado en gala, recta de noche. */
+main:not([data-ambiente="noche"], [data-ambiente="gala"]) .llegar a:not(:last-child)::before {
+  position: absolute;
+  top: calc(100% - 1px);
+  right: 0;
+  left: 0;
+  height: 11px;
+  background: radial-gradient(circle at 12px 0, var(--hoja) 11.5px, #0000 12px) 50% 0 / 24px 12px
+    repeat-x;
+  content: "";
+}
+
+[data-ambiente="gala"] .llegar a:not(:last-child)::before {
+  position: absolute;
+  right: 0;
+  bottom: 5px;
+  left: 0;
+  height: 1px;
+  background: #c79a4b;
+  content: "";
+}
+
+/* En px a propósito: desde 200 px de alto, Google agrega controles y la foto de satélite.
+   Se recortan 44 px de arriba, donde va su letrero "Maps". Su logo y sus créditos se ven. */
+.mapa {
+  display: flow-root;
+  overflow: hidden;
+  height: 154px;
+  background: var(--bajo);
+  isolation: isolate;
+}
+
+.mapa iframe {
+  display: block;
+  width: 100%;
+  height: 198px;
+  margin-top: -44px;
+  border: 0;
+  filter: var(--filtro);
+  mix-blend-mode: var(--mezcla);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .llegar {
+    transition: transform 0.12s;
+  }
+
+  .llegar:has(a:active) {
+    transform: scale(0.97);
+  }
+
+  .mapa iframe {
+    animation: asomar 0.4s 0.25s both;
+  }
+}
+
+@keyframes asomar {
+  from {
+    opacity: 0;
+  }
+}

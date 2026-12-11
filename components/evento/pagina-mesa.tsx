@@ -9,9 +9,11 @@ import base from "@/components/mesa/hoja.module.css";
 import { letra, letraGala } from "@/components/mesa/letra";
 import type { GuestStatus, PublicEvent, RsvpRequest } from "@/lib/schema";
 import { ErrorApi, responder } from "./api";
-import { enlaceMapa, fechaLarga, horaCorta, lugar, mayuscula } from "./formato";
+import { enlaceCalendario } from "./calendario";
+import { fechaLarga, horaCorta, lugar, mayuscula } from "./formato";
 import { Formulario } from "./formulario";
 import { guardar, useGuardado } from "./guardado";
+import { Llegar, useMapa } from "./llegar";
 import { useLlave } from "@/components/panel/llave";
 import css from "./pagina-mesa.module.css";
 
@@ -22,6 +24,7 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
   const guardado = useGuardado(slug);
   /** Solo la tiene el celular de quien organiza. */
   const llave = useLlave(slug);
+  const mapa = useMapa(evento.address);
   /** Con qué respuesta se abrió el formulario. `null` = está cerrado. */
   const [contestando, setContestando] = useState<GuestStatus | null>(null);
   const [yaHabiaDicho, setYaHabiaDicho] = useState(false);
@@ -147,22 +150,25 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
         )}
         <Cuando evento={evento} />
         {status === "si" && (
-          <div className={base.pie}>
-            <ComoLlegar address={evento.address} clase={base.principal} />
-          </div>
+          <>
+            <div className={base.pie}>
+              <Calendario slug={slug} evento={evento} />
+            </div>
+            <Llegar address={evento.address} mapa={mapa} pegado />
+            <Llevar cosas={evento.bring_items} />
+          </>
         )}
         {!cerrado && (
-          <div className={status === "si" ? undefined : base.pie}>
+          <div className={status === "si" ? css.cambiar : base.pie}>
             <button
               type="button"
-              className={status === "si" ? base.contorno : base.principal}
+              className={status === "si" ? base.enlace : base.principal}
               onClick={() => contestar(status)}
             >
               Cambiar mi respuesta
             </button>
           </div>
         )}
-        {status === "si" && <Llevar cosas={evento.bring_items} />}
       </>
     );
   } else if (cerrado || (evento.full && !yaHabiaDicho)) {
@@ -237,8 +243,8 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
         <section className={css.detalles}>
           <h2>{evento.design.headline}</h2>
           <p>{evento.description ?? evento.design.tagline}</p>
-          <ComoLlegar address={evento.address} clase={base.contorno} />
         </section>
+        <Llegar address={evento.address} mapa={mapa} />
         <Llevar cosas={evento.bring_items} />
       </>
     );
@@ -294,9 +300,22 @@ function Van({
   );
 }
 
-const ComoLlegar = ({ address, clase }: { address: string; clase: string }) => (
-  <a className={clase} href={enlaceMapa(address)} target="_blank" rel="noopener noreferrer">
-    Cómo llegar
+/** Android abre Google Calendar con todo lleno. Los demás reciben el archivo del evento. */
+const Calendario = ({ slug, evento }: { slug: string; evento: PublicEvent }) => (
+  <a
+    className={base.principal}
+    href={`/e/${slug}/calendario`}
+    onClick={(e) => {
+      if (!/Android/i.test(navigator.userAgent)) return;
+      e.preventDefault();
+      window.open(
+        enlaceCalendario(evento, `${location.origin}/e/${slug}`),
+        "_blank",
+        "noopener,noreferrer",
+      );
+    }}
+  >
+    Guardar en mi calendario
   </a>
 );
 

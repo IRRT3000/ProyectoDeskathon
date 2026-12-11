@@ -136,7 +136,7 @@ export function MiEnlace({ token }: { token: string }) {
   }
   return (
     <section className={css.mio}>
-      <button type="button" className={css.enlace} onClick={() => void copiar()}>
+      <button type="button" className={base.enlace} onClick={() => void copiar()}>
         <span role="status">{estado === "copiado" ? "Enlace copiado" : "Copiar el enlace de mi panel"}</span>
       </button>
       <p>Guárdalo solo para ti. Quien lo tenga puede cambiar tu evento.</p>

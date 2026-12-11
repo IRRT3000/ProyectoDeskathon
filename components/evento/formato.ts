@@ -42,3 +42,8 @@ export function lugar(placeName: string | null, address: string) {
 export function enlaceMapa(address: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 }
+
+/** El mapa para poner dentro de la página. */
+export function mapaChico(address: string): string {
+  return `https://maps.google.com/maps?q=${encodeURIComponent(address)}&z=15&output=embed&hl=es`;
+}
