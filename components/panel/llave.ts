@@ -29,6 +29,8 @@ export function interpretarUltimo(texto: string | null) {
 /** El evento que se publicó hace un momento. Solo en memoria: al recargar ya no es novedad. */
 let recien: string | null = null;
 export const marcarRecien = (slug: string) => void (recien = slug);
+/** Ya pasó por su panel: la noticia de que se publicó dejó de ser noticia. */
+export const yaNoEsRecien = () => void (recien = null);
 export const esRecien = (slug: string) => recien === slug;
 
 export const leerUltimo = () => interpretarUltimo(leer(ULTIMO));

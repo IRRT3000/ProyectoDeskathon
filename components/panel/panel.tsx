@@ -20,9 +20,9 @@ import { fechaLarga, horaCorta, lugar, mayuscula } from "@/components/evento/for
 import type { ChatResponse, Event, Guest, PanelResponse } from "@/lib/schema";
 import { cargarPanel, ErrorApi, pedirCambio } from "./api";
 import { Bitacora } from "./bitacora";
-import { junta, MiEnlace, Respuesta, Resultado, Trabajando } from "./cambio";
+import { junta, MiEnlace, Respuesta, Resultado, Trabajando, VerInvitacion } from "./cambio";
 import { Palomita, Pensando } from "./iconos";
-import { guardarLlave, olvidarPanel, recordarUltimo } from "./llave";
+import { guardarLlave, olvidarPanel, recordarUltimo, yaNoEsRecien } from "./llave";
 import { comoEstaban, interpretarVisto, loVisto, ponerMesa } from "./mesa";
 import { fotosNuevas, MesaPanel } from "./mesa-panel";
 import { mover, quieto } from "./movimiento";
@@ -48,6 +48,7 @@ export function Panel({ token }: { token: string }) {
       setPanel((antes) => (JSON.stringify(antes) === JSON.stringify(nuevo) ? antes : nuevo));
       setFallo(null);
       guardarLlave(nuevo.event.slug, token);
+      yaNoEsRecien();
       if (nuevo.event.state === "publicado" && nuevo.event.title) {
         recordarUltimo(nuevo.event.slug, nuevo.event.title);
       }
@@ -404,6 +405,7 @@ function Abierto({
                   >
                     Compartir por WhatsApp
                   </a>
+                  <VerInvitacion a={`/e/${event.slug}`} />
                   {dichos.length > 0 && (
                     <div className={gala && `${letraGala.variable} ${css.titulosGala}`}>
                       <Quienes
@@ -435,6 +437,7 @@ function Abierto({
               // Sin página publicada, el enlace del aviso no abriría nada.
               chat={publicado ? vista.chat : { ...vista.chat, whatsapp_text: null }}
               enlace={enlace}
+              publica={publicado ? `/e/${event.slug}` : null}
               alVolver={() => irA({ modo: "panel" })}
             />
           )}

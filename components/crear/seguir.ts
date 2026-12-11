@@ -65,7 +65,9 @@ export async function seguir<T>({
       if (vistos < ultimo.logs.length) {
         vistos++;
         alAvanzar({ logs: ultimo.logs.slice(0, vistos), guests: ultimo.guests });
-        await esperar(ritmo, signal);
+        // Un regreso se queda más tiempo: es cuando dos agentes se ponen de acuerdo.
+        const regreso = ultimo.logs[vistos - 1].action === "regreso";
+        await esperar(regreso ? ritmo * 2.8 : ritmo, signal);
       } else {
         await esperar(Math.min(100, ritmo), signal);
       }

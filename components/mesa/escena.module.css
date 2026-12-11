@@ -254,6 +254,15 @@
     opacity: 0;
   }
 
+  /* Alguien más confirmó mientras veías la invitación. */
+  .escena[data-entrada="camara"]:not([data-celebrar]) .persona.recien {
+    animation: sentarse 0.52s var(--sale) both;
+  }
+
+  .escena[data-entrada="camara"]:not([data-celebrar]) .plato.recien {
+    animation: servir 0.26s var(--sale) 0.3s both;
+  }
+
   /* Apartar tu lugar: entra la silla, te sientas, llega el plato y todos brincan. */
   .escena[data-celebrar] .giro {
     animation:

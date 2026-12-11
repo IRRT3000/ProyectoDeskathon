@@ -61,8 +61,8 @@ export function Crear() {
   const archivo = useRef<HTMLInputElement>(null);
   const trabajo = useRef<AbortController>(null);
 
-  /** Para volver a las preguntas con el botón Adelante, sin leer el plan otra vez. */
-  const ultimoBorrador = useRef<Borrador>(null);
+  /** Lo que se leyó y no se ha publicado: se puede seguir sin leer el plan otra vez. */
+  const [pendiente, setPendiente] = useState<Borrador | null>(null);
   /** Ya se publicó y solo falta que abra su página. */
   const publicado = useRef<string>(null);
 
@@ -71,7 +71,7 @@ export function Crear() {
     if (nuevo.paso !== "inicio" && !window.history.state?.creando) {
       window.history.pushState({ creando: true }, "");
     }
-    if (nuevo.paso === "preguntas") ultimoBorrador.current = nuevo.borrador;
+    if (nuevo.paso === "preguntas") setPendiente(nuevo.borrador);
     mostrar(nuevo);
   }
 
@@ -90,8 +90,7 @@ export function Crear() {
       return;
     }
     if (creando) {
-      const borrador = ultimoBorrador.current;
-      mostrar(borrador ? { paso: "preguntas", borrador } : { paso: "escribir" });
+      mostrar(pendiente ? { paso: "preguntas", borrador: pendiente } : { paso: "escribir" });
     } else {
       trabajo.current?.abort();
       mostrar({ paso: "inicio", regreso: true });
@@ -109,7 +108,7 @@ export function Crear() {
     trabajo.current = control;
     // Un avance que llega tarde no debe tapar la pantalla siguiente.
     let trabajando = true;
-    ultimoBorrador.current = null;
+    setPendiente(null);
     ir({ paso: "leyendo", origen, avance: SIN_AVANCE });
     try {
       const plan = await preparar();
@@ -259,7 +258,15 @@ export function Crear() {
               <p className={css.entrada}>Los que ya dijeron que sí entran solos.</p>
               <div className={base.pie}>{botonSubir("Subir captura")}</div>
               {botonEscribir("Escribirlo")}
-              {ultimo ? (
+              {pendiente ? (
+                <button
+                  type="button"
+                  className={css.miPanel}
+                  onClick={() => ir({ paso: "preguntas", borrador: pendiente })}
+                >
+                  <span>Seguir con {pendiente.event.title ?? "mi evento"}</span>
+                </button>
+              ) : ultimo ? (
                 <Link href={`/panel/${ultimo.token}`} prefetch={false} className={css.miPanel}>
                   <span>Ir al panel de {ultimo.titulo}</span>
                 </Link>

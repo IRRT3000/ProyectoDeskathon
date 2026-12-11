@@ -1,14 +1,16 @@
 /** Datos de ejemplo del panel, para revisar el diseño. La versión publicada no los usa. */
 import { ErrorApi } from "@/components/api";
+import { cambiar, guardarEjemplo, invitadosDe, leerEjemplo, TOKEN } from "@/components/ejemplo";
 import { leerGuardado } from "@/components/evento/guardado";
-import { chatFalso, eventoFalso, invitadosFalsos, panelFalso } from "@/lib/datos-falsos";
-import { toNameKey, type ChatResponse, type Guest, type PanelResponse } from "@/lib/schema";
+import { eventoFalso, invitadosFalsos, panelFalso } from "@/lib/datos-falsos";
+import { toNameKey, type AgentLog, type ChatResponse, type Guest, type PanelResponse } from "@/lib/schema";
+import { enLista, falta, titular } from "./textos";
 
 const esperar = (ms: number) => new Promise<void>((listo) => setTimeout(listo, ms));
 
 export async function cargarPanel(token: string): Promise<PanelResponse> {
   await esperar(500);
-  const panel = (falsos[token] ??= crear(token));
+  const panel = abrir(token);
   if (!panel) throw new ErrorApi("no_encontrado", "No encontramos este panel.");
   const pasaron = (Date.now() - panel.desde) / 1000;
   const guests = panel.llegadas.reduce(
@@ -17,6 +19,33 @@ export async function cargarPanel(token: string): Promise<PanelResponse> {
   );
   return structuredClone({ ...panel.datos, guests: conMiRespuesta(guests, panel.datos.event.slug) });
 }
+
+/** Si se publicó un evento con los datos de ejemplo, su panel enseña lo que se contestó. */
+function abrir(token: string): Falso | null {
+  const caso = (falsos[token] ??= crear(token));
+  const ejemplo = token === TOKEN ? leerEjemplo() : null;
+  if (!caso || !ejemplo) return caso;
+  const desde = ejemplo.desde ?? Date.now();
+  if (!ejemplo.desde) guardarEjemplo({ ...ejemplo, desde });
+  const event = { ...caso.datos.event, ...ejemplo.event };
+  return {
+    ...caso,
+    desde,
+    datos: { event, guests: invitadosDe(ejemplo), logs: conHecho(panelFalso.logs, ejemplo.hecho) },
+  };
+}
+
+const conHecho = (logs: AgentLog[], hecho: string[]): AgentLog[] => [
+  ...logs,
+  ...hecho.map((detail, i) => ({
+    id: logs.length + 1 + i,
+    event_id: eventoFalso.id,
+    agent: "anfitrion" as const,
+    action: "cambio" as const,
+    detail,
+    created_at: new Date().toISOString(),
+  })),
+];
 
 /** Lo que contestó este mismo celular en la invitación, para que las dos páginas cuenten igual. */
 function conMiRespuesta(invitados: Guest[], slug: string): Guest[] {
@@ -36,34 +65,33 @@ function conMiRespuesta(invitados: Guest[], slug: string): Guest[] {
 
 export async function pedirCambio(token: string, message: string): Promise<ChatResponse> {
   await esperar(2400);
-  const panel = falsos[token];
+  const panel = abrir(token);
   // Para ver estos casos: escribir "error", o algo que termine en "?".
   if (!panel || message.toLowerCase() === "error") {
     throw new ErrorApi("agente_fallo", "No se pudo hacer el cambio. Tu evento sigue igual. Inténtalo otra vez.");
   }
   if (message.endsWith("?")) {
-    return { reply: "Van 8 personas. Falta que confirmen Beto, Chuy y Karla.", changes: [], whatsapp_text: null };
+    const { guests } = await cargarPanel(token);
+    const faltan = guests.filter(falta).map((g) => g.name);
+    const reply = `${titular(guests)}. ${faltan.length ? `${faltan.length > 1 ? "Falta que confirmen" : "Falta que confirme"} ${enLista(faltan)}` : "Ya confirmaron todos"}.`;
+    return { reply, changes: [], whatsapp_text: null };
   }
-  const { event, logs } = panel.datos;
-  if (/termin/i.test(message)) {
-    event.end_time = "22:00";
-    return {
-      reply: "Listo. La carne asada termina a las 10 de la noche.",
-      changes: [{ label: "Termina", before: null, after: "10:00 p.m." }],
-      whatsapp_text: null,
-    };
+  const { datos } = panel;
+  const { event, chat } = cambiar(datos.event, message);
+  if (!chat.changes.length) return chat;
+  if (token === TOKEN) {
+    // Se queda guardado: sobrevive a recargar y la invitación también lo ve.
+    const antes = leerEjemplo() ?? { event: eventoFalso, delChat: false, desde: panel.desde, hecho: [] };
+    guardarEjemplo({
+      ...antes,
+      event: { ...antes.event, ...event },
+      hecho: [...antes.hecho, chat.reply],
+    });
+  } else {
+    Object.assign(datos.event, event);
+    datos.logs = conHecho(datos.logs, [chat.reply]);
   }
-  event.time = "18:00";
-  event.bring_items = ["Una silla", "Un refresco"];
-  logs.push({
-    id: logs.length + 1,
-    event_id: event.id,
-    agent: "anfitrion",
-    action: "cambio",
-    detail: chatFalso.reply,
-    created_at: new Date().toISOString(),
-  });
-  return chatFalso;
+  return chat;
 }
 
 // ---------- Casos ----------
@@ -108,7 +136,7 @@ function crear(token: string): Falso | null {
     design: { ...eventoFalso.design!, template, emoji },
   });
   const karla = [{ nombre: "Karla", alos: 4 }];
-  if (token === "token-falso-solo-para-probar") return con({}, [{ nombre: "Karla", alos: 12 }]);
+  if (token === TOKEN) return con({}, [{ nombre: "Karla", alos: 12 }]);
   const casos: Record<string, () => Falso> = {
     "prueba-quieta": () => con(),
     "prueba-confirma": () => con({}, karla),

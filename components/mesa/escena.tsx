@@ -56,7 +56,16 @@ export function Escena({
   const { asientos, fichas, resto, filas } = acomodar(familias);
   const lista = useImagenesListas(raiz, asientos.length);
   const celebra = celebrar !== undefined;
-  const llega = (orden: number) => (celebra && orden >= celebrar ? css.nueva : "");
+  // Si la cuenta sube con la página abierta, solo se sientan los que llegaron.
+  const [habia, setHabia] = useState({ total: asientos.length, desde: asientos.length });
+  if (habia.total !== asientos.length) {
+    setHabia({
+      total: asientos.length,
+      desde: celebra ? asientos.length : Math.min(habia.total, asientos.length),
+    });
+  }
+  const llega = (orden: number) =>
+    celebra && orden >= celebrar ? css.nueva : orden >= habia.desde ? css.recien : "";
   const turno = (orden: number) => (celebra ? Math.max(0, orden - celebrar) : orden);
   const arriba = filas > 4 ? ARRIBA.larga : ARRIBA.corta;
   const abajo = tu === "nadie" ? 0.02 : -0.31;
