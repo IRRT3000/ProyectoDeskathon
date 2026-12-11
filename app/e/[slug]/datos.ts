@@ -1,0 +1,34 @@
+import { eventoPublicoFalso } from "@/lib/datos-falsos";
+import type { PublicEvent } from "@/lib/schema";
+
+/** Casos para revisar el diseño. No existen en la versión publicada. */
+const PRUEBAS: Record<string, PublicEvent> = {
+  // Colores claros y poco contraste, título largo, hora de fin, cupo lleno.
+  "prueba-larga": {
+    ...eventoPublicoFalso,
+    title: "Fiesta sorpresa de cumpleaños número treinta de Maximiliano",
+    date: "2027-09-22",
+    time: "00:30",
+    end_time: "04:00",
+    place_name: null,
+    address: "Salón Los Arcos del Bosque, Prolongación Avenida Inventada 4821, Zapopan, Jalisco",
+    full: true,
+    design: { ...eventoPublicoFalso.design, primary: "#FFE066", accent: "#FFD1DC", emoji: "🎂" },
+  },
+  // Lo mínimo: sin descripción, sin cosas que llevar, sin confirmados.
+  "prueba-minima": {
+    ...eventoPublicoFalso,
+    title: "Posada",
+    description: null,
+    bring_items: [],
+    attending: 0,
+    design: { ...eventoPublicoFalso.design, primary: "#14532D", accent: "#F9A8D4", emoji: "⭐" },
+  },
+};
+
+/** TODO(ricardo-4): leer de la base de datos en lugar de los datos falsos. */
+export async function buscarEvento(slug: string): Promise<PublicEvent | null> {
+  if (slug === eventoPublicoFalso.slug) return eventoPublicoFalso;
+  if (process.env.NODE_ENV !== "production") return PRUEBAS[slug] ?? null;
+  return null;
+}
