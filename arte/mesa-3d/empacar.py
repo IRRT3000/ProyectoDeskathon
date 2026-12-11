@@ -24,9 +24,9 @@ piezas = {}
 for amb in ("dia", "noche", "gala"):
     s, d = f"sal/{amb}", f"{DESTINO}/{amb}"; os.makedirs(d, exist_ok=True)
     datos = json.load(open(s + "/datos.json")); pz = {}
-    for f in ("cosas", "gente", "posada", "vacios"):
+    for f in ("cosas", "gente", "posada", "tacos", "vacios"):
         if os.path.exists(f"{s}/{f}.json"): pz.update(json.load(open(f"{s}/{f}.json")))
-    for f in ("fondo", "fondo-posada"):
+    for f in ("fondo", "fondo-posada", "fondo-tacos"):
         if os.path.exists(f"{s}/{f}.png"): guardar(Image.open(f"{s}/{f}.png").convert("RGB"), f"{d}/{f}.webp", 82)
     out = {}
     marcos = sorted(n for n in pz if n.startswith("silla-")); ims = [limpio(Image.open(f"{s}/{n}.png"), amb) for n in marcos]

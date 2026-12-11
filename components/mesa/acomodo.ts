@@ -2,27 +2,29 @@ import type { Design } from "@/lib/schema";
 
 /** La luz y la comida de la fiesta. Cada uno tiene su carpeta en public/mesa. */
 export type Ambiente = "dia" | "noche" | "gala";
+/** La otra comida del ambiente: ponche en vez de pastel, o tacos en vez de asador. */
+export type Comida = "" | "-posada" | "-tacos";
+export type Fiesta = { ambiente: Ambiente; comida: Comida };
 
 const PASTEL = /[🎂🍰🧁🎈🥳]/u;
 // El nombre del evento también cuenta: una carne asada nunca sale con mesa de posada.
 const CUMPLE = /\bcumple/i;
-const ASADA = /\basad[ao]|\bparrill/i;
+const ASADA = /\basad[ao]|\bparrill|[🔥🥩🍖]/iu;
+
+/** Antes de que el Diseñador elija: el asador solo sale si de eso se trata. */
+export const comidaDeDia = (plan: string | null): Comida =>
+  ASADA.test(plan ?? "") ? "" : "-tacos";
 
 /** Qué mesa le toca a cada evento. Sale de lo que eligió el Diseñador y del nombre. */
 export function ambienteDe(
   { template, emoji }: Pick<Design, "template" | "emoji">,
   titulo: string | null,
-): {
-  ambiente: Ambiente;
-  /** De noche hay pastel solo si es cumpleaños; si no, ponche. */
-  pastel: boolean;
-} {
-  if (template === "elegante") return { ambiente: "gala", pastel: false };
-  if (PASTEL.test(emoji) || CUMPLE.test(titulo ?? "")) return { ambiente: "noche", pastel: true };
-  if (template === "casual" || emoji.includes("🔥") || ASADA.test(titulo ?? "")) {
-    return { ambiente: "dia", pastel: false };
-  }
-  return { ambiente: "noche", pastel: false };
+): Fiesta {
+  if (template === "elegante") return { ambiente: "gala", comida: "" };
+  if (PASTEL.test(emoji) || CUMPLE.test(titulo ?? "")) return { ambiente: "noche", comida: "" };
+  const comida = comidaDeDia(`${titulo} ${emoji}`);
+  if (template === "casual" || !comida) return { ambiente: "dia", comida };
+  return { ambiente: "noche", comida: "-posada" };
 }
 
 /** Primero los más neutros: de un nombre no se sabe cómo es la persona. */

@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { fechaLarga, horaCorta } from "@/components/evento/formato";
+import { comidaDeDia } from "@/components/mesa/acomodo";
 import { enfocar, irAlCampo } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
 import { enPalabras, sentados } from "@/components/mesa/gente";
@@ -83,6 +84,7 @@ export function Preguntas({
     <>
       <Escena
         ambiente="dia"
+        comida={comidaDeDia(event.title)}
         gente={gente}
         alto="38svh"
         etiqueta={gente.length ? `Ya están sentados: ${enPalabras(gente)}` : "La mesa, sin nadie"}

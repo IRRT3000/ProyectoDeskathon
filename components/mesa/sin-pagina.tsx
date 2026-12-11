@@ -8,7 +8,6 @@ import { letra } from "./letra";
 export function SinPagina({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <main className={`${base.pagina} ${letra.className}`} data-ambiente="dia">
-      <title>{titulo}</title>
       <Escena ambiente="dia" gente={[]} alto="100svh - 19rem" etiqueta="Una mesa puesta, sin nadie" />
       <div className={base.hoja}>
         <div className={base.columna}>

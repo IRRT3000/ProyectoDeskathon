@@ -2,9 +2,12 @@
 import { ErrorApi } from "@/components/api";
 import { eventoFalso, invitadosFalsos } from "@/lib/datos-falsos";
 import { countGuests, toNameKey, type RsvpRequest, type RsvpResponse } from "@/lib/schema";
+import type { Guardado } from "./guardado";
+
+type Evento = { slug: string; full: boolean; attending: number };
 
 export async function responder(
-  evento: { slug: string; full: boolean; attending: number },
+  evento: Evento,
   solicitud: RsvpRequest,
 ): Promise<RsvpResponse> {
   await new Promise((listo) => setTimeout(listo, 900));
@@ -33,15 +36,19 @@ export async function responder(
     }
   }
 
-  const token = { rsvp_token: "token-falso-solo-para-probar" };
-  if (evento.full) return { ...token, attending: 20 };
+  const mia = { ...solicitud, rsvp_token: "token-falso-solo-para-probar" };
+  return { rsvp_token: mia.rsvp_token, attending: cuantosVan(evento, mia) };
+}
+
+/** Cuántos van con lo que contestó este celular. */
+export function cuantosVan(evento: Evento, mia: Guardado | null): number {
+  if (!mia || evento.full) return evento.attending;
   // Solo la carne asada tiene lista de invitados; las demás invitaciones nada más suman.
   if (evento.slug !== eventoFalso.slug) {
-    return { ...token, attending: evento.attending + (solicitud.status === "si" ? solicitud.party_size : 0) };
+    return evento.attending + (mia.status === "si" ? mia.party_size : 0);
   }
-  const { attending } = countGuests([
-    ...invitadosFalsos.filter((g) => g.name_key !== clave),
-    { status: solicitud.status, party_size: solicitud.party_size, source: "web" },
-  ]);
-  return { ...token, attending };
+  return countGuests([
+    ...invitadosFalsos.filter((g) => g.name_key !== toNameKey(mia.name)),
+    { status: mia.status, party_size: mia.party_size, source: "web" },
+  ]).attending;
 }

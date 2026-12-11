@@ -114,7 +114,7 @@ function crear(token: string): Falso | null {
     "prueba-confirma": () => con({}, karla),
     "prueba-nuevo": () => con({}, [{ nombre: "Pepe", cuantos: 2, alos: 4 }]),
     "prueba-decide": () => con({}, [{ nombre: "Sofi", alos: 4 }]),
-    "prueba-noche": () => con({ event: estilo("fiesta", "⭐") }, karla),
+    "prueba-noche": () => con({ event: { ...estilo("fiesta", "⭐"), title: "Posada de fin de año" } }, karla),
     "prueba-cumple": () => con({ event: estilo("fiesta", "🎂") }, karla),
     "prueba-gala": () => con({ event: estilo("elegante", "💍") }, karla),
     "prueba-vacio": () => con({ guests: [] }),

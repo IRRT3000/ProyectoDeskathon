@@ -94,6 +94,11 @@
   background: #ffc145;
 }
 
+/* De día, las ondas de la hoja suben 11 px y taparían las letras. */
+.escena[data-ambiente="dia"] .mia {
+  margin-top: -11px;
+}
+
 /* ---------- Luz ---------- */
 /* Va encima de la gente y debajo de los nombres, para que se lean. */
 .luz {

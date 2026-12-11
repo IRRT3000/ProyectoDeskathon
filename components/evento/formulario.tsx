@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { irAlCampo } from "@/components/mesa/enfocar";
 import base from "@/components/mesa/hoja.module.css";
 import type { GuestStatus, RsvpRequest } from "@/lib/schema";
 import css from "./pagina-mesa.module.css";
@@ -44,7 +45,7 @@ export function Formulario({
     if (enviando) return;
     if (sinNombre) {
       setIntento(true);
-      e.currentTarget.querySelector<HTMLInputElement>("#nombre")?.focus();
+      irAlCampo(e.currentTarget.querySelector<HTMLInputElement>("#nombre"));
       return;
     }
     // Los acompañantes solo cuentan si la persona va.
@@ -80,8 +81,12 @@ export function Formulario({
         maxLength={60}
         value={name}
         aria-invalid={intento && sinNombre}
+        aria-describedby="nombre-falta"
         onChange={(e) => setName(e.target.value)}
       />
+      <p id="nombre-falta" role="alert" className={base.falta}>
+        {intento && sinNombre ? "Falta tu nombre." : null}
+      </p>
 
       {status === "si" && (
         <div className={css.cuantos}>
@@ -108,10 +113,11 @@ export function Formulario({
         </div>
       )}
 
-      <p role="alert" className={base.falta}>
-        {intento && sinNombre ? "Falta tu nombre." : aviso}
-      </p>
       <div className={base.pie}>
+        {/* Junto al botón, que siempre está a la vista. */}
+        <p role="alert" className={`${base.falta} ${css.aviso}`}>
+          {aviso}
+        </p>
         <button type="submit" className={base.principal} aria-disabled={enviando}>
           {enviando ? "Enviando…" : boton}
         </button>

@@ -3,12 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { comidaDeDia } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
 import base from "@/components/mesa/hoja.module.css";
 import { letra } from "@/components/mesa/letra";
-import { guardarLlave, marcarRecien, recordarUltimo, useUltimoPanel } from "@/components/panel/llave";
+import {
+  guardarLlave,
+  leerUltimo,
+  marcarRecien,
+  olvidarPanel,
+  recordarUltimo,
+  useUltimoPanel,
+} from "@/components/panel/llave";
 import type { Answer } from "@/lib/schema";
+import { ErrorApi } from "@/components/api";
 import {
   ErrorLegible,
   leerPlan,
@@ -31,7 +40,7 @@ type Estado =
   | { paso: "escribir" }
   | { paso: "leyendo"; origen: Origen; avance: Avance }
   | { paso: "preguntas"; borrador: Borrador; aviso?: string }
-  | { paso: "publicando"; avance: Avance }
+  | { paso: "publicando"; avance: Avance; titulo: string | null }
   | { paso: "error"; origen: Origen; mensaje: string };
 
 const MAXIMO_TEXTO = 20_000;
@@ -54,6 +63,8 @@ export function Crear() {
 
   /** Para volver a las preguntas con el botón Adelante, sin leer el plan otra vez. */
   const ultimoBorrador = useRef<Borrador>(null);
+  /** Ya se publicó y solo falta que abra su página. */
+  const publicado = useRef<string>(null);
 
   function ir(nuevo: Estado) {
     // Todos los pasos ocupan un solo lugar en el historial: Atrás regresa al inicio y no saca de la app.
@@ -73,6 +84,9 @@ export function Crear() {
     if (estado.paso === "publicando") {
       // Ya no se puede detener: se queda aquí hasta que abra la página.
       if (!creando) window.history.pushState({ creando: true }, "");
+      // Si ya se estaba abriendo, Atrás lo canceló: se pide otra vez cuando Next termine de regresar.
+      const slug = publicado.current;
+      if (slug) setTimeout(() => router.replace(`/e/${slug}`));
       return;
     }
     if (creando) {
@@ -122,24 +136,36 @@ export function Crear() {
     const control = new AbortController();
     trabajo.current = control;
     let trabajando = true;
-    ir({ paso: "publicando", avance: { bitacora: [], invitados: borrador.guests } });
+    publicado.current = null;
+    const titulo = respuestas.find((r) => r.field === "title")?.value ?? borrador.event.title;
+    // Desde antes de publicar: si la página se cierra a medio camino, el panel no se pierde.
+    const anterior = leerUltimo();
+    const guardarPanel = (slug: string) => {
+      guardarLlave(slug, borrador.adminToken);
+      recordarUltimo(slug, titulo ?? "mi evento");
+    };
+    const noSePublico = () => {
+      if (anterior) recordarUltimo(anterior.slug, anterior.titulo);
+      else olvidarPanel(borrador.adminToken);
+    };
+    guardarPanel(borrador.event.slug);
+    ir({ paso: "publicando", titulo, avance: { bitacora: [], invitados: borrador.guests } });
     try {
       const respuesta = await publicar(borrador.adminToken, respuestas, {
         signal: control.signal,
         alAvanzar: (avance) => {
-          if (trabajando) setEstado({ paso: "publicando", avance });
+          if (trabajando) setEstado({ paso: "publicando", titulo, avance });
         },
       });
       trabajando = false;
       if (respuesta.published) {
-        // Antes de abrir la página: si se cierra ahí, el panel no se pierde.
-        guardarLlave(respuesta.slug, borrador.adminToken);
-        const titulo = respuestas.find((r) => r.field === "title")?.value ?? borrador.event.title;
-        recordarUltimo(respuesta.slug, titulo ?? "mi evento");
+        guardarPanel(respuesta.slug);
         marcarRecien(respuesta.slug);
+        publicado.current = respuesta.slug;
         // Desde la invitación, Atrás lleva al inicio y no a unas preguntas ya contestadas.
         router.replace(`/e/${respuesta.slug}`);
       } else {
+        noSePublico();
         // Lo ya contestado sigue a la vista y se vuelve a enviar junto con lo que falta.
         const questions = juntar(borrador.questions, respuesta.questions);
         ir({
@@ -150,6 +176,8 @@ export function Crear() {
       }
     } catch (error) {
       trabajando = false;
+      // Sin respuesta (se fue la señal) no se sabe: quizá sí se publicó y se conserva su panel.
+      if (error instanceof ErrorApi) noSePublico();
       ir({ paso: "preguntas", borrador, aviso: mensajeDe(error) });
     }
   }
@@ -295,6 +323,8 @@ export function Crear() {
                 : "Estamos leyendo tu plan"
           }
           entrada="Si falta algún dato, te lo preguntamos."
+          // De una captura todavía no se sabe qué es: se queda la mesa del inicio.
+          comida={estado.origen === "texto" ? comidaDeDia(texto) : ""}
           avance={estado.avance}
           alCancelar={cancelar}
         />
@@ -314,6 +344,7 @@ export function Crear() {
         <Trabajando
           titulo="Estamos armando la página de tu evento"
           entrada="Al terminar se abre sola."
+          comida={comidaDeDia(estado.titulo)}
           avance={estado.avance}
         />
       )}

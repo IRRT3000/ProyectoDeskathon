@@ -31,6 +31,8 @@ test("en un lugar con horario de verano también sale bien", () => {
 test("un nombre raro o larguísimo no rompe el archivo", () => {
   const texto = ics({ title: `Fiesta; "doble", con\nsalto ${"ñ🎂".repeat(20)}` });
   assert.ok(texto.includes(String.raw`SUMMARY:Fiesta\; "doble"\, con\nsalto`));
+  // Si la diagonal no se escapa, el calendario lee "\\n" como otro renglón.
+  assert.ok(ics({ title: String.raw`Fiesta \nueva` }).includes(String.raw`SUMMARY:Fiesta \\nueva`));
   for (const renglon of texto.split("\r\n")) {
     assert.ok(new TextEncoder().encode(renglon).length <= 75, renglon);
   }
