@@ -61,7 +61,7 @@ export function Resultado({
   const [primero, ...otros] = changes.filter((c) => c.before !== c.after);
   // El cupo no sale en la invitación.
   const soloCupo = changes.every((c) => c.label === "Cupo");
-  const sigue = direccionDeAntes(changes, evento);
+  const sigue = direccionDeAntes({ changes, reply }, evento);
   const volver = (clase: string) => (
     <button type="button" className={clase} onClick={alVolver}>
       Volver al panel

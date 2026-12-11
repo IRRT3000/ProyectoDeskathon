@@ -73,16 +73,18 @@ test("el inicio solo ofrece un panel si lo guardado está completo", () => {
 
 test("las horas se leen igual en toda la página y en WhatsApp", () => {
   assert.equal(horasClaras("Ahora es a las 9:00 PM."), "Ahora es a las 9:00 p.m.");
-  assert.equal(horasClaras("A las 9 pm, no a las 10:30 a. m. (19:00)"), "A las 9 p.m., no a las 10:30 a.m. (19:00)");
+  assert.equal(horasClaras("A las 9 pm, no a las 10:30 a. m."), "A las 9 p.m., no a las 10:30 a.m.");
+  assert.equal(horasClaras("Moví la hora a las 20:00. Antes, 7:00 PM (19:00)"), "Moví la hora a las 8:00 p.m. Antes, 7:00 p.m.");
   assert.equal(horasClaras("A las 6:00 p.m. en Parque 5 amigos"), "A las 6:00 p.m. en Parque 5 amigos");
 });
 
 test("si cambia el lugar y no la dirección, se avisa", () => {
   const lugar = { label: "Lugar", before: null, after: "Terraza de Pau" };
   const evento = { place_name: "Terraza de Pau", address: "Calle Roble 45" };
-  assert.equal(direccionDeAntes([lugar], evento), "Calle Roble 45");
-  assert.equal(direccionDeAntes([lugar, { ...lugar, label: "Dirección" }], evento), null);
-  assert.equal(direccionDeAntes([lugar], { ...evento, address: "Terraza de Pau, Centro" }), null);
-  assert.equal(direccionDeAntes([lugar], { ...evento, place_name: "Todavía el de antes" }), null);
-  assert.equal(direccionDeAntes([{ ...lugar, label: "Hora" }], evento), null);
+  assert.equal(direccionDeAntes({ changes: [lugar], reply: "Listo." }, evento), "Calle Roble 45");
+  assert.equal(direccionDeAntes({ changes: [lugar], reply: "La dirección sigue igual." }, evento), null);
+  assert.equal(direccionDeAntes({ changes: [lugar, { ...lugar, label: "Dirección" }], reply: "Listo." }, evento), null);
+  assert.equal(direccionDeAntes({ changes: [lugar], reply: "Listo." }, { ...evento, address: "Terraza de Pau, Centro" }), null);
+  assert.equal(direccionDeAntes({ changes: [lugar], reply: "Listo." }, { ...evento, place_name: "Todavía el de antes" }), null);
+  assert.equal(direccionDeAntes({ changes: [{ ...lugar, label: "Hora" }], reply: "Listo." }, evento), null);
 });
