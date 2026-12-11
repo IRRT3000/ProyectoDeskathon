@@ -27,7 +27,7 @@ import { comoEstaban, interpretarVisto, loVisto, ponerMesa } from "./mesa";
 import { fotosNuevas, MesaPanel } from "./mesa-panel";
 import { mover, quieto } from "./movimiento";
 import { Quienes } from "./quienes";
-import { comoVan, enlacePublico, invitacion, noticia, porWhatsApp, titular } from "./textos";
+import { comoVan, enlacePublico, horasClaras, invitacion, noticia, porWhatsApp, titular } from "./textos";
 import css from "./panel.module.css";
 
 const CADA = 5_000;
@@ -324,7 +324,12 @@ function Abierto({
     campo.current?.blur();
     irA({ modo: "trabajando", pedido, tarda: false });
     try {
-      const chat = await pedirCambio(token, pedido);
+      const dijo = await pedirCambio(token, pedido);
+      const chat = {
+        ...dijo,
+        reply: horasClaras(dijo.reply),
+        whatsapp_text: dijo.whatsapp_text && horasClaras(dijo.whatsapp_text),
+      };
       void actualizar();
       medir();
       if (chat.changes.length || chat.whatsapp_text) {
@@ -436,6 +441,7 @@ function Abierto({
               pedido={vista.pedido}
               // Sin página publicada, el enlace del aviso no abriría nada.
               chat={publicado ? vista.chat : { ...vista.chat, whatsapp_text: null }}
+              evento={event}
               enlace={enlace}
               publica={publicado ? `/e/${event.slug}` : null}
               alVolver={() => irA({ modo: "panel" })}
@@ -489,7 +495,7 @@ function Abierto({
           {/* Al tocarlos, el campo no pierde el foco y el teclado no brinca. */}
           <div className={css.botones} onPointerDown={(e) => e.preventDefault()}>
             <button type="button" className={base.contorno} onClick={salir}>
-              Cancelar
+              {vista.modo === "escribiendo" && vista.respuesta ? "Volver al panel" : "Cancelar"}
             </button>
             <button type="submit" className={base.principal}>
               Enviar cambio

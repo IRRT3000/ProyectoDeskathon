@@ -5,8 +5,8 @@ import { countGuests } from "@/lib/schema";
 import { enPalabras, sentados } from "@/components/mesa/gente";
 import { leerPlan, type Avance } from "./api";
 import { medidas } from "./imagen";
-import { pasos } from "./pasos";
-import { avisoDeFalta, juntar, OTRA, revisar } from "./respuestas";
+import { claro, loUltimo, pasos, resultados } from "./pasos";
+import { avisoDeFalta, juntar, opcionesDe, OTRA, revisar } from "./respuestas";
 
 test("cada agente sale una vez, con lo último que hizo", () => {
   assert.deepEqual(pasos(bitacoraFalsa.slice(0, 3)), [
@@ -117,4 +117,58 @@ test("una opción elegida no cuenta si la pregunta vuelve con otras sugerencias"
   const contestado = { date: { opcion: "2026-12-12", escrito: "" } };
   assert.deepEqual(revisar([pregunta("2026-12-12")], contestado).faltan, []);
   assert.deepEqual(revisar([pregunta("2026-12-19")], contestado).faltan, ["date"]);
+});
+
+/** Copiada de una corrida de verdad, donde el Verificador sí regresó el trabajo. */
+const deVerdad = (
+  [
+    ["extractor", "inicio", "Leyendo tu mensaje"],
+    ["extractor", "fin", "Encontré «Carne asada de fin de año»"],
+    ["verificador", "inicio", "Revisando que no falte nada"],
+    ["verificador", "fin", "Todo listo"],
+    ["disenador", "inicio", "Eligiendo estilo, colores y textos"],
+    ["disenador", "fin", "Estilo casual con colores #7A1F0E y #FFB703"],
+    ["verificador", "inicio", "Revisando que el diseño coincida con los datos"],
+    ["verificador", "regreso", "Quita la música.. Se lo regresé al Diseñador"],
+    ["disenador", "inicio", "Corrigiendo el diseño"],
+    ["disenador", "fin", "Corregí el diseño"],
+    ["verificador", "inicio", "Revisando que el diseño coincida con los datos"],
+    ["verificador", "fin", "Todo coincide. Diseño aprobado"],
+    ["verificador", "fin", "Todo coincide. Tu página está publicada"],
+  ] as const
+).map(([agent, action, detail], i) => ({ ...bitacoraFalsa[0], id: i + 1, agent, action, detail }));
+
+test("el panel recién abierto enseña quién regresó el trabajo y quién lo corrigió", () => {
+  const dicen = (logs: typeof deVerdad) => loUltimo(resultados(logs)).map((l) => `${l.agent} ${l.action}`);
+  assert.deepEqual(dicen(deVerdad), [
+    "disenador fin",
+    "verificador regreso",
+    "disenador fin",
+    "verificador fin",
+    "verificador fin",
+  ]);
+  // Sin regreso, o cuando ya hubo cambios, los tres últimos.
+  const sin = deVerdad.filter((l) => l.action !== "regreso");
+  assert.equal(dicen(sin).length, 3);
+  const cambio = { ...deVerdad[0], id: 20, agent: "anfitrion" as const, action: "cambio" as const };
+  assert.deepEqual(dicen([...deVerdad, cambio] as typeof deVerdad), ["verificador fin", "verificador fin", "anfitrion cambio"]);
+  // Quien sigue trabajando, o falló, se queda a la vista.
+  assert.equal(resultados(deVerdad.slice(0, 5)).at(-1)?.action, "inicio");
+});
+
+test("en la bitácora no salen códigos de color ni puntos de más", () => {
+  assert.equal(claro("Estilo casual con colores #7A1F0E y #FFB703"), "Estilo casual");
+  assert.equal(claro("Quita la música.. Se lo regresé"), "Quita la música. Se lo regresé");
+  assert.equal(claro("de fin de año.+. Se lo regresé"), "de fin de año. Se lo regresé");
+  assert.equal(claro("Es a las 6:00 p.m. Estilo casual con rojo y amarillo"), "Es a las 6:00 p.m. Estilo casual con rojo y amarillo");
+});
+
+test("las horas de madrugada solo salen si no hay otra", () => {
+  const hora = (...value: string[]) => ({
+    field: "time" as const,
+    text: "¿A qué hora?",
+    suggestions: value.map((v) => ({ label: v, value: v })),
+  });
+  assert.deepEqual(opcionesDe(hora("17:00", "05:00")).map((s) => s.value), ["17:00"]);
+  assert.deepEqual(opcionesDe(hora("05:00")).map((s) => s.value), ["05:00"]);
 });

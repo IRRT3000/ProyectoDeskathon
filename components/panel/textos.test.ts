@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { invitadosFalsos, panelFalso } from "@/lib/datos-falsos";
 import { interpretarUltimo } from "./llave";
-import { comoVan, invitacion, losDemas, noticia, porWhatsApp, recordatorio, titular } from "./textos";
+import { comoVan, direccionDeAntes, horasClaras, invitacion, losDemas, noticia, porWhatsApp, recordatorio, titular } from "./textos";
 
 const { event } = panelFalso;
 const renglones = (g: typeof invitadosFalsos) =>
@@ -16,7 +16,9 @@ test("el panel dice cuántos van, quién ya confirmó y quién falta", () => {
   assert.equal(comoVan(invitadosFalsos), "3 ya confirmaron y 5 sin confirmar");
   assert.equal(losDemas(invitadosFalsos), "Sofi dijo que tal vez. Luis no puede ir.");
   assert.equal(comoVan(todosDijeron), "Ya confirmaron los 8");
-  assert.equal(comoVan(cambiar({ source: "chat" }, "Mariana", "Diana")), "Nadie ha confirmado todavía");
+  assert.equal(comoVan(cambiar({ source: "chat" }, "Mariana", "Diana")), "Lo dijeron en el chat. Falta que confirmen.");
+  const solo = invitadosFalsos.filter((g) => g.name === "Karla");
+  assert.equal(comoVan(solo), "Lo dijo en el chat. Falta que confirme.");
   assert.equal(titular([]), "Todavía no contesta nadie");
   assert.equal(comoVan([]), null);
   assert.equal(titular(cambiar({ status: "no" }, "Beto", "Mariana", "Chuy", "Karla", "Diana")), "Todavía no va nadie");
@@ -67,4 +69,20 @@ test("el inicio solo ofrece un panel si lo guardado está completo", () => {
   for (const malo of [null, "", "{}", "no es json", '{"slug":"","titulo":"x"}', '{"slug":"a"}']) {
     assert.equal(interpretarUltimo(malo), null);
   }
+});
+
+test("las horas se leen igual en toda la página y en WhatsApp", () => {
+  assert.equal(horasClaras("Ahora es a las 9:00 PM."), "Ahora es a las 9:00 p.m.");
+  assert.equal(horasClaras("A las 9 pm, no a las 10:30 a. m. (19:00)"), "A las 9 p.m., no a las 10:30 a.m. (19:00)");
+  assert.equal(horasClaras("A las 6:00 p.m. en Parque 5 amigos"), "A las 6:00 p.m. en Parque 5 amigos");
+});
+
+test("si cambia el lugar y no la dirección, se avisa", () => {
+  const lugar = { label: "Lugar", before: null, after: "Terraza de Pau" };
+  const evento = { place_name: "Terraza de Pau", address: "Calle Roble 45" };
+  assert.equal(direccionDeAntes([lugar], evento), "Calle Roble 45");
+  assert.equal(direccionDeAntes([lugar, { ...lugar, label: "Dirección" }], evento), null);
+  assert.equal(direccionDeAntes([lugar], { ...evento, address: "Terraza de Pau, Centro" }), null);
+  assert.equal(direccionDeAntes([lugar], { ...evento, place_name: "Todavía el de antes" }), null);
+  assert.equal(direccionDeAntes([{ ...lugar, label: "Hora" }], evento), null);
 });

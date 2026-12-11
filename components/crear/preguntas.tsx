@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { fechaLarga, horaCorta } from "@/components/evento/formato";
 import { comidaDeDia } from "@/components/mesa/acomodo";
@@ -10,6 +10,7 @@ import { countGuests, type Answer, type Question, type QuestionField } from "@/l
 import type { Borrador } from "./api";
 import {
   avisoDeFalta,
+  opcionesDe,
   OTRA,
   revisar,
   SIN_CONTESTAR,
@@ -78,6 +79,16 @@ export function Preguntas({
     alPublicar(respuestas);
   }
 
+  /** "Listo" en el teclado lo cierra y enseña lo que falta. Publicar es solo con el botón. */
+  function alTeclear(e: KeyboardEvent<HTMLFormElement>) {
+    if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+    e.preventDefault();
+    if (e.nativeEvent.isComposing) return;
+    const estoy = e.target.closest("[data-campo]")?.getAttribute("data-campo");
+    const sigue = faltan.find((campo) => campo !== estoy);
+    irAlCampo(e.currentTarget.querySelector<HTMLElement>(sigue ? `[data-campo="${sigue}"]` : "[data-publicar]"));
+  }
+
   const gente = sentados(guests);
 
   return (
@@ -90,7 +101,7 @@ export function Preguntas({
         etiqueta={gente.length ? `Ya están sentados: ${enPalabras(gente)}` : "La mesa, sin nadie"}
       />
       <div className={base.hoja}>
-        <form className={base.columna} onSubmit={enviar} noValidate>
+        <form className={base.columna} onSubmit={enviar} onKeyDown={alTeclear} noValidate>
           <h1 ref={aviso ? undefined : enfocar} tabIndex={-1} className={base.tituloLargo}>
             {event.title ?? "Ya casi está tu evento"}
           </h1>
@@ -117,7 +128,7 @@ export function Preguntas({
             />
           ))}
 
-          <div className={css.publicar}>
+          <div className={css.publicar} data-publicar tabIndex={-1}>
             <button type="submit" className={base.principal}>
               Publicar evento
             </button>
@@ -151,7 +162,8 @@ function Pregunta({
   falta: boolean;
   alCambiar: (valor: Valor) => void;
 }) {
-  const { field, text, suggestions } = pregunta;
+  const { field, text } = pregunta;
+  const suggestions = opcionesDe(pregunta);
   const { tipo, otra, letrero, ejemplo } = CONTROL[field];
   const id = `pregunta-${field}`;
   const conOpciones = suggestions.length > 0;
@@ -179,7 +191,7 @@ function Pregunta({
   }
 
   return (
-    <div className={css.pregunta} data-campo={field} data-falta={falta && !enOtra}>
+    <div className={css.pregunta} data-campo={field} data-falta={falta && !enOtra} tabIndex={-1}>
       {conOpciones ? <h2 id={id}>{text}</h2> : <label htmlFor={idCampo(field)}>{text}</label>}
       {!enOtra && aviso}
       {conOpciones && (
@@ -212,6 +224,7 @@ function Pregunta({
           className={base.campo}
           type={tipo}
           placeholder={ejemplo}
+          enterKeyHint="done"
           maxLength={tipo === "text" ? (field === "title" ? 80 : 240) : undefined}
           aria-describedby={falta ? `${id}-falta` : undefined}
           aria-invalid={falta}

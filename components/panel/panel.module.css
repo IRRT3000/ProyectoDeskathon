@@ -379,6 +379,18 @@ main.sola {
   display: none;
 }
 
+/* En los celulares más angostos, los dos botones siguen en un renglón. */
+@container panel (max-width: 21.5rem) {
+  .botones button:first-child {
+    padding-inline: 0.5rem;
+  }
+
+  .botones button:last-child {
+    padding-inline: 0.25rem;
+    flex-basis: 7.5rem;
+  }
+}
+
 /* Con el teclado abierto o el celular acostado casi no queda alto: se queda lo que se escribe. */
 @container panel (max-height: 26.25rem) {
   .panel:not([data-modo="panel"]) > .marco {

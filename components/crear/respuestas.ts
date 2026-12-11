@@ -19,8 +19,17 @@ function respuesta(pregunta: Question, valor: Valor = SIN_CONTESTAR) {
   // Una opción elegida antes ya no cuenta si la pregunta volvió con otras sugerencias.
   const value = escribe
     ? valor.escrito
-    : pregunta.suggestions.find((s) => s.value === valor.opcion)?.value;
+    : opcionesDe(pregunta).find((s) => s.value === valor.opcion)?.value;
   return Answer.safeParse({ field: pregunta.field, value });
+}
+
+const deMadrugada = (hora: string) => hora < "06:00";
+
+/** Nadie hace una carne asada a las 5 de la mañana: esa hora solo sale si es la única. */
+export function opcionesDe({ field, suggestions }: Question) {
+  if (field !== "time") return suggestions;
+  const deDia = suggestions.filter((s) => !deMadrugada(s.value));
+  return deDia.length ? deDia : suggestions;
 }
 
 /** Separa lo que ya se puede enviar de lo que falta contestar. */

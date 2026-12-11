@@ -70,9 +70,9 @@ export function publicarEjemplo(respuestas: Answer[]) {
   });
 }
 
-type Cambiable = Pick<Event, "time" | "end_time" | "bring_items">;
+type Cambiable = Pick<Event, "time" | "end_time" | "bring_items" | "place_name" | "address">;
 
-/** Entiende "cámbialo a las 7" y "que lleven hielo". Para lo demás dice qué sí sabe hacer. */
+/** Entiende "cámbialo a las 7", "que lleven hielo" y "que sea en la terraza". Para lo demás dice qué sí sabe hacer. */
 export function cambiar(
   evento: Cambiable,
   pedido: string,
@@ -131,6 +131,19 @@ export function cambiar(
       avisa.push(`${avisa.length ? "Y cada" : "Cada"} quien lleve ${cosa}, porfa 🔥`);
     }
   }
+
+  const donde = /\b(?:sea|va a ser) en ([^.,!?]+?)(?= (?:y (?:quita|que|ya)|(?:a|para) las? \d)|[.,!?]|$)/iu.exec(pedido)?.[1].trim();
+  if (donde) {
+    const nuevo = (donde.charAt(0).toUpperCase() + donde.slice(1)).slice(0, 120);
+    event.place_name = nuevo;
+    changes.push({ label: "Lugar", before: evento.place_name ?? evento.address, after: nuevo });
+    dice.push(`Ahora es en ${donde}`);
+    avisa.push(`${avisa.length ? "Y ahora" : "¡Cambio de lugar! La carne asada del sábado 19 ahora"} es en ${donde}`);
+  }
+
+  // Para ver un pedido que se hace a medias.
+  const quien = /\b(?:quita a|ya no va)\s+(\p{L}+)/iu.exec(pedido)?.[1];
+  if (quien && changes.length) dice.push(`No pude quitar a ${quien}: eso lo cambia cada quien en la invitación`);
 
   const punto = (s: string) => (/[.🔥]$/u.test(s) ? s : `${s}.`);
   return {
