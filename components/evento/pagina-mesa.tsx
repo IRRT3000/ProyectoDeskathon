@@ -53,7 +53,7 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
     setAviso(null);
     try {
       const { rsvp_token, attending } = await responder(
-        { slug, full: evento.full },
+        { slug, full: evento.full, attending: evento.attending },
         { ...respuesta, rsvp_token: guardado?.rsvp_token ?? null },
       );
       guardar(slug, { ...respuesta, rsvp_token });
@@ -216,16 +216,7 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
         >
           {evento.title}
         </h1>
-        <p className={css.cuando}>
-          {mayuscula(fechaLarga(evento.date))},{" "}
-          <span className={css.junto}>{horaCorta(evento.time)}</span>
-          {evento.end_time && (
-            <>
-              {" "}
-              <span className={css.junto}>a {horaCorta(evento.end_time)}</span>
-            </>
-          )}
-        </p>
+        <FechaYHora evento={evento} />
         <p className={css.donde}>
           {[donde.nombre, donde.detalle].filter(Boolean).join(", ")}
         </p>
@@ -321,14 +312,24 @@ const Llevar = ({ cosas }: { cosas: string[] }) =>
     </section>
   );
 
+const FechaYHora = ({ evento: { date, time, end_time } }: { evento: PublicEvent }) => (
+  <p className={css.cuando}>
+    {mayuscula(fechaLarga(date))}, <span className={css.junto}>{horaCorta(time)}</span>
+    {end_time && (
+      <>
+        {" "}
+        <span className={css.junto}>a {horaCorta(end_time)}</span>
+      </>
+    )}
+  </p>
+);
+
 function Cuando({ evento }: { evento: PublicEvent }) {
   const donde = lugar(evento.place_name, evento.address);
   return (
     <div className={css.resumen}>
       <p className={css.nombre}>{evento.title}</p>
-      <p className={css.cuando}>
-        {mayuscula(fechaLarga(evento.date))}, {horaCorta(evento.time)}
-      </p>
+      <FechaYHora evento={evento} />
       <p className={css.donde}>{[donde.nombre, donde.detalle].filter(Boolean).join(", ")}</p>
     </div>
   );

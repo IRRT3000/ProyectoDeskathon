@@ -1,10 +1,10 @@
 /** Respuestas de ejemplo para la invitación. La versión publicada no los usa. */
 import { ErrorApi } from "@/components/api";
-import { invitadosFalsos } from "@/lib/datos-falsos";
+import { eventoFalso, invitadosFalsos } from "@/lib/datos-falsos";
 import { countGuests, toNameKey, type RsvpRequest, type RsvpResponse } from "@/lib/schema";
 
 export async function responder(
-  evento: { slug: string; full: boolean },
+  evento: { slug: string; full: boolean; attending: number },
   solicitud: RsvpRequest,
 ): Promise<RsvpResponse> {
   await new Promise((listo) => setTimeout(listo, 900));
@@ -33,9 +33,15 @@ export async function responder(
     }
   }
 
+  const token = { rsvp_token: "token-falso-solo-para-probar" };
+  if (evento.full) return { ...token, attending: 20 };
+  // Solo la carne asada tiene lista de invitados; las demás invitaciones nada más suman.
+  if (evento.slug !== eventoFalso.slug) {
+    return { ...token, attending: evento.attending + (solicitud.status === "si" ? solicitud.party_size : 0) };
+  }
   const { attending } = countGuests([
     ...invitadosFalsos.filter((g) => g.name_key !== clave),
     { status: solicitud.status, party_size: solicitud.party_size, source: "web" },
   ]);
-  return { rsvp_token: "token-falso-solo-para-probar", attending: evento.full ? 20 : attending };
+  return { ...token, attending };
 }
