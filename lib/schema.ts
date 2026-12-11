@@ -20,6 +20,9 @@ export const LocalDate = z.iso.date();
 export const LocalTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const HexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
+export const Escena = z.enum(["asada", "cumple", "posada", "peda", "partido", "gala"]);
+export type Escena = z.infer<typeof Escena>;
+
 /** Lo que devuelve el Diseñador. La tipografía la define cada plantilla. */
 export const Design = z.object({
   template: z.enum(["fiesta", "elegante", "casual"]),
@@ -28,6 +31,7 @@ export const Design = z.object({
   emoji: z.string().min(1).max(8),
   headline: z.string().min(1).max(80),
   tagline: z.string().min(1).max(160),
+  escena: Escena.optional(),
 });
 export type Design = z.infer<typeof Design>;
 
