@@ -1,0 +1,79 @@
+/* La ficha de cuánto falta. El lugar está apartado desde el principio: al aparecer no empuja nada. */
+.lugar {
+  display: flex;
+  min-height: 2.125rem;
+  margin-top: 0.625rem;
+}
+
+.ficha {
+  display: inline-flex;
+  min-height: 2.125rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.75rem 0 0.5625rem;
+  border: 1.5px solid color-mix(in srgb, var(--tinta) 14%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tinta) 6%, transparent);
+  font-size: 1rem;
+  font-weight: 800;
+  animation: entra 0.5s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.ficha svg {
+  flex: none;
+}
+
+.ficha[data-tipo="hoy"] {
+  border-color: var(--canto);
+  background: var(--boton);
+  box-shadow: 0 3px 0 var(--canto);
+  color: var(--sobre-boton);
+}
+
+.ficha[data-tipo="paso"] {
+  border-style: dashed;
+  background: none;
+  color: var(--suave);
+  font-weight: 700;
+}
+
+.pulso {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: late 1s infinite;
+}
+
+.numero {
+  display: inline-block;
+  animation: cae 0.55s 0.1s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+
+@keyframes cae {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes late {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ficha,
+  .numero,
+  .pulso {
+    animation: none;
+  }
+}

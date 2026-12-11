@@ -1,6 +1,6 @@
 # ian-11: Cuenta regresiva y clima del día
 
-**Estado:** Por aprobar (falta la opinión de Ricardo)
+**Estado:** Cuenta regresiva hecha en la rama `ian-11-cuenta` (sin unir a main). Clima: falta la opinión de Ricardo.
 **Responsable:** Ian. No toca el servidor ni `lib/schema.ts`.
 
 ## Qué hace
@@ -10,10 +10,10 @@ En la página del evento (`/e/...`), junto a la fecha, el invitado ve cuánto fa
 ## Listo cuando
 
 **Cuenta regresiva** (unos 20 minutos):
-- [ ] Usa el día de hoy en `America/Mexico_City`, nunca el del servidor
-- [ ] Dice "Faltan N días", "Es mañana", "¡Es hoy! a las …", "Ya empezó" o "Esta fiesta ya pasó", según la fecha y la hora
-- [ ] Si alguien deja la página abierta, cambia sola al pasar la medianoche y la hora de inicio
-- [ ] Se lee bien a 375 px y a 320 px
+- [x] Usa el día de hoy en `America/Mexico_City`, nunca el del servidor
+- [x] Dice "Faltan N días", "Es mañana", "¡Es hoy! a las …", "Ya empezó" o "Esta fiesta ya pasó", según la fecha y la hora
+- [x] Si alguien deja la página abierta, cambia sola al pasar la medianoche y la hora de inicio
+- [x] Se lee bien a 375 px y a 320 px
 
 **Clima** (como 1 hora):
 - [ ] Solo sale si faltan 16 días o menos y la fiesta todavía no pasa
