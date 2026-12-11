@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { ambienteDe, comidaDeDia } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
@@ -143,7 +144,7 @@ function SinPanel({ children }: { children: ReactNode }) {
 
 type Vista =
   | { modo: "panel" }
-  | { modo: "escribiendo"; respuesta?: string }
+  | { modo: "escribiendo"; respuesta?: string; pedido?: string }
   | { modo: "trabajando"; pedido: string; tarda: boolean }
   | { modo: "cambio"; pedido: string; chat: ChatResponse };
 
@@ -308,7 +309,7 @@ function Abierto({
   function salir() {
     setAviso(null);
     // Lo que el Anfitrión ya contestó no se queda escrito; un cambio a medias, sí.
-    if (vista.modo === "escribiendo" && vista.respuesta) setTexto("");
+    if (vista.modo === "escribiendo" && vista.respuesta && texto.trim() === vista.pedido) setTexto("");
     campo.current?.blur();
     irA({ modo: "panel" });
   }
@@ -337,18 +338,21 @@ function Abierto({
         setVista({ modo: "cambio", pedido, chat });
       } else {
         // Solo contestó: la respuesta va en grande y la barra sigue abierta.
-        setVista({ modo: "escribiendo", respuesta: chat.reply });
+        setVista({ modo: "escribiendo", respuesta: chat.reply, pedido });
       }
     } catch (error) {
       medir();
-      setVista({ modo: "escribiendo" });
-      setAviso(
-        error instanceof ErrorApi
-          ? error.message
-          : "Se cortó la conexión. Revisa arriba si el cambio ya se hizo antes de enviarlo otra vez.",
-      );
-      void actualizar();
+      // De una vez, para que el campo ya esté a la vista y pueda recibir el foco.
+      flushSync(() => {
+        setVista({ modo: "escribiendo" });
+        setAviso(
+          error instanceof ErrorApi
+            ? error.message
+            : "Se cortó la conexión. Revisa arriba si el cambio ya se hizo antes de enviarlo otra vez.",
+        );
+      });
       campo.current?.focus();
+      void actualizar();
     }
   }
 

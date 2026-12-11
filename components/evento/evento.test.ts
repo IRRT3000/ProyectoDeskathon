@@ -37,6 +37,8 @@ test("el lugar no repite el nombre en la dirección", () => {
       detalle: "Calle Roble 45, Centro",
     });
   }
+  assert.equal(lugar("El salón", "Salon Los Arcos, Av Vallarta 2000").nombre, "Salon Los Arcos");
+  assert.equal(lugar("El jardín", "Jardin Hidalgo, Coyoacán").detalle, "Coyoacán");
   assert.deepEqual(lugar("Mi casa", "Calle Hidalgo 45"), { nombre: "Mi casa", detalle: "Calle Hidalgo 45" });
   assert.deepEqual(lugar("parque méxico", "Parque Mexico"), { nombre: "parque méxico", detalle: null });
   assert.deepEqual(lugar("Casa", "Casablanca 12"), { nombre: "Casa", detalle: "Casablanca 12" });

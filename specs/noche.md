@@ -40,4 +40,4 @@ Una página privada con fotos de antes y después, lo que opinaron los usuarios,
 | 0 | `ian-5-panel` | Panel del organizador con el recordatorio | Lista |
 | 1 | `noche-1-pulido` | Mapa, calendario y WhatsApp; preguntas más claras; Atrás; mesa sin asador; 8 fallas de la revisión | Lista. Calificaciones: 7, 6.5 y 7.5 |
 | 2 | `noche-2` | La invitación cambia sola; se ve el regreso del Verificador; el ejemplo respeta lo que se escribe; seguir donde ibas; 17 fallas de la revisión | Lista. Calificaciones: 7, 8 y 7 |
-| 3 | `noche-3` | El panel dice qué hizo y qué no; el lugar no se repite; el regreso se ve con datos reales; Enter no publica | En revisión. Calificaciones: 7, 8 y 7.5 |
+| 3 | `noche-3` | El panel dice qué hizo y qué no; el lugar no se repite; el regreso se ve con datos reales; Enter no publica; 16 fallas de la revisión | Lista. Calificaciones: 7, 8 y 7.5 |

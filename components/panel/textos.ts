@@ -1,4 +1,4 @@
-import { fechaLarga, horaCorta, lugar } from "@/components/evento/formato";
+import { fechaLarga, horaCorta, lugar, plano } from "@/components/evento/formato";
 import { corto } from "@/components/mesa/acomodo";
 import { countGuests, type ChatResponse, type Event, type Guest } from "@/lib/schema";
 
@@ -127,24 +127,32 @@ export function noticia(antes: Guest[], ahora: Guest[], ausente: boolean): strin
 /** Cambió el lugar pero no la dirección: el mapa seguiría llevando al de antes. `null` = todo bien. */
 export function direccionDeAntes(
   { changes: cambios, reply }: Pick<ChatResponse, "changes" | "reply">,
-  { place_name, address }: Pick<Event, "place_name" | "address">,
+  { address }: Pick<Event, "address">,
 ): string | null {
   const nuevo = cambios.find((c) => c.label === "Lugar");
-  // A veces el Anfitrión ya lo aclara.
-  if (/direcci/i.test(reply)) return null;
   if (!nuevo || !address || cambios.some((c) => c.label === "Dirección")) return null;
-  // Mientras no llega el evento nuevo no se dice nada. Y si la dirección ya es ese lugar, está bien.
-  if (place_name !== nuevo.after || lugar(place_name, address).detalle !== address) return null;
-  return address;
+  // La dirección ya es la de ese lugar, o el Anfitrión ya aclaró que no la cambió.
+  const ya = plano(address).startsWith(plano(nuevo.after).replace(/^(?:el|la|los|las) /, ""));
+  const loDijo =
+    plano(reply).includes(plano(address)) || /direccion[^.]*\b(?:sigue|igual|misma|no cambi)/.test(plano(reply));
+  return ya || loDijo ? null : address;
 }
 
 /** El Anfitrión a veces escribe "9:00 PM" o "21:00"; en toda la página se lee "9:00 p.m.". */
 export const horasClaras = (texto: string) =>
   texto
     // "7:00 PM (19:00)": es la misma hora dos veces.
-    .replace(/([ap]\.?\s?m\.?) \((?:1[3-9]|2[0-3]):[0-5]\d\)/gi, "$1")
-    .replace(/\b(?:1[3-9]|2[0-3]):[0-5]\d\b(?!:|\s?[ap]\.?\s?m)\.?/gi, (hora) => horaCorta(hora.slice(0, 5)))
-    .replace(/(\d)\s?([ap])(?:m\b|\.\s?m\b)\.?/gi, (_, n: string, cual: string) => `${n} ${cual.toLowerCase()}.m.`);
+    .replace(/([ap]\.?\s?m\.?) \(\d{1,2}:\d\d(?:\s?(?:hrs?|horas|h)\.?)?\)/gi, "$1")
+    // "de 12:00 a 17:00": si termina en 24 horas, también empieza en 24 horas.
+    .replace(
+      /\b(\d{1,2}:[0-5]\d)(?= (?:a|-|–) (?:1[3-9]|2[0-3]):[0-5]\d(?!\s?[ap]\.?\s?m(?!\p{L})))/giu,
+      (hora) => horaCorta(hora),
+    )
+    .replace(
+      /\b((?:1[3-9]|2[0-3]|00):[0-5]\d)\b(?!:|\s?[ap]\.?\s?m(?!\p{L}))(?:\s?(?:hrs?|horas|h)\b)?\.?/giu,
+      (_, hora: string) => horaCorta(hora),
+    )
+    .replace(/(\d)\s?([ap])(?:m|\.\s?m)(?!\p{L})\.?/giu, (_, n: string, cual: string) => `${n} ${cual.toLowerCase()}.m.`);
 
 /** La dirección pública. Nunca sale de la dirección de la pantalla: ahí va la llave del panel. */
 export const enlacePublico = (origen: string, slug: string) => `${origen}/e/${slug}`;

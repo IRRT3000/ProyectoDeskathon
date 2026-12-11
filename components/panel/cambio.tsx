@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useState } from "react";
+import { esGenerico } from "@/components/evento/formato";
 import { enfocar } from "@/components/mesa/enfocar";
 import base from "@/components/mesa/hoja.module.css";
 import type { ChatResponse, Event } from "@/lib/schema";
@@ -59,8 +60,8 @@ export function Resultado({
   alVolver: () => void;
 }) {
   const [primero, ...otros] = changes.filter((c) => c.before !== c.after);
-  // El cupo no sale en la invitación.
-  const soloCupo = changes.every((c) => c.label === "Cupo");
+  // El cupo y "Casa del organizador" no salen en la invitación.
+  const noSeVe = changes.every((c) => c.label === "Cupo" || (c.label === "Lugar" && esGenerico(c.after)));
   const sigue = direccionDeAntes({ changes, reply }, evento);
   const volver = (clase: string) => (
     <button type="button" className={clase} onClick={alVolver}>
@@ -108,7 +109,7 @@ export function Resultado({
       )}
       {primero && publica && (
         <p className={css.quedo}>
-          {soloCupo ? "Ya quedó guardado." : "Ya cambió en la invitación."}
+          {noSeVe ? "Ya quedó guardado." : "Ya cambió en la invitación."}
           {aviso && " Falta avisarle al grupo."}
         </p>
       )}

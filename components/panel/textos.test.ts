@@ -75,16 +75,27 @@ test("las horas se leen igual en toda la página y en WhatsApp", () => {
   assert.equal(horasClaras("Ahora es a las 9:00 PM."), "Ahora es a las 9:00 p.m.");
   assert.equal(horasClaras("A las 9 pm, no a las 10:30 a. m."), "A las 9 p.m., no a las 10:30 a.m.");
   assert.equal(horasClaras("Moví la hora a las 20:00. Antes, 7:00 PM (19:00)"), "Moví la hora a las 8:00 p.m. Antes, 7:00 p.m.");
+  assert.equal(horasClaras("A las 21:00 horas."), "A las 9:00 p.m.");
+  assert.equal(horasClaras("7:00 PM (19:00 hrs) y termina 00:30"), "7:00 p.m. y termina 12:30 a.m.");
+  assert.equal(horasClaras("de 12:00 a 17:00 o de 17:00 a 21:00"), "de 12:00 p.m. a 5:00 p.m. o de 5:00 p.m. a 9:00 p.m.");
+  assert.equal(horasClaras("a las 20:00 a más tardar"), "a las 8:00 p.m. a más tardar");
   assert.equal(horasClaras("A las 6:00 p.m. en Parque 5 amigos"), "A las 6:00 p.m. en Parque 5 amigos");
 });
 
 test("si cambia el lugar y no la dirección, se avisa", () => {
-  const lugar = { label: "Lugar", before: null, after: "Terraza de Pau" };
-  const evento = { place_name: "Terraza de Pau", address: "Calle Roble 45" };
-  assert.equal(direccionDeAntes({ changes: [lugar], reply: "Listo." }, evento), "Calle Roble 45");
-  assert.equal(direccionDeAntes({ changes: [lugar], reply: "La dirección sigue igual." }, evento), null);
-  assert.equal(direccionDeAntes({ changes: [lugar, { ...lugar, label: "Dirección" }], reply: "Listo." }, evento), null);
-  assert.equal(direccionDeAntes({ changes: [lugar], reply: "Listo." }, { ...evento, address: "Terraza de Pau, Centro" }), null);
-  assert.equal(direccionDeAntes({ changes: [lugar], reply: "Listo." }, { ...evento, place_name: "Todavía el de antes" }), null);
-  assert.equal(direccionDeAntes({ changes: [{ ...lugar, label: "Hora" }], reply: "Listo." }, evento), null);
+  const a = (after: string, reply = "Listo.", otro?: string) =>
+    direccionDeAntes(
+      {
+        changes: [{ label: "Lugar", before: null, after }, ...(otro ? [{ label: otro, before: null, after: "x" }] : [])],
+        reply,
+      },
+      { address: "Parque Metropolitano, Zapopan" },
+    );
+  assert.equal(a("Terraza de Pau"), "Parque Metropolitano, Zapopan");
+  assert.equal(a("Casa del organizador"), "Parque Metropolitano, Zapopan");
+  // Decir que cambió la dirección no la cambia.
+  assert.equal(a("Casa de Pau", "Listo, cambié la dirección a Casa de Pau."), "Parque Metropolitano, Zapopan");
+  assert.equal(a("Terraza de Pau", "Listo. La dirección sigue igual; pásamela."), null);
+  assert.equal(a("Terraza de Pau", "Listo.", "Dirección"), null);
+  assert.equal(a("El parque"), null);
 });

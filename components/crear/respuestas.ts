@@ -25,11 +25,10 @@ function respuesta(pregunta: Question, valor: Valor = SIN_CONTESTAR) {
 
 const deMadrugada = (hora: string) => hora < "06:00";
 
-/** Nadie hace una carne asada a las 5 de la mañana: esa hora solo sale si es la única. */
+/** "No, 5:00 a.m." no sirve para una carne asada. La primera es la hora que se pregunta: esa no se quita. */
 export function opcionesDe({ field, suggestions }: Question) {
   if (field !== "time") return suggestions;
-  const deDia = suggestions.filter((s) => !deMadrugada(s.value));
-  return deDia.length ? deDia : suggestions;
+  return suggestions.filter((s, i) => i === 0 || !deMadrugada(s.value));
 }
 
 /** Separa lo que ya se puede enviar de lo que falta contestar. */

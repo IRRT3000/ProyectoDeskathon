@@ -44,3 +44,11 @@ test("el ejemplo también enseña un cambio a medias y un lugar sin dirección",
   assert.match(chat.reply, /No pude quitar a Beto/);
   assert.ok(!chat.changes.some((c) => c.label === "Dirección"));
 });
+
+test("el ejemplo no confunde un momento con un lugar, ni un pedido con otro", () => {
+  for (const no of ["mejor que sea en la noche", "que sea en domingo", "que no sea en la terraza"]) {
+    assert.deepEqual(pedir(no).chat.changes, [], no);
+  }
+  const { event } = pedir("que lleven hielo y que sea en la terraza de Pau");
+  assert.deepEqual(event, { bring_items: ["Una silla", "Hielo"], place_name: "La terraza de Pau" });
+});

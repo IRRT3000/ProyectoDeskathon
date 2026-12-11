@@ -11,6 +11,8 @@ export const NOMBRE: Record<AgentName, string> = {
 export const claro = (detalle: string) =>
   detalle
     .replace(/ con colores #[0-9a-f]{3,8}(?: y #[0-9a-f]{3,8})*/gi, "")
+    .replace(/ ?\(#[0-9a-f]{3,8}\)/gi, "")
+    .replace(/#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/gi, "ese color")
     .replace(/\.[^\p{L}\p{N}\s.]*\.(?=\s|$)/gu, ".");
 
 const trabaja = (log: AgentLog) => log.action === "inicio" || log.action === "error";
@@ -28,10 +30,16 @@ export function resultados(bitacora: AgentLog[]): AgentLog[] {
  * organiza, empieza en lo que se regresó: ahí se ve que los agentes trabajan juntos.
  */
 export function loUltimo(hechos: AgentLog[]): AgentLog[] {
-  const regreso = hechos.findLastIndex((log) => log.action === "regreso");
-  const antes = hechos.slice(0, regreso).findLastIndex((log) => log.agent !== "verificador" && !trabaja(log));
-  if (regreso < 0 || antes < 0 || hechos.some((log) => log.agent === "anfitrion")) return hechos.slice(-3);
-  return hechos.slice(antes, antes + 5);
+  // Contestar una pregunta no es un cambio: no tapa el regreso.
+  const deLaPagina = hechos.filter((log) => log.agent !== "anfitrion");
+  const regreso = deLaPagina.findLastIndex((log) => log.action === "regreso");
+  const antes = deLaPagina
+    .slice(0, Math.max(regreso, 0))
+    .findLastIndex((log) => log.agent !== "verificador" && !trabaja(log));
+  const tramo = deLaPagina.slice(Math.max(antes, 0));
+  const cambio = hechos.some((log) => log.agent === "anfitrion" && log.action === "cambio");
+  // Si es más largo, hubo otro intento después y lo último ya es otra cosa.
+  return antes < 0 || cambio || tramo.length > 5 ? hechos.slice(-3) : tramo;
 }
 
 export type Paso = {
