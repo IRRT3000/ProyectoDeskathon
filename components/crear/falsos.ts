@@ -1,4 +1,4 @@
-/** Agentes de ejemplo, para trabajar en las pantallas. No llegan a la versión publicada. */
+/** Agentes de ejemplo, para trabajar en las pantallas. La versión publicada no los usa. */
 import { ErrorLegible } from "@/components/api";
 import { bitacoraFalsa, eventoFalso, intakeFalso } from "@/lib/datos-falsos";
 import type { Answer, PublishResponse } from "@/lib/schema";

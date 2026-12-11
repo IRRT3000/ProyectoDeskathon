@@ -1,4 +1,4 @@
-/** Respuestas de ejemplo para la invitación. No llegan a la versión publicada. */
+/** Respuestas de ejemplo para la invitación. La versión publicada no los usa. */
 import { ErrorApi } from "@/components/api";
 import { invitadosFalsos } from "@/lib/datos-falsos";
 import { countGuests, toNameKey, type RsvpRequest, type RsvpResponse } from "@/lib/schema";

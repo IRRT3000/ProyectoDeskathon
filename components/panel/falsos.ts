@@ -1,4 +1,4 @@
-/** Datos de ejemplo del panel, para revisar el diseño. No llegan a la versión publicada. */
+/** Datos de ejemplo del panel, para revisar el diseño. La versión publicada no los usa. */
 import { ErrorApi } from "@/components/api";
 import { chatFalso, eventoFalso, invitadosFalsos, panelFalso } from "@/lib/datos-falsos";
 import { toNameKey, type ChatResponse, type Guest, type PanelResponse } from "@/lib/schema";

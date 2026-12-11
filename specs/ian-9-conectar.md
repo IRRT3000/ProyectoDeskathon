@@ -9,7 +9,7 @@ Las pantallas dejan de usar datos de ejemplo y hablan con las rutas de Ricardo. 
 
 ## Listo cuando
 
-- [ ] La versión publicada usa datos reales. Los de ejemplo no viajan al celular de nadie, salvo que se pida con `NEXT_PUBLIC_DATOS=ejemplos` (plan B para el demo)
+- [ ] La versión publicada usa datos reales. Los de ejemplo solo salen si se pide con `NEXT_PUBLIC_DATOS=ejemplos` (plan B para el demo)
 - [ ] En la computadora de cada quien se siguen viendo los de ejemplo, y con `NEXT_PUBLIC_DATOS=reales` en `.env.local` se prueban los reales
 - [ ] Al leer el plan y al publicar, los pasos de los agentes salen en vivo y de uno en uno, aunque lleguen juntos. Un regreso del Verificador siempre se alcanza a ver
 - [ ] Los invitados se sientan hasta que el Extractor termina
