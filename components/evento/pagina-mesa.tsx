@@ -18,10 +18,11 @@ import { letra, letraGala } from "@/components/mesa/letra";
 import { Palomita } from "@/components/panel/iconos";
 import { esRecien, useLlave } from "@/components/panel/llave";
 import { enlacePublico, invitacion, porWhatsApp } from "@/components/panel/textos";
-import type { GuestStatus, PublicEvent, RsvpRequest } from "@/lib/schema";
+import { ZONA_HORARIA, type GuestStatus, type PublicEvent, type RsvpRequest } from "@/lib/schema";
 import { useDatos, type Dato as UnDato, type Datos } from "./al-dia";
 import { cuantosVan, ErrorApi, ErrorLegible, responder, useAlDia } from "./api";
 import { enlaceCalendario } from "./calendario";
+import { Cuenta, useFalta } from "./cuenta";
 import { Formulario } from "./formulario";
 import { guardar, useGuardado } from "./guardado";
 import { Llegar, useMapa } from "./llegar";
@@ -38,6 +39,8 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
   const guardado = useGuardado(slug);
   /** Solo la tiene el celular de quien organiza. */
   const llave = useLlave(slug);
+  const zona = evento.timezone || ZONA_HORARIA;
+  const yaPaso = useFalta(evento.date, evento.time, evento.end_time, zona).falta?.tipo === "paso";
   const [recien] = useState(() => esRecien(slug));
   const mapa = useMapa(evento.address);
   const { datos, aviso: cambio } = useDatos(evento);
@@ -323,6 +326,14 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
             </h1>
             <FechaYHora datos={cuando} />
             <Donde datos={cuando} />
+            <Cuenta
+              fecha={evento.date}
+              hora={evento.time}
+              fin={evento.end_time}
+              zona={evento.timezone || ZONA_HORARIA}
+              direccion={evento.address}
+              organiza={Boolean(llave)}
+            />
             {van > 0 && <Van cuantos={van} />}
           </div>
         )}
@@ -340,17 +351,27 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
         ) : (
           <>
             <div ref={barra} className={css.barra}>
-              <button type="button" className={base.principal} onClick={() => contestar("si")}>
-                Apartar mi lugar
-              </button>
-              <div className={css.otros}>
-                <button type="button" className={base.enlace} onClick={() => contestar("talvez")}>
-                  Tal vez
-                </button>
-                <button type="button" className={base.enlace} onClick={() => contestar("no")}>
-                  No puedo
-                </button>
-              </div>
+              {yaPaso ? (
+                <p className={css.entrada}>Ya no se puede apartar lugar.</p>
+              ) : (
+                <>
+                  <button type="button" className={base.principal} onClick={() => contestar("si")}>
+                    Apartar mi lugar
+                  </button>
+                  <div className={css.otros}>
+                    <button
+                      type="button"
+                      className={base.enlace}
+                      onClick={() => contestar("talvez")}
+                    >
+                      Tal vez
+                    </button>
+                    <button type="button" className={base.enlace} onClick={() => contestar("no")}>
+                      No puedo
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </>
         )}

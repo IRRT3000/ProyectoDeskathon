@@ -16,6 +16,10 @@ export const AVISO = [
     "Claude (Anthropic) y, si falla, Gemini (Google). Quien tenga tu enlace de panel ve la lista. La invitación pública no muestra nombres, salvo en «Quién lleva qué».",
   ],
   [
+    "El clima.",
+    "La invitación le pregunta el pronóstico a Open-Meteo con el nombre de la ciudad, nunca con la calle.",
+  ],
+  [
     "Tú decides.",
     "Sube chats de gente que no tenga problema con eso. Para borrar un evento, pídeselo a quien lo organizó.",
   ],
