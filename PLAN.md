@@ -38,7 +38,7 @@ Plan escrito el jueves 10 a las 5 p.m.: quedan **43 horas, no 48**, y unas **21 
 |---|---|---|
 | App completa | Next.js + TypeScript + Tailwind | Un repo, un lenguaje, un deploy. Sin FastAPI: evita un segundo servidor |
 | Agentes | AI SDK (`generateText`, `Output.object`, tools) + Zod | Salida validada por esquema. Sin LangChain: más capas que depurar |
-| Modelo de los 4 agentes | Claude Opus 5.5 (`claude-opus-5-5`) | Lee texto e imagen, salida estructurada y tools. Lo pagan los $100 de crédito mensual del plan Max de Ian. El nombre del modelo va en un solo archivo para poder cambiarlo en un minuto |
+| Modelo de los 4 agentes | Claude Sonnet 5.5 (`claude-sonnet-5-5`) con esfuerzo bajo; Haiku 5.5 (`claude-haiku-5-5`) solo para revisar el texto del Diseñador y el resumen de asistencia | Probado el jueves con la captura real: acierta igual que Opus, más rápido y más barato. Si Claude falla, responde Gemini. El nombre del modelo va en un solo archivo para poder cambiarlo en un minuto |
 | Audio a texto | Gemini (`gemini-3.8-flash`) | Claude recibe texto e imagen, no audio. Gemini solo transcribe la nota de voz y el texto pasa al Extractor. En el nivel gratuito Google usa ese contenido para mejorar sus productos: solo audios ficticios |
 | Datos | Supabase (Postgres), solo desde el servidor | Rápido y con panel para revisar datos. Activar RLS sin políticas: así la llave pública no puede leer nada |
 | Deploy | Vercel, conectado a GitHub desde la primera hora | Cada push se publica |
