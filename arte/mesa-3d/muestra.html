@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muestra de la mesa en 3D</title>
+<meta name="claude:search" content="Muestra en movimiento del nuevo diseño de EVENTO.AI: una mesa en 3D donde los mensajes de un chat se vuelven personas sentadas. Se puede cambiar entre inicio, carne asada de día, cumpleaños de noche y boda con velas, y apartar un lugar.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;800;900&family=Alegreya:wght@700&display=swap">
+<style>
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:#2A1410;color:#FFF3DF;font:500 18px/1.35 "Alegreya Sans",system-ui,sans-serif;min-height:100dvh}
+button{font:inherit;color:inherit;cursor:pointer}
+.mandos{display:flex;gap:2px;padding:6px;justify-content:center}
+.mandos button{flex:none;min-height:44px;padding:0 clamp(8px,2.6vw,13px);border:0;border-radius:8px;background:none;font-size:16px;font-weight:800}
+.mandos button[aria-pressed=true]{background:#FFF3DF;color:#2A1410}
+:focus-visible{outline:3px solid #FFC145;outline-offset:2px}
+.cel{position:relative;max-width:430px;margin:0 auto;overflow:clip;container-type:inline-size;background:var(--hoja)}
+@media(min-width:600px){.cel{width:390px;border-radius:28px 28px 0 0}}
+.cel[data-a=dia]{--hoja:#FFF8EA;--tinta:#2A1410;--suave:#6B4636;--boton:#B3261E;--canto:#7A1511;--letra:#fff;--linea:#E6D3B8}
+.cel[data-a=noche]{--hoja:#22184A;--tinta:#FFF3DF;--suave:#CFC3F0;--boton:#FFC145;--canto:#B97C12;--letra:#2A1410;--linea:#43357A}
+.cel[data-a=gala]{--hoja:#FBF6EC;--tinta:#33201A;--suave:#72564A;--boton:#33201A;--canto:#120907;--letra:#FBF1DF;--linea:#DDC9A6}
+/* k = pixeles por metro. En pantallas bajas la mesa se encoge y se ve mas piso */
+.escena{--k:clamp(100cqw/3.12,(100svh - 358px)/2.97,100cqw/2.24);position:relative;width:calc(var(--k)*2.24);height:calc(var(--k)*3.36);margin:0 auto calc(var(--k)*-.39)}
+.mundo{position:absolute;transform-origin:50% 42%;will-change:transform}
+.mundo>*{position:absolute;pointer-events:none;user-select:none}
+.mundo img{display:block}
+.fondo{inset:0;width:100%;height:100%}
+.silla{background-size:1200% 100%;background-position:0 0}
+.ficha{transform:translate(-50%,-50%);background:#FFF8EA;color:#2A1410;font-weight:800;font-size:15px;line-height:1;padding:5px 8px 6px;border-radius:4px;white-space:nowrap;box-shadow:0 2px 0 #0004}
+.ficha.mia{background:#FFC145}
+.chat{position:absolute;left:14px;top:22px;display:grid;gap:8px;justify-items:start;z-index:3}
+.globo{background:#fff;color:#1d1d1d;border-radius:4px 14px 14px 14px;padding:7px 12px 8px;font-size:17px;line-height:1.2;box-shadow:0 3px 10px #3b120a4d;max-width:min(270px,72cqw);transform-origin:50% 50%}
+.globo b{display:block;font-weight:800;font-size:15px}
+.globo.yo{background:#D6F5CE;border-radius:14px 4px 14px 14px;justify-self:end}
+.luz{position:absolute;inset:0;pointer-events:none;z-index:2}
+.hojas{mix-blend-mode:multiply;opacity:.38;transform-origin:100% 0;animation:mece 9s ease-in-out infinite alternate;will-change:transform}
+@keyframes mece{from{transform:rotate(-1.6deg) translate(-4px,0)}to{transform:rotate(1.8deg) translate(7px,5px)}}
+.humo i{position:absolute;width:64px;height:64px;margin:-32px;border-radius:50%;background:radial-gradient(closest-side,#fff8,#fff0);animation:sube 5.5s linear infinite;animation-delay:calc(var(--i)*-1.1s);opacity:0}
+@keyframes sube{0%{transform:translate(0,10px) scale(.35);opacity:0}18%{opacity:.75}100%{transform:translate(calc(26px + var(--i)*7px),-170px) scale(2.1);opacity:0}}
+.brillo{mix-blend-mode:screen;animation:vela 2.6s ease-in-out infinite alternate}
+@keyframes vela{0%{opacity:.55}35%{opacity:.8}60%{opacity:.62}100%{opacity:.9}}
+.focos svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.luz.focos{z-index:6}.focos b{position:absolute;width:74px;height:74px;margin:-37px;background:radial-gradient(closest-side,#ffd58a73,#ffb54a2e 45%,#ffb54a00);mix-blend-mode:screen;animation:vela 3.1s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.7s)}
+.focos img{position:absolute;transform:translate(-50%,-50%)}
+.hoja{position:relative;z-index:4;background:var(--hoja);color:var(--tinta);padding:20px 22px 0}
+.pie{position:sticky;bottom:0;z-index:5;margin:0 -22px;padding:12px 22px 19px;background:var(--hoja)}
+.cel[data-a=dia] .hoja{padding-top:16px}
+.cel[data-a=dia] .hoja::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:11px;background:radial-gradient(circle at 12px 12px,var(--hoja) 11.5px,#0000 12px) 0 0/24px 12px repeat-x}
+.cel[data-a=gala] .hoja::before{content:"";position:absolute;left:0;right:0;top:6px;height:1px;background:#C79A4B}
+h1{margin:0;font-weight:900;font-size:clamp(40px,12.4cqw,50px);line-height:.94;letter-spacing:-.018em;text-wrap:balance}
+.cel[data-a=gala] h1{font-family:Alegreya,Georgia,serif;font-weight:700;font-size:clamp(38px,11.4cqw,46px);line-height:1;letter-spacing:-.01em}
+.dato{margin:6px 0 0;font-size:21px;font-weight:800;line-height:1.2}
+.lugar{margin:2px 0 0;font-size:18px;color:var(--suave)}
+.van{display:flex;align-items:baseline;gap:8px;margin:10px 0 0;font-size:18px}
+.van b{font-size:30px;font-weight:900;line-height:1;display:inline-block;min-width:.6em;font-variant-numeric:lining-nums}
+.principal{display:block;width:100%;min-height:58px;border:0;border-radius:12px;background:var(--boton);color:var(--letra);font-size:21px;font-weight:800;box-shadow:0 5px 0 var(--canto);transition:transform .16s cubic-bezier(.23,1,.32,1),box-shadow .16s cubic-bezier(.23,1,.32,1)}
+.principal:active{transform:translateY(4px);box-shadow:0 1px 0 var(--canto);transition-duration:.06s}
+.otros{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:22px}
+.otros button{min-height:50px;border:2px solid var(--linea);border-radius:12px;background:none;font-weight:800;transition:transform .12s}
+.otros button:active{transform:scale(.97)}
+.papel{position:absolute;width:9px;height:13px;z-index:5;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.hojas,.humo i,.brillo,.focos b{animation:none}.humo{display:none}}
+</style></head><body>
+<nav class="mandos" aria-label="Qué ver en la muestra"></nav>
+<main class="cel" data-a="dia"><div class="escena"></div><section class="hoja" aria-live="polite"></section></main>
+<script src="datos.js"></script>
+<script>
+{
+const $=(s,e=document)=>e.querySelector(s), cel=$('.cel'), esc=$('.escena'), hoja=$('.hoja');
+const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const SALE='cubic-bezier(.23,1,.32,1)', VUELA='cubic-bezier(.6,0,.2,1)';
+// Quién se sienta dónde: [pieza, lado, fila]. `ficha`: en cuál va el nombre.
+const GRUPOS=[
+ {n:'Beto',t:'yo jalo',c:'#B83A0A',g:[['chino','izq',3]],ficha:0},
+ {n:'Mariana',t:'Siii, vamos mi novio y yo',c:'#B8124F',g:[['corto','der',1],['chongo','der',0]],ficha:1},
+ {n:'Chuy',t:'puestísimo',c:'#0B6E63',g:[['gorra','der',2]],ficha:0},
+ {n:'Karla',t:'Voy con los niños, somos 3',c:'#2450C8',g:[['nino','izq',2],['colitas','izq',1],['largo','izq',0]],ficha:1}];
+const VISTAS={
+ inicio:{a:'dia',m:'Inicio'},
+ asada:{a:'dia',m:'Asada',h:'Carne asada de fin de año',d:'Sábado 19 de diciembre, 5:00 p.m.',l:'Parque Metropolitano, Zapopan'},
+ cumple:{a:'noche',m:'Cumple',h:'Los 30 de Dani',d:'Viernes 18 de diciembre, 8:30 p.m.',l:'Casa de Dani, colonia Americana'},
+ boda:{a:'gala',m:'Boda',h:'Ana y Luis se casan',d:'Sábado 9 de enero, 7:00 p.m.',l:'Hacienda Los Arcos, Tlaquepaque'}};
+let vista='inicio', turno=0, A, mundo;
+const espera=ms=>new Promise(r=>setTimeout(r,quieto?0:ms));
+const anima=(e,k,o)=>quieto?null:e.animate(k,{fill:'backwards',...o});
+// Metros de la escena a porcentaje del mundo
+const px=x=>(x-(A.cam[0]-A.cam[2]/2))/A.cam[2]*100, py=y=>((A.cam[1]+A.cam[3]/2)-y)/A.cam[3]*100;
+function pieza(nombre,[x,y],clase='',et='img'){
+  const [dx,dy,w,h]=A.p[nombre], e=document.createElement(et);
+  if(et==='img'){e.src=`${cel.dataset.a}/${nombre}.webp`;e.alt='';e.decoding='async'}else e.style.backgroundImage=`url(${cel.dataset.a}/${nombre}.webp)`;
+  e.className=clase; e.style.cssText+=`;left:${px(x+dx)}%;top:${py(y+dy)}%;width:${w/A.cam[2]*100}%;height:${h/A.cam[3]*100}%`;
+  mundo.append(e); return e}
+function ficha(txt,[x,y],clase=''){const e=document.createElement('span');e.className='ficha '+clase;e.textContent=txt;e.style.left=px(x)+'%';e.style.top=py(y)+'%';mundo.append(e);return e}
+function ambiente(){
+  const a=cel.dataset.a, l=document.createElement('div'); l.className='luz'; let h='';
+  const [cx,cy]=A.centro, X=(cx-A.cam[0]+1.12)/2.24*100, Y=(2.66-cy)/3.36*100;
+  if(a==='dia'){
+    let r='';for(const [bx,by,g,n] of [[400,-10,-118,13],[420,150,-128,11],[270,-40,-158,9]])for(let i=1;i<n;i++){const d=i*21,q=g*Math.PI/180,x=bx+Math.sin(q)*d,y=by-Math.cos(q)*d,s=50-i*2;for(const v of [-50,50])r+=`<path transform="translate(${x} ${y}) rotate(${g+v})" d="M0,0C${s*.2},${-s*.4} ${s*.15},${-s*.8} 0,${-s}C${-s*.15},${-s*.8} ${-s*.2},${-s*.4} 0,0Z"/>`}
+    h=`<svg class="luz hojas" viewBox="0 0 375 560" preserveAspectRatio="xMaxYMin slice"><filter id="b"><feGaussianBlur stdDeviation="3"/></filter><g fill="#5a1f2e" filter="url(#b)">${r}</g></svg><div class="humo">${[0,1,2,3,4].map(i=>`<i style="--i:${i};left:${X+i%3*3-3}%;top:${Y}%"></i>`).join('')}</div>`}
+  if(a==='noche'){
+    const P=[[[-70,-20],[190,94],[445,-30]]], foco=A.p.foco; let c='',f='',n=0;
+    P.forEach(([p,q,s],k)=>{const b=t=>[0,1].map(i=>(1-t)**2*p[i]+2*t*(1-t)*q[i]+t*t*s[i]);c+=`<path d="M${p}Q${q} ${s}" fill="none" stroke="#120c2b" stroke-width="2.5"/>`;
+      for(let i=0;i<9;i++){const [x,y]=b((i+.5)/9);f+=`<b style="--i:${n++};left:${x/3.75}%;top:${(y+12)/5.6}%"></b><img alt="" src="noche/foco.webp" style="left:${x/3.75}%;top:${(y+9)/5.6}%;width:20px">`}});
+    h=`<div class="brillo luz" style="background:radial-gradient(46% 30% at ${X}% ${Y}%,#ff9d3d66,#ff9d3d00)"></div><div class="focos luz"><svg viewBox="0 0 375 560" preserveAspectRatio="none">${c}</svg>${f}</div>`}
+  if(a==='gala')h=`<div class="brillo luz" style="background:radial-gradient(24% 62% at ${X}% 46%,#ffb04a5c,#ffb04a00)"></div>`;
+  l.innerHTML=h; esc.append(l)}
+function sentar([v,lado,fila],i,retraso=0,anim=true){
+  const pl=pieza('plato-'+lado,A.platos[lado][fila]); pl.style.zIndex=1;
+  const p=pieza(`p-${v}-${lado}`,A.sitios[lado][fila],'gente'); p.style.zIndex=20-fila;
+  if(anim){const d=lado==='izq'?-1:1;
+    anima(p,[{transform:`translate(${d*74}px,-10px) rotate(${d*3}deg)`,opacity:0},{opacity:1,offset:.3},{transform:`translate(${d*-5}px,0)`,offset:.7},{transform:'none'}],{duration:520,delay:retraso,easing:SALE});
+    anima(pl,[{transform:'translateY(-22px) scale(.7)',opacity:0},{transform:'none',opacity:1}],{duration:260,delay:retraso+260,easing:SALE})}
+  return p}
+const dondeFicha=(g)=>{const [,l,f]=g.g[g.ficha],[x,y]=A.sitios[l][f];return [x+(l==='izq'?.02:-.02),y+.47]};
+const textoFicha=g=>g.n+(g.g.length>1?` (${g.g.length})`:'');
+
+async function dibujar(){
+  const v=VISTAS[vista], yo=++turno; cel.dataset.a=v.a; A=D[v.a]; esc.innerHTML='';
+  mundo=document.createElement('div'); mundo.className='mundo';
+  mundo.style.cssText=`width:${A.cam[2]/2.24*100}%;height:${A.cam[3]/3.36*100}%;left:${-(A.cam[2]-2.24)/2/2.24*100}%;top:${-(A.cam[1]+A.cam[3]/2-2.66)/3.36*100}%`;
+  esc.append(mundo); const f=new Image(); f.className='fondo'; f.alt=''; f.src=v.a+'/fondo.webp'; mundo.append(f);
+  const silla=pieza('silla',A.tu,'silla','div'); silla.style.zIndex=21;
+  const platoTu=pieza('plato-tu-vacio',A.platoTu); platoTu.style.zIndex=1; ambiente();
+  // Se precargan las personas para que nadie aparezca a medias
+  const urls=GRUPOS.flatMap(g=>g.g.map(([p,l])=>`${v.a}/p-${p}-${l}.webp`)).concat(v.a+'/plato-izq.webp',v.a+'/plato-der.webp',v.a+'/tu.webp',v.a+'/plato-tu.webp');
+  const listo=Promise.all([f.decode(),...urls.map(u=>{const i=new Image();i.src=u;return i.decode()})]).catch(()=>{});
+  if(vista==='inicio'){
+    hoja.innerHTML=`<h1>Sube el chat del grupo y sale tu evento</h1><p class="lugar" style="margin-top:10px">Los que ya dijeron que sí entran solos.</p><div class="pie"><button class="principal">Subir captura</button></div><div class="otros" style="grid-template-columns:1fr"><button>Escribirlo</button></div>`;
+    $('.principal').onclick=dibujar; await listo; if(yo===turno)await momentoInicio(yo);
+  }else{
+    hoja.innerHTML=`<h1>${v.h}</h1><p class="van"><b>7</b> <span>ya dijeron que sí</span></p><p class="dato">${v.d}</p><p class="lugar">${v.l}</p><div class="pie"><button class="principal">Apartar mi lugar</button></div><div class="otros"><button>Tal vez</button><button>No puedo</button></div>`;
+    for(const g of GRUPOS){g.g.forEach((p,i)=>sentar(p,i,0,false));ficha(textoFicha(g),dondeFicha(g)).style.zIndex=30}
+    const mia=ficha('Tu lugar',[.11,-.16],'mia'); mia.style.zIndex=31;
+    await listo; if(yo!==turno)return;
+    // La cámara empieza sobre la mesa y se aleja hasta tu silla
+    anima(mundo,[{transform:'translateY(16%) scale(1.62)'},{transform:'none'}],{duration:1150,easing:'cubic-bezier(.65,0,.15,1)'});
+    anima(mia,[{opacity:0,transform:'translate(-50%,-10%) scale(.8)'},{opacity:1,transform:'translate(-50%,-50%)'}],{duration:320,delay:1000,easing:SALE});
+    $('.principal').onclick=()=>apartar(yo,silla,platoTu,mia);
+  }}
+
+async function momentoInicio(yo){
+  if(quieto){for(const g of GRUPOS){g.g.forEach((p,i)=>sentar(p,i,0,false));ficha(textoFicha(g),dondeFicha(g)).style.zIndex=30}return}
+  const chat=document.createElement('div'); chat.className='chat'; chat.style.width='calc(100% - 28px)';
+  chat.innerHTML=`<div class="globo yo">Mejor el sábado 19 a las 5, en el parque</div>`+GRUPOS.map(g=>`<div class="globo"><b style="color:${g.c}">${g.n}</b>${g.t}</div>`).join(''); esc.append(chat);
+  const gl=[...chat.children];
+  [0,260,470,640,780].forEach((d,i)=>anima(gl[i],[{opacity:0,transform:'translateY(16px) scale(.94)'},{opacity:1,transform:'none'}],{duration:300,delay:d,easing:SALE}));
+  await espera(1900);
+  gl[0].animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-14px)'}],{duration:240,fill:'forwards',easing:'ease-in'});
+  for(let i=0;i<GRUPOS.length;i++){ if(yo!==turno)return;
+    const g=GRUPOS[i], b=gl[i+1], t=ficha(textoFicha(g),dondeFicha(g)); t.style.zIndex=30; t.style.opacity=0;
+    const r=b.getBoundingClientRect(), q=t.getBoundingClientRect(), dx=q.x+q.width/2-r.x-r.width/2, dy=q.y+q.height/2-r.y-r.height/2, s=q.width/r.width;
+    b.style.zIndex=5;
+    b.animate([{transform:'none',opacity:1},{transform:`translate(${dx*.06}px,-12px) scale(1.05)`,opacity:1,offset:.22,easing:VUELA},{transform:`translate(${dx}px,${dy}px) scale(${s})`,opacity:1,offset:.9},{transform:`translate(${dx}px,${dy}px) scale(${s})`,opacity:0}],{duration:680,easing:SALE,fill:'forwards'});
+    g.g.forEach((p,j)=>sentar(p,j,430+j*110));
+    setTimeout(()=>{t.style.opacity=1;anima(t,[{transform:'translate(-50%,-50%) scale(1.18)'},{transform:'translate(-50%,-50%)'}],{duration:240,easing:SALE})},610);
+    await espera([620,560,480,0][i])}
+  await espera(1200); if(yo===turno)chat.remove()}
+
+async function apartar(yo,silla,platoTu,mia){
+  const b=$('.principal'), v=VISTAS[vista]; if(b.disabled)return; b.disabled=true;
+  anima(mia,[{opacity:1},{opacity:0}],{duration:140}); mia.style.opacity=0;
+  const m=silla.animate([{backgroundPosition:'0% 0'},{backgroundPosition:'100% 0'}],{duration:quieto?1:560,easing:'steps(11)',fill:'forwards'});
+  await espera(430); if(yo!==turno)return;
+  const tu=pieza('tu',A.tu); tu.style.zIndex=22;
+  anima(tu,[{opacity:0,transform:'translateY(26px) scale(.96)'},{opacity:1,transform:'translateY(-5px)',offset:.55},{transform:'none'}],{duration:380,easing:SALE});
+  await espera(230); if(yo!==turno)return; silla.style.opacity=0; m.cancel();
+  // El golpecito: toda la mesa brinca a partir de tu lugar
+  platoTu.remove(); const pl=pieza('plato-tu',A.platoTu); pl.style.zIndex=1;
+  anima(pl,[{opacity:0,transform:'translateY(-40px) scale(1.12)'},{opacity:1,transform:'translateY(2px) scale(1)',offset:.7},{transform:'none'}],{duration:320,easing:'cubic-bezier(.5,0,.75,0)'});
+  await espera(230);
+  mundo.querySelectorAll('.gente').forEach(p=>{const f=20-p.style.zIndex;anima(p,[{transform:'none'},{transform:'translateY(-8px)',offset:.38},{transform:'translateY(1px)',offset:.8},{transform:'none'}],{duration:340,delay:f*55,easing:'ease-out'})});
+  if(vista==='cumple'&&!quieto)for(let i=0;i<34;i++){const c=document.createElement('i');c.className='papel';c.style.cssText=`left:50%;top:62%;background:${['#FFC42E','#EE4B7F','#37B7C9','#FFF3DF'][i%4]}`;esc.append(c);const x=(Math.random()-.5)*400,y=-150-Math.random()*230;
+    c.animate([{transform:'none',opacity:1},{transform:`translate(${x*.75}px,${y}px) rotate(${x*2}deg)`,opacity:1,offset:.35,easing:'cubic-bezier(.4,0,.8,.6)'},{transform:`translate(${x}px,${y+330}px) rotate(${x*5}deg)`,opacity:0}],{duration:1500+Math.random()*700,easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish=()=>c.remove()}
+  ficha('Tú',[A.tu[0],A.tu[1]+.36],'mia').style.zIndex=31;
+  hoja.innerHTML=`<h1>Ya tienes lugar</h1><p class="van"><b>8</b> <span>ya dijeron que sí, contigo</span></p><p class="dato">${v.d}</p><p class="lugar">${v.l}</p><div class="pie"><button class="principal">Agregar a mi calendario</button></div><div class="otros"><button>Ver cómo llegar</button><button>Cambiar</button></div>`;
+  anima($('h1',hoja),[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:280,easing:SALE});
+  anima($('.van b'),[{transform:'translateY(60%) scale(.8)',opacity:0},{transform:'translateY(-8%) scale(1.25)',opacity:1,offset:.6},{transform:'none'}],{duration:420,delay:80,easing:SALE});
+  $('.otros button:last-child').onclick=dibujar}
+
+const nav=$('.mandos');
+nav.innerHTML=Object.entries(VISTAS).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k===vista}">${v.m}</button>`).join('')+'<button data-v="">Repetir</button>';
+nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v)vista=b.dataset.v;nav.querySelectorAll('[data-v]').forEach(x=>x.dataset.v&&x.setAttribute('aria-pressed',x.dataset.v===vista));scrollTo(0,0);dibujar()};
+if(VISTAS[location.hash.slice(1)]){vista=location.hash.slice(1);nav.querySelectorAll('[data-v]').forEach(x=>x.dataset.v&&x.setAttribute('aria-pressed',x.dataset.v===vista))}
+dibujar();
+}
+</script></body></html>

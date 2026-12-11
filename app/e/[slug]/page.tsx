@@ -17,6 +17,5 @@ export default async function PaginaEvento({ params }: PageProps<"/e/[slug]">) {
   const { slug } = await params;
   const evento = await buscarEvento(slug);
   if (!evento) notFound();
-  // Por ahora todos usan la mesa. ian-6 elige según `design.template`; el cartel está en fiesta.tsx.
   return <PaginaMesa slug={slug} evento={evento} />;
 }

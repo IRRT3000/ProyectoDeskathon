@@ -4,7 +4,8 @@
  * HOY RESPONDE CON DATOS FALSOS. Cuando existan las rutas de Ricardo (tarea 4),
  * `leerPlan` debe: crear el borrador con POST /api/events, mandar el plan a
  * POST /api/panel/{token}/intake y, mientras responde, consultar
- * GET /api/panel/{token} cada segundo para llamar a `alAvanzar`.
+ * GET /api/panel/{token} cada segundo para llamar a `alAvanzar`. `invitados` va vacío hasta
+ * que el Extractor escribe "fin": si llegan por partes, la gente ya sentada cambia de silla.
  * `publicar` debe llamar a POST /api/panel/{token}/publish y consultar igual.
  */
 import { bitacoraFalsa, eventoFalso, intakeFalso } from "@/lib/datos-falsos";

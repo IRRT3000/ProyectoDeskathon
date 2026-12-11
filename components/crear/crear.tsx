@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { enfocar } from "@/components/mesa/enfocar";
+import { Escena } from "@/components/mesa/escena";
+import base from "@/components/mesa/hoja.module.css";
 import { letra } from "@/components/mesa/letra";
-import { Mesa } from "@/components/mesa/mesa";
 import type { Answer } from "@/lib/schema";
 import {
   ErrorLegible,
@@ -146,20 +147,20 @@ export function Crear() {
   }
 
   const botonSubir = (nombre: string) => (
-    <button type="button" className={css.principal} onClick={() => archivo.current?.click()}>
+    <button type="button" className={base.principal} onClick={() => archivo.current?.click()}>
       <Icono nombre="subir" />
       {nombre}
     </button>
   );
   const botonEscribir = (nombre: string) => (
-    <button type="button" className={css.segundo} onClick={() => ir({ paso: "escribir" })}>
+    <button type="button" className={base.contorno} onClick={() => ir({ paso: "escribir" })}>
       <Icono nombre="lapiz" />
       {nombre}
     </button>
   );
 
   return (
-    <main className={`${css.pagina} ${letra.className}`}>
+    <main className={`${base.pagina} ${letra.className}`}>
       <input
         ref={archivo}
         type="file"
@@ -173,32 +174,32 @@ export function Crear() {
       />
 
       {estado.paso === "inicio" && (
-        <div className={css.columna}>
+        <>
           <p className={css.marca}>EVENTO.AI</p>
-          <Portada />
-          <div className={css.margen}>
-            <h1
-              ref={estado.regreso ? enfocar : undefined}
-              tabIndex={-1}
-              className={css.titulo}
-            >
-              Sube el chat del grupo <br />y sale tu evento
-            </h1>
-            <p className={css.entrada}>Los que ya dijeron que sí entran solos.</p>
-            <div className={css.botones}>
-              {botonSubir("Subir captura")}
+          <Portada yaVisto={estado.regreso ?? false} />
+          <div className={base.hoja}>
+            <div className={base.columna}>
+              <h1
+                ref={estado.regreso ? enfocar : undefined}
+                tabIndex={-1}
+                className={base.titulo}
+              >
+                Sube el chat del grupo y sale tu evento
+              </h1>
+              <p className={css.entrada}>Los que ya dijeron que sí entran solos.</p>
+              <div className={base.pie}>{botonSubir("Subir captura")}</div>
               {botonEscribir("Escribirlo")}
+              <p className={css.nota}>No necesitas cuenta.</p>
             </div>
-            <p className={css.nota}>No necesitas cuenta.</p>
           </div>
-        </div>
+        </>
       )}
 
       {estado.paso === "escribir" && (
-        <div className={css.columna}>
-          <p className={css.marca}>EVENTO.AI</p>
-          <form className={css.margen} onSubmit={enviarTexto} noValidate>
-            <h1 className={css.titulo}>
+        <div className={`${base.columna} ${css.escribir}`}>
+          <p className={css.nombre}>EVENTO.AI</p>
+          <form onSubmit={enviarTexto} noValidate>
+            <h1 className={base.tituloLargo}>
               <label htmlFor="plan">Escribe el plan</label>
             </h1>
             <p id="plan-ayuda" className={css.entrada}>
@@ -207,7 +208,7 @@ export function Crear() {
             </p>
             <textarea
               id="plan"
-              className={css.texto}
+              className={`${base.campo} ${css.texto}`}
               rows={8}
               autoFocus
               value={texto}
@@ -219,15 +220,15 @@ export function Crear() {
               aria-describedby={falta ? "plan-falta" : "plan-ayuda"}
             />
             {falta && (
-              <p id="plan-falta" role="alert" className={css.falta}>
+              <p id="plan-falta" role="alert" className={base.falta}>
                 {falta}
               </p>
             )}
             <div className={css.botones}>
-              <button type="submit" className={css.principal}>
+              <button type="submit" className={base.principal}>
                 Crear evento
               </button>
-              <button type="button" className={css.segundo} onClick={cancelar}>
+              <button type="button" className={base.contorno} onClick={cancelar}>
                 Regresar
               </button>
             </div>
@@ -238,7 +239,7 @@ export function Crear() {
       {estado.paso === "leyendo" && (
         <Trabajando
           titulo={
-            estado.avance.invitados.length
+            estado.avance.invitados.some((g) => g.status === "si")
               ? "Estamos sentando a los que dijeron que sí"
               : estado.origen === "imagen"
                 ? "Estamos leyendo tu captura"
@@ -269,53 +270,49 @@ export function Crear() {
       )}
 
       {estado.paso === "error" && (
-        <div className={css.columna}>
+        <>
           <p className={css.marca}>EVENTO.AI</p>
-          <Mesa
-            lugares={6}
-            centro={null}
-            alto={290}
-            id="error"
-            etiqueta="Mesa vacía con seis sillas"
-          />
-          <div className={css.margen}>
-            <h1 ref={enfocar} tabIndex={-1} className={css.tituloGrande}>
-              {estado.origen === "imagen"
-                ? "No se pudo leer la captura"
-                : "No se pudo leer el plan"}
-            </h1>
-            <p role="alert" className={css.entrada}>
-              {estado.mensaje}
-            </p>
-            <div className={css.botones}>
-              {estado.origen === "imagen" ? (
-                <>
-                  {botonSubir("Subir otra captura")}
-                  {botonEscribir("Escribirlo")}
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className={css.principal}
-                    onClick={() => ir({ paso: "escribir" })}
-                  >
-                    <Icono nombre="lapiz" />
-                    Corregir el texto
-                  </button>
-                  <button
-                    type="button"
-                    className={css.segundo}
-                    onClick={() => archivo.current?.click()}
-                  >
-                    <Icono nombre="subir" />
-                    Subir captura
-                  </button>
-                </>
-              )}
+          <Escena ambiente="dia" gente={0} alto="42svh" etiqueta="La mesa, sin nadie" />
+          <div className={base.hoja}>
+            <div className={base.columna}>
+              <h1 ref={enfocar} tabIndex={-1} className={base.tituloLargo}>
+                {estado.origen === "imagen"
+                  ? "No se pudo leer la captura"
+                  : "No se pudo leer el plan"}
+              </h1>
+              <p role="alert" className={css.entrada}>
+                {estado.mensaje}
+              </p>
+              <div className={css.botones}>
+                {estado.origen === "imagen" ? (
+                  <>
+                    {botonSubir("Subir otra captura")}
+                    {botonEscribir("Escribirlo")}
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className={base.principal}
+                      onClick={() => ir({ paso: "escribir" })}
+                    >
+                      <Icono nombre="lapiz" />
+                      Corregir el texto
+                    </button>
+                    <button
+                      type="button"
+                      className={base.contorno}
+                      onClick={() => archivo.current?.click()}
+                    >
+                      <Icono nombre="subir" />
+                      Subir captura
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
     </main>
   );

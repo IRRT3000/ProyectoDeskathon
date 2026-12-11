@@ -29,7 +29,7 @@ Carpetas: páginas de `app` y `components`. Usa los datos de `lib/datos-falsos.t
 **Viernes**
 - [x] **4. Botón y formulario para confirmar asistencia**
 - [ ] **5. Panel del organizador:** quién va, bitácora y chat para pedir cambios
-- [ ] **6. Estilos elegante y casual**
+- [x] **6. Mesa en 3D con ambiente según la fiesta** ([spec](specs/mesa-3d.md); reemplaza los estilos elegante y casual)
 - [ ] **7. Mapa, botón de WhatsApp y calendario**
 - [ ] **8. Video de 2 minutos** (guion en PLAN.md). Listo cuando: hay una versión completa el viernes a las 11 p.m.
 
