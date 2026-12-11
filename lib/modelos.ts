@@ -11,12 +11,12 @@ import { logErrorServidor } from "./seguridad";
 
 /**
  * Único archivo donde se definen los modelos de los agentes.
- * Principal: Claude Sonnet 4.6 (`effort: "low"`).
+ * Principal: Claude Sonnet 5.5 (`effort: "low"`).
  * Respaldo (o directo si falta ANTHROPIC_API_KEY): Gemini 3.5 Flash Lite
  * con `thinkingLevel: "minimal"` (`thinkingFormat: "level"` en `@ai-sdk/google`).
  */
 export const MODELO_PRINCIPAL: string =
-  process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6";
+  process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 export const MODELO_RESPALDO: string =
   process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 export const TIMEOUT_MODELO_MS = 40_000;
@@ -141,7 +141,7 @@ async function ejecutarConReintentoObjeto<T>(
 
 /**
  * Ejecuta una llamada de IA:
- * - Si hay `ANTHROPIC_API_KEY`, usa `anthropic("claude-sonnet-4-6")` con `effort: "low"`.
+ * - Si hay `ANTHROPIC_API_KEY`, usa `anthropic("claude-sonnet-5-5")` con `effort: "low"`.
  * - Si NO hay `ANTHROPIC_API_KEY`, usa `google("gemini-3.5-flash-lite")` con `thinkingLevel: "minimal"` directo sin lanzar errores.
  * - Si el principal falla con CUALQUIER error (429, 5xx, timeout, etc.), cae al respaldo Gemini.
  * - Si hay `NoObjectGeneratedError`, reintenta una vez con una señal nueva de 40s.

@@ -243,7 +243,7 @@ export async function extraerEvento(
 
     return extraccion;
   } catch (error) {
-    console.error("Error real de la IA:", error);
+    logErrorServidor("extractor:ia", error);
     await registrarLogSeguro(
       entrada.eventoId,
       "error",
