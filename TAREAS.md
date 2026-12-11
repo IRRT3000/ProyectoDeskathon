@@ -32,6 +32,7 @@ Carpetas: páginas de `app` y `components`. Usa los datos de `lib/datos-falsos.t
 - [x] **6. Mesa en 3D con ambiente según la fiesta** ([spec](specs/mesa-3d.md); reemplaza los estilos elegante y casual)
 - [x] **7. Mapa, botón de WhatsApp y calendario**
 - [ ] **8. Video de 2 minutos** (guion en PLAN.md). Listo cuando: hay una versión completa el viernes a las 11 p.m.
+- [ ] **10. Grabar voz en la pantalla de inicio** ([spec](specs/voz.md))
 
 ## Ricardo: lo que piensa
 
@@ -51,6 +52,7 @@ La 3 no depende de nadie: puede hacerse mientras llega la llave de Claude. La 4 
 - [ ] **7. Anfitrión:** hace cambios como "cámbialo a las 6"
 - [ ] **8. Archivo de calendario y aviso de WhatsApp**
 - [ ] **9. Panel de Deska** (solo si a las 5 p.m. todo lo demás funciona)
+- [ ] **10. Convertir la nota de voz en texto** en la ruta de intake ([spec](specs/voz.md))
 
 ## Juntos
 
