@@ -7,6 +7,7 @@ import {
 } from "@/lib/api-utils";
 import { obtenerEventoPorToken, verificarTopeLogsEvento } from "@/lib/db";
 import { ChatRequest, ChatResponse } from "@/lib/schema";
+import { sanitizarTexto } from "@/lib/seguridad";
 
 export const maxDuration = 120;
 
@@ -58,7 +59,16 @@ export async function POST(
       );
     }
 
-    const respuesta = await atenderChatAnfitrion(parsed.data.message, panel);
+    const mensajeLimpio = sanitizarTexto(parsed.data.message, 500);
+    if (!mensajeLimpio) {
+      return respuestaError(
+        "datos_invalidos",
+        "Escribe un mensaje válido para el Anfitrión.",
+        400,
+      );
+    }
+
+    const respuesta = await atenderChatAnfitrion(mensajeLimpio, panel);
 
     return respuestaJson(ChatResponse.parse(respuesta), 200);
   } catch (error) {
