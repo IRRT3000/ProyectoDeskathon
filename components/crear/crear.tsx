@@ -108,7 +108,6 @@ export function Crear() {
     trabajo.current = control;
     // Un avance que llega tarde no debe tapar la pantalla siguiente.
     let trabajando = true;
-    setPendiente(null);
     ir({ paso: "leyendo", origen, avance: SIN_AVANCE });
     try {
       const plan = await preparar();
@@ -266,12 +265,14 @@ export function Crear() {
                 >
                   <span>Seguir con {pendiente.event.title ?? "mi evento"}</span>
                 </button>
-              ) : ultimo ? (
+              ) : null}
+              {/* Si se fue la señal al publicar, quizá sí se publicó: salen los dos. */}
+              {ultimo && (!pendiente || ultimo.token === pendiente.adminToken) ? (
                 <Link href={`/panel/${ultimo.token}`} prefetch={false} className={css.miPanel}>
                   <span>Ir al panel de {ultimo.titulo}</span>
                 </Link>
               ) : (
-                <p className={css.nota}>No necesitas cuenta.</p>
+                !pendiente && <p className={css.nota}>No necesitas cuenta.</p>
               )}
             </div>
           </div>

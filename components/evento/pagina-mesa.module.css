@@ -42,13 +42,19 @@
 
 .cambio > * {
   grid-area: 1 / 1;
+  align-self: start;
   justify-self: start;
   text-decoration: none;
 }
 
 .cambio del {
-  position: relative;
   visibility: hidden;
+}
+
+/* La raya es un fondo: así tacha también cuando el texto ocupa dos renglones. */
+.cambio s {
+  background: linear-gradient(var(--aviso), var(--aviso)) no-repeat 0 55% / 100% 0.14em;
+  text-decoration: none;
 }
 
 .cambio ins {
@@ -222,14 +228,7 @@
     animation: salir 0.22s ease-in 1.1s both;
   }
 
-  .cambio:not([data-quieto]) del::after {
-    position: absolute;
-    inset: 48% -0.15em auto;
-    height: 0.14em;
-    border-radius: 1em;
-    background: var(--aviso);
-    content: "";
-    transform-origin: left;
+  .cambio:not([data-quieto]) s {
     animation: tachar 0.32s cubic-bezier(0.65, 0, 0.35, 1) 0.2s both;
   }
 
@@ -244,7 +243,7 @@
 
 @keyframes tachar {
   from {
-    transform: scaleX(0);
+    background-size: 0 0.14em;
   }
 }
 

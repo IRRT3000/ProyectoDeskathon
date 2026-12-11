@@ -2,6 +2,7 @@
  * El evento que se publica con los datos de ejemplo. Lo recuerda el celular para que la
  * invitación y el panel digan lo mismo, aunque se recarguen. La versión publicada no lo usa.
  */
+import { useMemo } from "react";
 import { z } from "zod";
 import { horaCorta } from "@/components/evento/formato";
 import { leer, olvidar, recordar, useRecuerdo } from "@/components/memoria";
@@ -40,7 +41,10 @@ function interpretar(texto: string | null): Ejemplo | null {
 }
 
 export const leerEjemplo = () => interpretar(leer(LLAVE));
-export const useEjemplo = () => interpretar(useRecuerdo(LLAVE));
+export function useEjemplo() {
+  const texto = useRecuerdo(LLAVE);
+  return useMemo(() => interpretar(texto), [texto]);
+}
 export const guardarEjemplo = (ejemplo: Ejemplo) => recordar(LLAVE, JSON.stringify(ejemplo));
 export const invitadosDe = (ejemplo: Ejemplo | null) =>
   ejemplo?.delChat ? invitadosDelChat : invitadosFalsos;
@@ -78,7 +82,7 @@ export function cambiar(
   const dice: string[] = [];
   const avisa: string[] = [];
 
-  const hora = /\ba las? (\d{1,2})(?::(\d{2}))?(?:\s*(y media))?\s*(a\.?\s?m|de la mañana)?/i.exec(pedido);
+  const hora = /\b(?:a|para) las? (\d{1,2})(?::([0-5]\d)(?!\d))?(?![:\d])(?:\s*(y media))?\s*(a\.?m\b|de la mañana)?/i.exec(pedido);
   const h = hora ? Number(hora[1]) : NaN;
   if (hora && h <= 23) {
     const en24 = hora[4] ? h % 12 : h < 12 ? h + 12 : h;
@@ -101,11 +105,22 @@ export function cambiar(
     }
   }
 
+  // "Ya no lleven silla" quita; "lleven hielo" agrega.
+  const sinLlevar = /\bno\b[^.,]*\b(?:llev|tra[ie])/iu.test(pedido);
   const llevar = /\b(?:llev|traig|trai)\p{L}*\s+(?:sus?\s+)?([^.,!]+)/iu.exec(pedido)?.[1].trim();
-  if (llevar) {
-    const cosa = /^refresco$/i.test(llevar) ? "un refresco" : llevar;
-    const ya = evento.bring_items;
-    if (!ya.some((c) => c.toLowerCase() === cosa.toLowerCase())) {
+  const ya = evento.bring_items;
+  if (llevar && sinLlevar) {
+    const palabra = llevar.split(" ").at(-1)!.toLowerCase();
+    const quedan = ya.filter((c) => !c.toLowerCase().includes(palabra));
+    if (quedan.length < ya.length) {
+      event.bring_items = quedan;
+      changes.push({ label: "Qué llevar", before: ya.join(", "), after: quedan.join(", ") || "Nada" });
+      dice.push(`Quité ${palabra} de lo que hay que llevar`);
+      avisa.push(`Ya no hace falta llevar ${palabra}`);
+    }
+  } else if (llevar) {
+    const cosa = /^refresco$/i.test(llevar) ? "un refresco" : llevar.slice(0, 80).trim();
+    if (ya.length < 12 && !ya.some((c) => c.toLowerCase() === cosa.toLowerCase())) {
       event.bring_items = [...ya, cosa.charAt(0).toUpperCase() + cosa.slice(1)];
       changes.push({
         label: "Qué llevar",
@@ -113,7 +128,7 @@ export function cambiar(
         after: event.bring_items.join(", "),
       });
       dice.push(`Agregué ${cosa} a lo que hay que llevar`);
-      avisa.push(`Y cada quien lleve ${cosa}, porfa 🔥`);
+      avisa.push(`${avisa.length ? "Y cada" : "Cada"} quien lleve ${cosa}, porfa 🔥`);
     }
   }
 

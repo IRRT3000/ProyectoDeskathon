@@ -1,4 +1,5 @@
 /** Respuestas de ejemplo para la invitación. La versión publicada no los usa. */
+import { useMemo } from "react";
 import { ErrorApi } from "@/components/api";
 import { invitadosDe, leerEjemplo, useEjemplo } from "@/components/ejemplo";
 import { eventoFalso } from "@/lib/datos-falsos";
@@ -8,15 +9,17 @@ import type { Guardado } from "./guardado";
 /** La invitación del evento de ejemplo, con lo que se contestó al publicar y lo que cambió el panel. */
 export function useAlDia(slug: string, inicial: PublicEvent): PublicEvent {
   const ejemplo = useEjemplo();
-  if (slug !== eventoFalso.slug || !ejemplo) return inicial;
-  const { time, address, ...resto } = ejemplo.event;
-  return {
-    ...inicial,
-    ...resto,
-    time: time ?? inicial.time,
-    address: address ?? inicial.address,
-    attending: countGuests(invitadosDe(ejemplo)).attending,
-  };
+  return useMemo(() => {
+    if (slug !== eventoFalso.slug || !ejemplo) return inicial;
+    const { time, address, ...resto } = ejemplo.event;
+    return {
+      ...inicial,
+      ...resto,
+      time: time ?? inicial.time,
+      address: address ?? inicial.address,
+      attending: countGuests(invitadosDe(ejemplo)).attending,
+    };
+  }, [slug, inicial, ejemplo]);
 }
 
 type Evento = { slug: string; full: boolean; attending: number };

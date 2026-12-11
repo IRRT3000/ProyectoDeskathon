@@ -27,3 +27,12 @@ test("si no hay nada que cambiar, no inventa un cambio", () => {
   assert.equal(pedir("cámbialo a las 5").chat.whatsapp_text, null);
   assert.deepEqual(pedir("hazlo más divertido").chat.changes, []);
 });
+
+test("frases que se entendían al revés", () => {
+  assert.equal(pedir("cámbialo a las 7 a mi casa").event.time, "19:00");
+  assert.equal(pedir("cámbialo para las 7").event.time, "19:00");
+  assert.deepEqual(pedir("ya no lleven silla").event, { bring_items: [] });
+  assert.deepEqual(pedir("cámbialo a las 7:75").chat.changes, []);
+  const largo = pedir(`que lleven ${"algo rico ".repeat(20)}`).event.bring_items!.at(-1)!;
+  assert.ok(largo.length <= 80);
+});

@@ -57,6 +57,8 @@ export function Resultado({
   alVolver: () => void;
 }) {
   const [primero, ...otros] = changes.filter((c) => c.before !== c.after);
+  // El cupo no sale en la invitación.
+  const soloCupo = changes.every((c) => c.label === "Cupo");
   const volver = (clase: string) => (
     <button type="button" className={clase} onClick={alVolver}>
       Volver al panel
@@ -97,7 +99,8 @@ export function Resultado({
       ))}
       {primero && publica && (
         <p className={css.quedo}>
-          Ya cambió en la invitación.{aviso && " Falta avisarle al grupo."}
+          {soloCupo ? "Ya quedó guardado." : "Ya cambió en la invitación."}
+          {aviso && " Falta avisarle al grupo."}
         </p>
       )}
       {aviso ? (
