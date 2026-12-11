@@ -90,8 +90,8 @@ Están en el lienzo [Diseño de EVENTO.AI](https://claude.ai/artifact/CwnQf36HPb
 
 **Animación.** Solo una: al confirmar, la silla libre se acerca a la mesa.
 
-**Cartel** se queda como el estilo "fiesta" de la página del evento, que ya está programado. Mesa es la app y el estilo "casual".
+**Cartel** se queda como el estilo "fiesta" de la página del evento, que ya está programado. Mesa es la app y el estilo "casual". La carne asada del video usa Mesa.
 
 **Dibujos.** Las siete pantallas están en la página "Mesa (elegida)" del lienzo. Las piezas (silla, personas, mantel, centro de mesa) están en [mesa/kit.mjs](mesa/kit.mjs) y pasan a `components` al programar.
 
-**Falta dibujar:** la confirmación de "Tal vez" y "No puedo", y el panel del organizador.
+**Falta dibujar:** lo que dice el plan [mesa-respuestas-y-panel.md](mesa-respuestas-y-panel.md).
