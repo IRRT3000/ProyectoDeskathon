@@ -1,0 +1,322 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState, type FormEvent } from "react";
+import { enfocar } from "@/components/mesa/enfocar";
+import { letra } from "@/components/mesa/letra";
+import { Mesa } from "@/components/mesa/mesa";
+import type { Answer } from "@/lib/schema";
+import {
+  ErrorLegible,
+  leerPlan,
+  publicar,
+  type Avance,
+  type Borrador,
+  type Plan,
+} from "./api";
+import { Icono } from "./iconos";
+import { reducirImagen } from "./imagen";
+import { Portada } from "./portada";
+import { Preguntas } from "./preguntas";
+import { juntar, type Contestado } from "./respuestas";
+import { Trabajando } from "./trabajando";
+import css from "./crear.module.css";
+
+type Origen = Plan["tipo"];
+type Estado =
+  | { paso: "inicio"; regreso?: boolean }
+  | { paso: "escribir" }
+  | { paso: "leyendo"; origen: Origen; avance: Avance }
+  | { paso: "preguntas"; borrador: Borrador; aviso?: string }
+  | { paso: "publicando"; avance: Avance }
+  | { paso: "error"; origen: Origen; mensaje: string };
+
+const MAXIMO_TEXTO = 20_000;
+const SIN_AVANCE: Avance = { bitacora: [], invitados: [] };
+
+const mensajeDe = (error: unknown) =>
+  error instanceof ErrorLegible
+    ? error.message
+    : "Algo falló de nuestro lado. Inténtalo otra vez en un momento.";
+
+export function Crear() {
+  const [estado, setEstado] = useState<Estado>({ paso: "inicio" });
+  const [texto, setTexto] = useState("");
+  const [falta, setFalta] = useState<string | null>(null);
+  const [contestado, setContestado] = useState<Contestado>({});
+  const router = useRouter();
+  const archivo = useRef<HTMLInputElement>(null);
+  const trabajo = useRef<AbortController>(null);
+
+  function ir(nuevo: Estado) {
+    setEstado(nuevo);
+    window.scrollTo(0, 0);
+  }
+
+  async function empezar(origen: Origen, preparar: () => Promise<Plan>) {
+    trabajo.current?.abort();
+    const control = new AbortController();
+    trabajo.current = control;
+    // Un avance que llega tarde no debe tapar la pantalla siguiente.
+    let trabajando = true;
+    ir({ paso: "leyendo", origen, avance: SIN_AVANCE });
+    try {
+      const plan = await preparar();
+      control.signal.throwIfAborted();
+      const borrador = await leerPlan(plan, {
+        signal: control.signal,
+        alAvanzar: (avance) => {
+          if (trabajando && !control.signal.aborted) {
+            setEstado({ paso: "leyendo", origen, avance });
+          }
+        },
+      });
+      trabajando = false;
+      if (control.signal.aborted) return;
+      setContestado({});
+      ir({ paso: "preguntas", borrador });
+    } catch (error) {
+      trabajando = false;
+      if (!control.signal.aborted) ir({ paso: "error", origen, mensaje: mensajeDe(error) });
+    }
+  }
+
+  async function publicarEvento(borrador: Borrador, respuestas: Answer[]) {
+    const control = new AbortController();
+    trabajo.current = control;
+    let trabajando = true;
+    ir({ paso: "publicando", avance: { bitacora: [], invitados: borrador.guests } });
+    try {
+      const respuesta = await publicar(borrador.adminToken, respuestas, {
+        signal: control.signal,
+        alAvanzar: (avance) => {
+          if (trabajando) setEstado({ paso: "publicando", avance });
+        },
+      });
+      trabajando = false;
+      if (respuesta.published) {
+        router.push(`/e/${respuesta.slug}`);
+      } else {
+        // Lo ya contestado sigue a la vista y se vuelve a enviar junto con lo que falta.
+        const questions = juntar(borrador.questions, respuesta.questions);
+        ir({
+          paso: "preguntas",
+          borrador: { ...borrador, questions },
+          aviso: "Todavía falta un dato para publicar.",
+        });
+      }
+    } catch (error) {
+      trabajando = false;
+      ir({ paso: "preguntas", borrador, aviso: mensajeDe(error) });
+    }
+  }
+
+  function subir(imagen: File | undefined) {
+    if (!imagen) return;
+    void empezar("imagen", async () => {
+      try {
+        if (!imagen.type.startsWith("image/")) throw new Error("No es una imagen");
+        return { tipo: "imagen", imagen: await reducirImagen(imagen) };
+      } catch {
+        throw new ErrorLegible(
+          "Ese archivo no se pudo abrir como imagen. Toma la captura otra vez o escribe el plan con tus palabras.",
+        );
+      }
+    });
+  }
+
+  function enviarTexto(e: FormEvent) {
+    e.preventDefault();
+    const plan = texto.trim();
+    if (!plan || plan.length > MAXIMO_TEXTO) {
+      setFalta(
+        plan
+          ? "Es demasiado texto. Deja solo los mensajes donde se pusieron de acuerdo."
+          : "Falta escribir el plan.",
+      );
+      document.getElementById("plan")?.focus();
+      return;
+    }
+    void empezar("texto", async () => ({ tipo: "texto", texto: plan }));
+  }
+
+  function cancelar() {
+    trabajo.current?.abort();
+    ir({ paso: "inicio", regreso: true });
+  }
+
+  const botonSubir = (nombre: string) => (
+    <button type="button" className={css.principal} onClick={() => archivo.current?.click()}>
+      <Icono nombre="subir" />
+      {nombre}
+    </button>
+  );
+  const botonEscribir = (nombre: string) => (
+    <button type="button" className={css.segundo} onClick={() => ir({ paso: "escribir" })}>
+      <Icono nombre="lapiz" />
+      {nombre}
+    </button>
+  );
+
+  return (
+    <main className={`${css.pagina} ${letra.className}`}>
+      <input
+        ref={archivo}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          subir(e.target.files?.[0]);
+          // Permite volver a elegir la misma captura después de un error.
+          e.target.value = "";
+        }}
+      />
+
+      {estado.paso === "inicio" && (
+        <div className={css.columna}>
+          <p className={css.marca}>EVENTO.AI</p>
+          <Portada />
+          <div className={css.margen}>
+            <h1
+              ref={estado.regreso ? enfocar : undefined}
+              tabIndex={-1}
+              className={css.titulo}
+            >
+              Sube el chat del grupo <br />y sale tu evento
+            </h1>
+            <p className={css.entrada}>Los que ya dijeron que sí entran solos.</p>
+            <div className={css.botones}>
+              {botonSubir("Subir captura")}
+              {botonEscribir("Escribirlo")}
+            </div>
+            <p className={css.nota}>No necesitas cuenta.</p>
+          </div>
+        </div>
+      )}
+
+      {estado.paso === "escribir" && (
+        <div className={css.columna}>
+          <p className={css.marca}>EVENTO.AI</p>
+          <form className={css.margen} onSubmit={enviarTexto} noValidate>
+            <h1 className={css.titulo}>
+              <label htmlFor="plan">Escribe el plan</label>
+            </h1>
+            <p id="plan-ayuda" className={css.entrada}>
+              Di qué van a hacer, cuándo, dónde y quién ya dijo que sí. También puedes pegar los
+              mensajes del chat.
+            </p>
+            <textarea
+              id="plan"
+              className={css.texto}
+              rows={8}
+              autoFocus
+              value={texto}
+              onChange={(e) => {
+                setTexto(e.target.value);
+                setFalta(null);
+              }}
+              aria-invalid={falta !== null}
+              aria-describedby={falta ? "plan-falta" : "plan-ayuda"}
+            />
+            {falta && (
+              <p id="plan-falta" role="alert" className={css.falta}>
+                {falta}
+              </p>
+            )}
+            <div className={css.botones}>
+              <button type="submit" className={css.principal}>
+                Crear evento
+              </button>
+              <button type="button" className={css.segundo} onClick={cancelar}>
+                Regresar
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {estado.paso === "leyendo" && (
+        <Trabajando
+          titulo={
+            estado.avance.invitados.length
+              ? "Estamos sentando a los que dijeron que sí"
+              : estado.origen === "imagen"
+                ? "Estamos leyendo tu captura"
+                : "Estamos leyendo tu plan"
+          }
+          entrada="Si falta algún dato, te lo preguntamos."
+          avance={estado.avance}
+          alCancelar={cancelar}
+        />
+      )}
+
+      {estado.paso === "preguntas" && (
+        <Preguntas
+          borrador={estado.borrador}
+          aviso={estado.aviso}
+          contestado={contestado}
+          alContestar={(field, valor) => setContestado((c) => ({ ...c, [field]: valor }))}
+          alPublicar={(respuestas) => void publicarEvento(estado.borrador, respuestas)}
+        />
+      )}
+
+      {estado.paso === "publicando" && (
+        <Trabajando
+          titulo="Estamos armando la página de tu evento"
+          entrada="Al terminar se abre sola."
+          avance={estado.avance}
+        />
+      )}
+
+      {estado.paso === "error" && (
+        <div className={css.columna}>
+          <p className={css.marca}>EVENTO.AI</p>
+          <Mesa
+            lugares={6}
+            centro={null}
+            alto={290}
+            id="error"
+            etiqueta="Mesa vacía con seis sillas"
+          />
+          <div className={css.margen}>
+            <h1 ref={enfocar} tabIndex={-1} className={css.tituloGrande}>
+              {estado.origen === "imagen"
+                ? "No se pudo leer la captura"
+                : "No se pudo leer el plan"}
+            </h1>
+            <p role="alert" className={css.entrada}>
+              {estado.mensaje}
+            </p>
+            <div className={css.botones}>
+              {estado.origen === "imagen" ? (
+                <>
+                  {botonSubir("Subir otra captura")}
+                  {botonEscribir("Escribirlo")}
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={css.principal}
+                    onClick={() => ir({ paso: "escribir" })}
+                  >
+                    <Icono nombre="lapiz" />
+                    Corregir el texto
+                  </button>
+                  <button
+                    type="button"
+                    className={css.segundo}
+                    onClick={() => archivo.current?.click()}
+                  >
+                    <Icono nombre="subir" />
+                    Subir captura
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

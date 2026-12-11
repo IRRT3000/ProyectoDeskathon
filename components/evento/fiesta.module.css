@@ -1,0 +1,113 @@
+.pagina {
+  min-height: 100dvh;
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+.cartel {
+  background: var(--primary);
+  color: var(--sobre-primary);
+}
+
+.hoja {
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+.ancho {
+  container-type: inline-size;
+}
+
+.letrero {
+  font-family: var(--font-cartel), "Arial Black", sans-serif;
+  text-transform: uppercase;
+  line-height: 0.98;
+  white-space: nowrap;
+}
+
+.letrero > span {
+  display: block;
+  font-size: calc(var(--t) * 1cqw);
+  padding-top: calc(var(--aire) * 1em);
+}
+
+.titulo {
+  color: var(--titulo);
+  padding-block: 1.75rem 1.25rem;
+}
+
+/* En cada línea, para que la sombra crezca con su tamaño. */
+.titulo > span {
+  text-shadow: 0.045em 0.045em 0 var(--sombra);
+}
+
+/* Una sola animación: las líneas se imprimen una tras otra. Nunca se ocultan,
+   para que el título se lea aunque la animación no corra. */
+@media (prefers-reduced-motion: no-preference) {
+  .titulo > span {
+    animation: imprimir 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    animation-delay: calc(var(--i) * 90ms);
+  }
+}
+
+@keyframes imprimir {
+  from {
+    transform: scale(1.1) rotate(-1.5deg);
+  }
+}
+
+.cuando {
+  background: var(--accent);
+  color: var(--sobre-accent);
+  padding-block: 0.9rem 0.8rem;
+}
+
+.hora {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.15rem;
+}
+
+.emoji {
+  font-size: 17cqw;
+  line-height: 1;
+}
+
+.donde {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.1rem 1.4rem;
+}
+
+.mapa {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding-inline: 1.1rem;
+  background: var(--sobre-primary);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.mapa:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.mapa:focus-visible {
+  outline: 3px solid var(--sobre-primary);
+  outline-offset: 3px;
+}
+
+.detalles {
+  display: grid;
+  gap: 2rem;
+  padding-block: 2rem 3.5rem;
+}
