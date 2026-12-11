@@ -58,8 +58,13 @@ Si la IA no contesta, el evento se publica igual con un diseño que ya estaba li
 
 ## Privacidad
 
-- Quien tenga el enlace del panel puede ver a los invitados y cambiar el evento. Compártelo solo con quien organiza contigo.
-- La captura no se guarda: se lee una vez para sacar el plan y se descarta. Se guardan los datos del evento y los nombres de los invitados.
+La app lo explica en «Cómo cuidamos tus datos», abajo de los botones del inicio:
+
+- **Tu captura.** La leemos una vez y la descartamos. No se guarda.
+- **Lo que guardamos.** Los datos del evento y, de cada invitado, su nombre, su respuesta y cuántos van. No guardamos teléfonos.
+- **Quién más lo ve.** Claude (Anthropic) y, si falla, Gemini (Google). Quien tenga el enlace del panel ve la lista y puede cambiar el evento: compártelo solo con quien organiza contigo. La invitación pública no muestra nombres, salvo en «Quién lleva qué».
+- **Tú decides.** Sube chats de gente que no tenga problema con eso. Para borrar un evento, pídeselo a quien lo organizó.
+- **Es un proyecto de hackathon.** Úsalo con datos de ejemplo.
 
 ## Cómo correrlo
 

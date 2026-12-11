@@ -1,0 +1,105 @@
+.nota {
+  padding-block: 0.75rem 1.25rem;
+  color: var(--suave);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+/* Se ve como enlace, pero abre la hoja: es un botón. */
+.abrir {
+  display: inline;
+  min-height: 2.75rem;
+  padding: 0.75rem 0;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.abrir:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* La hoja sube desde abajo, del ancho de la columna. */
+.hoja {
+  width: min(100%, 27rem);
+  max-width: none;
+  max-height: 85dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1.375rem 1.375rem 0 0;
+  background: var(--hoja);
+  color: var(--tinta);
+  box-shadow: 0 -0.5rem 1.5rem #2a141033;
+}
+
+.hoja::backdrop {
+  background: #2a141073;
+}
+
+.hoja[open] {
+  animation: subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes subir {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoja[open] {
+    animation: none;
+  }
+}
+
+.dentro {
+  padding: 0.75rem 1.375rem max(1.25rem, env(safe-area-inset-bottom));
+}
+
+.dentro::before {
+  content: "";
+  display: block;
+  width: 2.75rem;
+  height: 0.3125rem;
+  margin: 0 auto 0.875rem;
+  border-radius: 1rem;
+  background: var(--linea);
+}
+
+.titulo {
+  margin-bottom: 0.625rem;
+  font-size: 1.5625rem;
+  font-weight: 900;
+  line-height: 1.05;
+}
+
+.parrafo {
+  margin-bottom: 0.625rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.parrafo strong {
+  font-weight: 800;
+}
+
+.listo {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.titulo:focus {
+  outline: none;
+}
