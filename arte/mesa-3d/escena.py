@@ -7,11 +7,12 @@ from piezas import mat, grupo
 
 args = sys.argv[sys.argv.index("--") + 1:]
 MODO, AMB = args[0], args[1]; MUESTRAS = int(args[2]) if len(args) > 2 else 48
-POSADA = MODO.endswith("-posada"); MODO = MODO.replace("-posada", "")   # la noche sin pastel
+MODO, _, OTRA = MODO.partition("-")   # la otra comida: "posada" es la noche sin pastel y "tacos", el dia sin asador
+VAR = "-" + OTRA if OTRA else ""
 SAL = os.path.join(AQUI, "sal", AMB); os.makedirs(SAL, exist_ok=True)
 
-ELEV, GIRO = math.radians(52), math.radians(5)   # altura de la camara y giro de la mesa en pantalla
-PXM = 400                                        # pixeles por metro (a 2.35x)
+ELEV, GIRO = (math.radians(14), 0.0) if MODO == "bustos" else (math.radians(52), math.radians(5))   # altura de la camara y giro de la mesa en pantalla
+PXM = 480 if MODO == "bustos" else 400                                        # pixeles por metro (a 2.35x)
 ANCHO, ALTO_MESA, PASO = 0.94, 0.74, 0.60        # mesa y distancia entre lugares
 XSILLA = 0.70
 
@@ -74,11 +75,11 @@ def iluminar():
     else:
         cielo("#A8958F", 0.62); luz("AREA", (-3.0, 0.6, 2.8), 210, "#FFD9AE", 1.1, (0, 1.2, .7))
         for y in (0.35, 1.0, 1.65, 2.3): luz("POINT", (0.0, y, ALTO_MESA + 0.42), 4.2, "#FFB060", 0.03)
-iluminar()
+if MODO != "bustos": iluminar()
 
 # ---------- escenario ----------
-def piso(atrapa=False):
-    bpy.ops.mesh.primitive_plane_add(size=14, location=(0, 1, 0)); o = bpy.context.object
+def piso(atrapa=False, lado=14):
+    bpy.ops.mesh.primitive_plane_add(size=lado, location=(0, 1, 0)); o = bpy.context.object
     if atrapa: o.is_shadow_catcher = True; return o
     m = bpy.data.materials.new("piso"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]; L = nt.links.new
     tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); L(tc.outputs["Object"], mp.inputs[0])
@@ -183,11 +184,14 @@ def servir(x, y, giro, i, vacio=False):
     cosas = P.plato(filo="#C79A4B") if AMB == "gala" else P.plato()
     if not vacio:
         if AMB == "dia":
-            if i % 2: c = P.carne(1.15, i); c[0].location = (-.015, .015, .012); c[0].rotation_euler = (0, 0, .5); cosas.append(c[0]); cosas.append(grupo(P.limon(), (.06, -.045, .016), 0, .9)); cosas.append(grupo([P.elote((0, 0, .03), .4)], (-.02, -.06, 0), 0, .75))
+            if i % 2 and not OTRA: c = P.carne(1.15, i); c[0].location = (-.015, .015, .012); c[0].rotation_euler = (0, 0, .5); cosas.append(c[0]); cosas.append(grupo(P.limon(), (.06, -.045, .016), 0, .9)); cosas.append(grupo([P.elote((0, 0, .03), .4)], (-.02, -.06, 0), 0, .75))
             else: cosas += [grupo(P.taco(), (-.035, .03, .014), .5, .85), grupo(P.taco(), (.04, -.03, .016), -.5, .85)]
-        elif AMB == "noche" and not POSADA: cosas.append(P.rebanada()[0])
+        elif AMB == "noche" and not OTRA: cosas.append(P.rebanada()[0])
         elif AMB == "noche": cosas += [grupo(P.taco(), (-.035, .03, .014), .5, .85), grupo(P.taco(), (.04, -.03, .016), -.5, .85)]
-        else: cosas += [grupo(P.plato("#FFFDF6", "#C79A4B", .095), (0, 0, .012)), grupo(P.flor("#E9C9B8", .03), (0, 0, .024)), ]
+        else:   # filete con salsa y verduras: de color fuerte, para distinguirse del plato vacio sobre el mantel claro
+            f = P.carne(1.1, i); f[0].location = (-.02, .012, .012); f[0].rotation_euler = (0, 0, .5); cosas.append(f[0])
+            for vx, vy in ((.055, .045), (.072, .012), (.06, -.022)): cosas.append(grupo(P.limon(), (vx, vy, .016), vx * 40, .72))
+            cosas.append(grupo(P.flor("#B3122F", .022), (-.005, -.065, .018)))
     if AMB == "gala": cosas += P.cubiertos()
     return en_mesa(cosas, x, y, giro)
 BEBIDA = {"dia": ["#A3123F", "#E9C88A", "#C86A1E"], "noche": ["#F0527D", "#37B7C9", "#F6C343"], "gala": ["#5A0C1E"] * 3}[AMB]
@@ -195,12 +199,15 @@ def bebida(i): return P.copa_vino() if AMB == "gala" else P.vaso(BEBIDA[i % 3])
 
 def centro():
     o = []; r = random.Random(8)
-    if AMB == "dia":
+    if AMB == "dia" and OTRA:
+        o.append(en_mesa(P.tabla_tacos(), 0.0, 1.30)); o.append(en_mesa(P.jarra(), 0.03, .76, -.5)); o.append(en_mesa(P.totopos(), -0.02, 1.90)); o.append(en_mesa(P.guacamole(), .03, 2.2)); o.append(en_mesa(P.jarra(), -.02, 2.5, 2))
+        for x, y in ((-.13, .9), (.15, .9), (.14, 2.02)): o.append(en_mesa(P.limon(r.random() > .3), x, y, r.random() * 6, 1.1))
+    elif AMB == "dia":
         a = P.asador(); a[0].location = (0.0, 1.32, ALTO_MESA); a[0].rotation_euler = (0, 0, math.pi / 2); o.append(a[0])
         o.append(en_mesa(P.molcajete(), 0.02, 0.80)); o.append(en_mesa(P.totopos(), -0.02, 1.92)); o.append(en_mesa(P.molcajete(), 0.03, 2.35))
         for x, y in ((.12, .68), (-.11, .9), (.13, .93), (-.13, 1.74), (.15, 1.76), (-.12, 2.15), (.14, 2.2)): o.append(en_mesa(P.limon(r.random() > .3), x, y, r.random() * 6, 1.1))
     elif AMB == "noche":
-        o.append(en_mesa(P.ponche() if POSADA else P.pastel(), 0.0, 1.25, .4, 1.18)); o.append(en_mesa(P.totopos(.1), 0.02, .74)); o.append(en_mesa(P.totopos(.1), 0.0, 1.82))
+        o.append(en_mesa(P.ponche() if OTRA else P.pastel(), 0.0, 1.25, .4, 1.18)); o.append(en_mesa(P.totopos(.1), 0.02, .74)); o.append(en_mesa(P.totopos(.1), 0.0, 1.82))
         for i in range(120): c = r.choice(["#FFC42E", "#EE4B7F", "#37B7C9", "#FFFFFF", "#7B5BE0"]); o.append(P.caja((r.uniform(-.42, .42), r.uniform(.08, 3), ALTO_MESA + .004), (.014, .014, .002), mat(c, .5), 0, (0, 0, r.random() * 3)))
     else:
         o.append(en_mesa(P.guirnalda(LARGO - .5), 0, LARGO / 2))
@@ -218,6 +225,20 @@ if MODO == "todo":   # vista completa para juzgar el aspecto
     s = grupo(silla()); p, g = sitio("libre", 0); s.location = p; s.rotation_euler = (0, 0, g); servir(0, .2, 0, 0, True)
     foto("todo", 0.10, 1.12, 2.24, 3.5)
 
+# ---------- foto del enlace cuando se comparte: sentado a la mesa, con todos enfrente ----------
+if MODO == "vista":
+    piso(lado=60); mesa(tela_mantel()); centro()
+    gente = [(0, "izq", 0), (3, "izq", 1), (1, "izq", 2), (5, "izq", 3), (4, "der", 0), (9, "der", 1), (12, "der", 2), (10, "der", 3)]
+    for k, lado, i in gente:
+        p, g = sitio(lado, i); s = sentado(k, lado=lado); s.location = p; s.rotation_euler = (0, 0, g)
+        sx = -1 if lado == "izq" else 1; servir(sx * .285, p[1], g, i + (lado == "der")); en_mesa(bebida(i), sx * .20, p[1] + .2)
+    servir(0, .2, 0, 0, True)
+    desde, a = Vector((0.0, -1.95, 2.28)), Vector((0, 1.12, 0.82)); cam.data.type = "PERSP"; cam.data.lens = 36.5
+    cam.matrix_world = Matrix.Translation(desde) @ (a - desde).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (a - desde).length; cam.data.dof.aperture_fstop = 4
+    sc.render.resolution_x, sc.render.resolution_y = 1200, 630; sc.render.film_transparent = False
+    sc.render.filepath = os.path.join(SAL, "vista" + VAR + ".png"); bpy.ops.render.render(write_still=True)
+
 # ---------- piezas sueltas para la pagina ----------
 datos = {"pxm": PXM, "sitios": {}, "piezas": {}}
 def nuevo(f):
@@ -231,7 +252,7 @@ def atrapar(o): o.is_shadow_catcher = True; o.visible_shadow = False; o.visible_
 
 if MODO == "fondo":
     piso(); mesa(tela_mantel()); centro()
-    x, y = pantalla((0, 1.12, 0)); foto("fondo-posada" if POSADA else "fondo", 0.10, 1.12, 5.2, 4.7)
+    x, y = pantalla((0, 1.12, 0)); foto("fondo" + VAR, 0.10, 1.12, 5.2, 4.7)
     for l in ("izq", "der"): datos["sitios"][l] = [pantalla(sitio(l, i)[0]) for i in range(6)]
     datos["platos"] = {l: [pantalla((s * .285, sitio(l, i)[0][1], ALTO_MESA)) for i in range(6)] for l, s in (("izq", -1), ("der", 1))}
     datos["libre"] = pantalla(sitio("libre", 0)[0]); datos["tu"] = pantalla(sitio("tu", 0)[0]); datos["plato_tu"] = pantalla((0, .2, ALTO_MESA))
@@ -246,15 +267,22 @@ if MODO in ("gente", "prueba"):
         def f():
             s = sentado(k, lado=l); s.location = pos; s.rotation_euler = (0, 0, g)
         _, os_ = nuevo(f); pieza(f"p-{ORDEN[k]}-{l}", pos, 1.5, 1.6, 0.42); borrar(os_)
+if MODO == "vacios":   # en el panel: quien lo dijo en el chat y todavia no confirma
+    atrapar(piso(True)); atrapar(mesa(None))
+    for i, l in enumerate(("izq", "der")):
+        pos, g = sitio(l, 1); sx = -1 if l == "izq" else 1
+        def f(): servir(sx * .285, pos[1], g, i, True); en_mesa(bebida(i), sx * .20, pos[1] + .2)
+        _, os_ = nuevo(f); pieza(f"plato-vacio-{l}", (sx * .285, pos[1], ALTO_MESA), .7, .7); borrar(os_)
+    json.dump(datos["piezas"], open(os.path.join(SAL, "vacios.json"), "w"))
 if MODO == "cosas":
     atrapar(piso(True)); atrapar(mesa(None))
     for i, l in enumerate(("izq", "der")):
         pos, g = sitio(l, 1); sx = -1 if l == "izq" else 1
         def f(): servir(sx * .285, pos[1], g, i); en_mesa(bebida(i), sx * .20, pos[1] + .2)
-        _, os_ = nuevo(f); pieza(f"plato-{l}" + "-posada" * POSADA, (sx * .285, pos[1], ALTO_MESA), .7, .7); borrar(os_)
-    for nom, vacio in (("plato-tu" + "-posada" * POSADA, False),) if POSADA else (("plato-tu-vacio", True), ("plato-tu", False)):
+        _, os_ = nuevo(f); pieza(f"plato-{l}" + VAR, (sx * .285, pos[1], ALTO_MESA), .7, .7); borrar(os_)
+    for nom, vacio in (("plato-tu" + VAR, False),) if OTRA else (("plato-tu-vacio", True), ("plato-tu", False)):
         _, os_ = nuevo(lambda: (servir(0, .2, 0, 1, vacio), None if vacio else en_mesa(bebida(0), .2, .3))); pieza(nom, (0, .2, ALTO_MESA), .7, .7); borrar(os_)
-    if POSADA: json.dump(datos["piezas"], open(os.path.join(SAL, "posada.json"), "w")); sys.exit()
+    if OTRA: json.dump(datos["piezas"], open(os.path.join(SAL, OTRA + ".json"), "w")); sys.exit()
     a, ga = sitio("libre", 0); b, gb = sitio("tu", 0); N = 12
     for j in range(N):
         t = j / (N - 1); e = t * t * (3 - 2 * t)
@@ -269,3 +297,13 @@ if MODO == "cosas":
             if o.type == "MESH": bpy.data.objects.remove(o, do_unlink=True)
         _, os_ = nuevo(lambda: grupo(P.foco(), (0, 0, 2))); pieza("foco", (0, 0, 2), .3, .3)
 if MODO in ("gente", "cosas", "prueba"): json.dump(datos["piezas"], open(os.path.join(SAL, MODO + ".json"), "w"))
+
+# ---------- bustos para el recordatorio del panel: de frente, asomados sobre el mensaje ----------
+if MODO == "bustos":
+    ambiente, sol, rebote = {"dia": (("#F3E6DA", .5), ("#FFDDB0", 2.7), ("#FFC79A", 12)), "noche": (("#B9A8F2", .42), ("#FFE0B8", 2.0), ("#B98CFF", 18)), "gala": (("#F2D9BC", .42), ("#FFD29A", 2.4), ("#FFB36B", 14))}[AMB]
+    cielo(*ambiente); luz("SUN", (-2.2, -2.6, 3.2), sol[1], sol[0], 0.06, (0, 0, 0)); luz("AREA", (2.4, -1.5, 1.6), rebote[1], rebote[0], 2, (0, 0, 1.1))
+    for k in range(13):
+        v = ORDEN[k]; ray = ("#F5EBD8", 9) if k in (3, 9) and AMB != "gala" else None
+        def f():
+            o = P.persona(v, ROPA[k], ray, traje=AMB == "gala", mira=((.26, -.2, .12, -.28)[k % 4], .04)); s = grupo([o[0]]); s.rotation_euler = (0, 0, math.pi)
+        _, os_ = nuevo(f); x, y = pantalla((0, 0, 1.13)); foto("c-" + v, x, y, .64, .68); borrar(os_)

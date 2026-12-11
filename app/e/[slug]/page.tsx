@@ -1,15 +1,36 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { fechaLarga, horaCorta } from "@/components/evento/formato";
+import { fechaLarga, horaCorta, lugar, mayuscula } from "@/components/evento/formato";
+import { ambienteDe } from "@/components/mesa/acomodo";
 import { PaginaMesa } from "@/components/evento/pagina-mesa";
 import { buscarEvento } from "./datos";
 
 export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Promise<Metadata> {
   const evento = await buscarEvento((await params).slug);
   if (!evento) return { title: "No encontramos este evento" };
+  const { nombre } = lugar(evento.place_name, evento.address);
+  // "5:00 p.m." ya termina en punto.
+  const description = `${mayuscula(fechaLarga(evento.date))}, ${horaCorta(evento.time)} ${nombre}.${evento.rsvp_open ? " Aparta tu lugar." : ""}`;
+  const { ambiente, comida } = ambienteDe(evento.design, evento.title);
   return {
     title: evento.title,
-    description: `${fechaLarga(evento.date)}, ${horaCorta(evento.time)}. ${evento.design.tagline}`,
+    description,
+    // Así llega el enlace por WhatsApp: la mesa puesta, con tu plato esperando.
+    openGraph: {
+      title: evento.title,
+      description,
+      siteName: "EVENTO.AI",
+      locale: "es_MX",
+      type: "website",
+      images: [
+        {
+          url: `/mesa/${ambiente}/vista${comida}.jpg`,
+          width: 1200,
+          height: 630,
+          alt: "Una mesa con gente y un plato para ti",
+        },
+      ],
+    },
   };
 }
 

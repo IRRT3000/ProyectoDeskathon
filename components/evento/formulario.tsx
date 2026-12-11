@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { irAlCampo } from "@/components/mesa/enfocar";
 import base from "@/components/mesa/hoja.module.css";
 import type { GuestStatus, RsvpRequest } from "@/lib/schema";
 import css from "./pagina-mesa.module.css";
@@ -10,6 +11,15 @@ const OPCIONES: { status: GuestStatus; texto: string; titulo: string; boton: str
   { status: "talvez", texto: "Tal vez", titulo: "Tal vez vas", boton: "Avisar que tal vez" },
   { status: "no", texto: "No puedo", titulo: "No puedes ir", boton: "Avisar que no puedo" },
 ];
+/** Quien ya había contestado, o ya había dicho que sí en el chat, no "aparta" un lugar nuevo. */
+export type Motivo = "nuevo" | "cambiar" | "confirmar";
+function nombrar(motivo: Motivo, status: GuestStatus) {
+  if (motivo === "cambiar") return { titulo: "Cambia tu respuesta", boton: "Guardar mi respuesta" };
+  if (motivo === "confirmar" && status === "si") {
+    return { titulo: "Confirma tu lugar", boton: "Confirmar mi lugar" };
+  }
+  return OPCIONES.find((o) => o.status === status)!;
+}
 const MAXIMO = 20;
 
 // Fuera del componente para que React no la repita en cada letra.
@@ -19,12 +29,14 @@ const llegar = (titulo: HTMLHeadingElement | null) => {
 };
 
 export function Formulario({
+  motivo,
   inicial,
   enviando,
   aviso,
   alEnviar,
   alCancelar,
 }: {
+  motivo: Motivo;
   inicial: Partial<Respuesta> & Pick<Respuesta, "status">;
   enviando: boolean;
   aviso: string | null;
@@ -37,14 +49,14 @@ export function Formulario({
   const [intento, setIntento] = useState(false);
 
   const sinNombre = !name.trim();
-  const { titulo, boton } = OPCIONES.find((o) => o.status === status)!;
+  const { titulo, boton } = nombrar(motivo, status);
 
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (enviando) return;
     if (sinNombre) {
       setIntento(true);
-      e.currentTarget.querySelector<HTMLInputElement>("#nombre")?.focus();
+      irAlCampo(e.currentTarget.querySelector<HTMLInputElement>("#nombre"));
       return;
     }
     // Los acompañantes solo cuentan si la persona va.
@@ -73,6 +85,9 @@ export function Formulario({
       <label htmlFor="nombre" className={css.etiqueta}>
         Tu nombre
       </label>
+      <p id="nombre-ayuda" className={css.ayuda}>
+        Ponlo como sales en el grupo.
+      </p>
       <input
         id="nombre"
         className={base.campo}
@@ -80,8 +95,12 @@ export function Formulario({
         maxLength={60}
         value={name}
         aria-invalid={intento && sinNombre}
+        aria-describedby="nombre-ayuda nombre-falta"
         onChange={(e) => setName(e.target.value)}
       />
+      <p id="nombre-falta" role="alert" className={base.falta}>
+        {intento && sinNombre ? "Falta tu nombre." : null}
+      </p>
 
       {status === "si" && (
         <div className={css.cuantos}>
@@ -108,10 +127,11 @@ export function Formulario({
         </div>
       )}
 
-      <p role="alert" className={base.falta}>
-        {intento && sinNombre ? "Falta tu nombre." : aviso}
-      </p>
       <div className={base.pie}>
+        {/* Junto al botón, que siempre está a la vista. */}
+        <p role="alert" className={`${base.falta} ${css.aviso}`}>
+          {aviso}
+        </p>
         <button type="submit" className={base.principal} aria-disabled={enviando}>
           {enviando ? "Enviando…" : boton}
         </button>

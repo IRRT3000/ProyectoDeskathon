@@ -355,6 +355,30 @@ def taco():
     for i in range(14): o.append(bola((r.uniform(-.04, .04), r.uniform(-.016, .016), 0.025), r.uniform(.003, .005), mat(r.choice(["#F7F3E6", "#4E9A3A"]), .4), (1.3, 1, .6), seg=8))
     return o
 
+def jarra():
+    """Jarra de agua de jamaica, para las fiestas de dia que no son carne asada."""
+    v = vidrio("#EAF4F7", .10); r = random.Random(7)
+    o = [torno([(0.001, 0.0), (.07, 0.0), (.092, .05), (.086, .13), (.066, .19), (.076, .235), (.070, .235), (.060, .19), (.080, .13), (.086, .05), (.064, .010), (0.001, .010)], v)]
+    o.append(torno([(0.001, .012), (.063, .012), (.085, .05), (.079, .13), (.066, .172), (0.001, .172)], mat("#A3123F", .12, coat=.8)))
+    o.append(tubo([(.072, 0, .205), (.135, 0, .20), (.15, 0, .13), (.088, 0, .07)], .010, v))
+    for i in range(7): a = r.uniform(0, TAU); o.append(caja((.036 * math.cos(a), .036 * math.sin(a), .172), (.026, .026, .02), mat("#F2FAFF", .1, coat=.6), .005, (.25, .2, a)))
+    return o
+
+def tabla_tacos():
+    """Tabla larga con tacos, limones y guacamole."""
+    m = mat("#B57A43", .6, bump=.4, escala=40); r = random.Random(11)
+    o = [caja((0, 0, .014), (.30, .74, .022), m, .012)]
+    for i in range(5):
+        for j, x in enumerate((-.072, .072)): o.append(grupo(taco(), (x, -.29 + i * .118 + (.03 if j else 0), .027), r.uniform(-.5, .5), .98))
+    for x, y in ((0, -.31), (.0, -.19), (0, .31), (.11, .33)): o.append(grupo(limon(), (x, y, .026), r.random() * 6, .9))
+    return o
+
+def guacamole():
+    o = [torno([(0.001, 0.002), (.05, .002), (.088, .05), (.084, .052), (.046, .01), (0.001, .01)], mat("#2F6F73", .35, bump=.2, coat=.5))]; r = random.Random(13)
+    o.append(masa([(.05 * math.cos(a), .05 * math.sin(a), .036, .03, 1, 1, .5) for a in (0, 1.05, 2.1, 3.14, 4.2, 5.25)] + [(0, 0, .042, .036, 1, 1, .5)], mat("#8FB03E", .55, bump=.6, escala=70), .005, 2))
+    for i in range(12): a, q = r.uniform(0, TAU), r.uniform(0, .055); o.append(bola((q * math.cos(a), q * math.sin(a), .056), r.uniform(.004, .007), mat(r.choice(["#C8321F", "#F3ECDC", "#4E7F2A"]), .4), (1.4, .8, .5), (0, 0, a), 10))
+    return o
+
 def vela_larga():
     o = [torno([(0.001, 0), (0.035, 0), (0.037, 0.005), (0.014, 0.014), (0.010, 0.04), (0.017, 0.055), (0.001, 0.055)], mat("#C79A4B", .25, metal=.9)), tubo([(0, 0, 0.05), (0, 0, 0.27)], 0.0105, mat("#F8F1E2", .5, sss=.3))]
     o.append(bola((0, 0, 0.293), 0.0105, mat("#FFC870", .5, emite=30), (1, 1, 2.2), seg=16)); return o

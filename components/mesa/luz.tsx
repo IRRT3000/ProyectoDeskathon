@@ -6,9 +6,12 @@ import css from "./escena.module.css";
 /** Lo que se mueve despacio: sombra de hojas y humo, focos, o velas. */
 export function Luz({
   ambiente,
+  humo,
   centro: [x, y],
 }: {
   ambiente: Ambiente;
+  /** Solo del asador. */
+  humo: boolean;
   /** Dónde está el asador, el pastel o las flores, en metros desde arriba y al centro. */
   centro: [number, number];
 }) {
@@ -23,9 +26,10 @@ export function Luz({
           <svg className={css.hojas} viewBox="0 0 375 560" preserveAspectRatio="xMaxYMin slice">
             <path d={HOJAS} fill="#5a1f2e" />
           </svg>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <i key={i} className={css.humo} style={{ "--i": i } as CSSProperties} />
-          ))}
+          {humo &&
+            [0, 1, 2, 3, 4].map((i) => (
+              <i key={i} className={css.humo} style={{ "--i": i } as CSSProperties} />
+            ))}
         </>
       )}
       {ambiente === "noche" && (

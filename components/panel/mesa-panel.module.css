@@ -1,0 +1,162 @@
+/* --k son los pixeles por metro de la mesa, igual que en components/mesa/escena.module.css. */
+.visor {
+  --k: clamp(4.25rem, (var(--alto)) / var(--ver), min(100cqw, 27rem) / 2.24);
+  position: relative;
+  isolation: isolate;
+  height: calc(var(--k) * var(--ver));
+}
+
+.visor img {
+  max-width: none;
+  user-select: none;
+}
+
+.mundo {
+  position: absolute;
+  top: calc(var(--k) * (var(--arriba) - 3.47));
+  left: calc(50% - var(--k) * 2.6);
+  width: calc(var(--k) * 5.2);
+  height: calc(var(--k) * 4.7);
+  transform-origin: 50% calc(var(--k) * (3.47 - var(--arriba)));
+}
+
+.mundo > * {
+  position: absolute;
+}
+
+/* La foto del piso se acaba detrás de la tarjeta del evento: se desvanece para que no se note. */
+.fondo {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(#0000, #000 9%);
+}
+
+@container (min-width: 30rem) {
+  .fondo {
+    mask-image:
+      linear-gradient(#0000, #000 9%),
+      linear-gradient(90deg, #0000, #000 14%, #000 86%, #0000);
+    mask-composite: intersect;
+  }
+}
+
+.ficha {
+  --aprieta: calc((var(--k) - 4.25rem) * 0.06);
+  z-index: 30;
+  display: flex;
+  max-width: max(var(--k) * 0.7, min(7.5rem, var(--k) * 1.28));
+  flex-direction: column;
+  align-items: center;
+  /* En pantallas bajas las filas quedan muy juntas: la ficha se aprieta para no encimarse. */
+  padding: clamp(0.125rem, var(--aprieta) + 0.125rem, 0.3125rem) 0.5rem
+    clamp(0.1875rem, var(--aprieta) + 0.1875rem, 0.375rem);
+  border-radius: 0.25rem;
+  background: #fff8ea;
+  color: #2a1410;
+  font-size: clamp(0.8125rem, var(--k) * 0.19, 0.9375rem);
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #0004;
+  translate: -50% -50%;
+}
+
+/* Amarilla: sin confirmar. De papel con palomita: ya confirmó. */
+.ficha[data-como="chat"] {
+  background: #ffc145;
+}
+
+.ficha small {
+  font-size: max(0.6875rem, 0.82em);
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.quien {
+  display: flex;
+  max-width: 100%;
+  gap: 0.25em;
+}
+
+.quien > span,
+.talvez > span {
+  overflow: hidden;
+  margin-block: -0.2em;
+  padding-block: 0.2em;
+  text-overflow: ellipsis;
+}
+
+.ficha b {
+  flex: none;
+  font-weight: inherit;
+}
+
+.ficha b[hidden] {
+  display: none;
+}
+
+.sello {
+  position: absolute;
+  top: -0.6875rem;
+  width: 1.375rem;
+  height: 1.375rem;
+  opacity: 0;
+  scale: 0;
+}
+
+.ficha[data-lado="izq"] .sello {
+  left: -0.6875rem;
+}
+
+.ficha[data-lado="der"] .sello {
+  right: -0.6875rem;
+}
+
+.sello path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.ficha[data-como="web"] .sello {
+  opacity: 1;
+  scale: 1;
+}
+
+.ficha[data-como="web"] .sello path {
+  stroke-dashoffset: 0;
+}
+
+.resto {
+  padding-block: 0.3125rem 0.375rem;
+}
+
+.talvez {
+  z-index: 31;
+  max-width: calc(50cqw - var(--k) * 0.1 - 0.625rem);
+  flex-direction: row;
+  padding-block: 0.3125rem 0.375rem;
+  translate: 0 -50%;
+}
+
+.talvez b {
+  white-space: pre;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ficha {
+    transition:
+      background-color 0.26s cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 0.18s linear;
+  }
+
+  .sello {
+    transition:
+      scale 0.26s cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 0.12s linear;
+  }
+
+  .sello path {
+    transition: stroke-dashoffset 0.26s ease-out 0.16s;
+  }
+}

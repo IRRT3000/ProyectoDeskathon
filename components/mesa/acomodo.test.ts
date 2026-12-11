@@ -8,16 +8,18 @@ const de = (...cuantos: number[]): Familia[] =>
   cuantos.map((n, i) => ({ nombre: `Familia${i}`, cuantos: n }));
 
 test("el ambiente sale del tipo de fiesta", () => {
-  const ver = (template: "fiesta" | "elegante" | "casual", emoji: string) => {
-    const { ambiente, pastel } = ambienteDe({ template, emoji });
-    return pastel ? `${ambiente} con pastel` : ambiente;
+  const ver = (template: "fiesta" | "elegante" | "casual", emoji: string, titulo = "Fiesta") => {
+    const { ambiente, comida } = ambienteDe({ template, emoji }, titulo);
+    return ambiente + comida;
   };
   assert.equal(ver("fiesta", "🔥"), "dia");
-  assert.equal(ver("casual", "⚽"), "dia");
-  assert.equal(ver("fiesta", "🎂"), "noche con pastel");
-  assert.equal(ver("casual", "🎂"), "noche con pastel");
-  assert.equal(ver("fiesta", "⭐"), "noche");
+  assert.equal(ver("casual", "⚽"), "dia-tacos");
+  assert.equal(ver("fiesta", "🎂"), "noche");
+  assert.equal(ver("casual", "🎂"), "noche");
+  assert.equal(ver("fiesta", "⭐"), "noche-posada");
   assert.equal(ver("elegante", "🎂"), "gala");
+  assert.equal(ver("fiesta", "🎉", "Carne asada de fin de año"), "dia");
+  assert.equal(ver("fiesta", "🎉", "Cumpleaños de Dani"), "noche");
 });
 
 test("nadie comparte silla, nadie se repite y no se pierde a nadie", () => {
@@ -78,6 +80,43 @@ test("la ficha dice solo el primer nombre, si no se confunde con otro", () => {
   ]);
 });
 
+test("en el panel nadie cambia de silla ni de cara cuando llega o se va alguien", () => {
+  const con = (...f: [string, number][]): Familia[] =>
+    f.map(([nombre, cuantos]) => ({ nombre, cuantos, clave: nombre }));
+  const pasos = [
+    con(["Beto", 1], ["Mariana", 2], ["Chuy", 1], ["Karla", 3]),
+    con(["Pepe", 2], ["Beto", 1], ["Mariana", 2], ["Chuy", 1], ["Karla", 3]),
+    con(["Pepe", 2], ["Beto", 1], ["Mariana", 2], ["Karla", 3]),
+    con(["Pepe", 2], ["Beto", 1], ["Mariana", 2], ["Karla", 4], ["Rosa", 5]),
+    con(["Pepe", 2], ["Beto", 1], ["Mariana", 1], ["Karla", 2], ["Rosa", 5]),
+  ];
+  let { asientos } = acomodar(pasos[0]);
+  for (const familias of pasos.slice(1)) {
+    const ahora = acomodar(familias, asientos);
+    const total = familias.reduce((n, f) => n + f.cuantos, 0);
+    assert.equal(ahora.asientos.length, Math.min(total, MAXIMO));
+    assert.equal(new Set(ahora.asientos.map((a) => `${a.lado}${a.fila}`)).size, ahora.asientos.length);
+    assert.equal(new Set(ahora.asientos.map((a) => a.personaje)).size, ahora.asientos.length);
+    for (const { clave, cuantos } of familias) {
+      const ver = (lista: typeof asientos) =>
+        lista.filter((a) => a.clave === clave).map((a) => `${a.lado}${a.fila} ${a.personaje}`);
+      const antes = ver(asientos).slice(0, cuantos);
+      assert.deepEqual(ver(ahora.asientos).slice(0, antes.length), antes);
+    }
+    asientos = ahora.asientos;
+  }
+});
+
+test("si al final vienen menos, quien lleva el nombre no cambia de silla ni de cara", () => {
+  const familia = (cuantos: number): Familia[] => [{ nombre: "Karla", cuantos, clave: "karla" }];
+  for (const cuantos of [2, 3, 4, 5, 6, 9]) {
+    const antes = acomodar(familia(cuantos)).asientos;
+    const { asientos } = acomodar(familia(1), antes);
+    const quien = ({ lado, fila, personaje }: (typeof antes)[0]) => `${lado}${fila} ${personaje}`;
+    assert.deepEqual(asientos.map(quien), antes.filter((a) => a.ancla).map(quien));
+  }
+});
+
 test("existe la foto de cada pieza que se puede pedir", () => {
   const { asientos } = acomodar([{ cuantos: MAXIMO }]);
   assert.equal(asientos.length, MAXIMO);
@@ -87,7 +126,12 @@ test("existe la foto de cada pieza que se puede pedir", () => {
     }
     for (const personaje of ["nino", "colitas", ...asientos.map((a) => a.personaje)]) {
       for (const lado of ["izq", "der"]) assert.ok(`p-${personaje}-${lado}` in piezas);
+      assert.ok(existsSync(`public/mesa/${ambiente}/caras/${personaje}.webp`));
     }
   }
-  assert.ok(existsSync("public/mesa/noche/fondo-posada.webp"));
+  for (const [ambiente, comida] of [["noche", "-posada"], ["dia", "-tacos"]]) {
+    for (const foto of [`fondo${comida}.webp`, `vista${comida}.jpg`, `plato-izq${comida}.webp`, `plato-der${comida}.webp`, `plato-tu${comida}.webp`]) {
+      assert.ok(existsSync(`public/mesa/${ambiente}/${foto}`), `falta ${ambiente}/${foto}`);
+    }
+  }
 });

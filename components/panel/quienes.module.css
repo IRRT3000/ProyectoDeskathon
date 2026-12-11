@@ -1,0 +1,187 @@
+.quienes {
+  margin-top: 1.75rem;
+}
+
+.quienes h2 {
+  font-size: clamp(1.25rem, 6.4cqw, 1.5rem);
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.porque {
+  margin: 0.25rem 0 0.75rem;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+.marco {
+  position: relative;
+}
+
+.marco li[hidden] {
+  display: none;
+}
+
+.asomados {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  row-gap: 1rem;
+  margin: 0.125rem 0.5rem 0 0;
+}
+
+.marco {
+  --c: min(5.25rem, 20.6cqw);
+}
+
+.marco li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.caras {
+  display: flex;
+  justify-content: center;
+}
+
+.caras img {
+  width: var(--c);
+  max-width: none;
+  flex: none;
+  aspect-ratio: 307 / 326;
+}
+
+/* Quien contestó va en medio y al frente; los que trae, a sus lados. */
+.caras img:first-child {
+  position: relative;
+  z-index: 2;
+  order: 1;
+}
+
+.caras img:nth-child(2) {
+  order: 0;
+  margin-right: calc(var(--c) * -0.54);
+}
+
+.caras img:nth-child(3) {
+  order: 2;
+  margin-left: calc(var(--c) * -0.54);
+}
+
+.nombre {
+  position: absolute;
+  z-index: 3;
+  bottom: -0.6875rem;
+  display: flex;
+  max-width: calc(100% + 0.5rem);
+  gap: 0.25em;
+  padding: 0.3125rem 0.5rem 0.375rem;
+  border-radius: 0.25rem;
+  background: #ffc145;
+  color: #2a1410;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #0004;
+}
+
+.nombre > span {
+  overflow: hidden;
+  margin-block: -0.2em;
+  padding-block: 0.2em;
+  text-overflow: ellipsis;
+}
+
+.nombre > b {
+  flex: none;
+  font-weight: inherit;
+}
+
+/* Si son muchos van en dos filas, y la etiqueta es la base de cada quien. */
+.marco:has([data-filas]) {
+  --c: min(4.5rem, 18cqw);
+}
+
+.asomados[data-filas] {
+  row-gap: 1.375rem;
+  margin-top: 0.5rem;
+}
+
+.asomados[data-filas] .nombre {
+  position: relative;
+  bottom: auto;
+  min-width: 100%;
+  max-width: min(13rem, 78cqw);
+  justify-content: center;
+  margin: -0.8125rem 0 -0.6875rem;
+}
+
+/* El mensaje, como se ve en el chat. Lo usan el recordatorio y el aviso de un cambio. */
+.globo {
+  position: relative;
+  margin: 0.625rem 0.5rem 0 0;
+  padding: 0.75rem 0.875rem 0.8125rem;
+  border-radius: 0.85em 0 0.85em 0.85em;
+  background: #d6f5ce;
+  color: #1d1d1d;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.globo::before {
+  position: absolute;
+  top: 0;
+  left: calc(100% - 1px);
+  width: 0.5rem;
+  height: 0.625rem;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  content: "";
+}
+
+.globo[data-con] {
+  margin-top: 0;
+  padding-top: 1.1875rem;
+}
+
+.globo strong {
+  font-weight: 800;
+}
+
+.globo p + p {
+  margin-top: 0.1875rem;
+}
+
+/* Como se ve un enlace en WhatsApp. Aquí no se toca. */
+.globo .enlace {
+  color: #0b4f78;
+  text-decoration: underline;
+}
+
+.recordar > a {
+  margin-top: 0.875rem;
+}
+
+.recordar + .resuelto {
+  margin-top: 1.75rem;
+}
+
+.resuelto p {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.resuelto h2 + p {
+  margin-top: 0.25rem;
+}
+
+.resuelto p + .cierre {
+  margin-top: 0.625rem;
+}

@@ -1,8 +1,10 @@
+import type { Comida } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
 import { enPalabras, sentados } from "@/components/mesa/gente";
 import base from "@/components/mesa/hoja.module.css";
 import type { Avance } from "./api";
+import { Regreso } from "@/components/panel/iconos";
 import { Plato } from "./iconos";
 import { pasos } from "./pasos";
 import css from "./crear.module.css";
@@ -12,11 +14,13 @@ export function Trabajando({
   titulo,
   entrada,
   avance,
+  comida,
   alCancelar,
 }: {
   titulo: string;
   entrada: string;
   avance: Avance;
+  comida?: Comida;
   alCancelar?: () => void;
 }) {
   const gente = sentados(avance.invitados);
@@ -25,6 +29,7 @@ export function Trabajando({
     <>
       <Escena
         ambiente="dia"
+        comida={comida}
         gente={gente}
         entrada="sentarse"
         alto="100svh - 22rem"
@@ -40,8 +45,14 @@ export function Trabajando({
           <p className={css.entrada}>{entrada}</p>
           <ul role="status" className={css.pasos}>
             {renglones.map((paso) => (
-              <li key={paso.agente}>
-                <Plato listo={paso.listo} />
+              <li key={paso.agente} data-regreso={paso.regreso}>
+                {paso.regreso === "manda" ? (
+                  <span className={css.devuelve}>
+                    <Regreso />
+                  </span>
+                ) : (
+                  <Plato listo={paso.listo} />
+                )}
                 <div>
                   <strong>{paso.agente}</strong>
                   <p>{paso.detalle}</p>

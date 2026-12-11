@@ -1,77 +1,79 @@
-/**
- * Único archivo que habla con la API para crear eventos.
- *
- * HOY RESPONDE CON DATOS FALSOS. Cuando existan las rutas de Ricardo (tarea 4),
- * `leerPlan` debe: crear el borrador con POST /api/events, mandar el plan a
- * POST /api/panel/{token}/intake y, mientras responde, consultar
- * GET /api/panel/{token} cada segundo para llamar a `alAvanzar`. `invitados` va vacío hasta
- * que el Extractor escribe "fin": si llegan por partes, la gente ya sentada cambia de silla.
- * `publicar` debe llamar a POST /api/panel/{token}/publish y consultar igual.
- */
-import { bitacoraFalsa, eventoFalso, intakeFalso } from "@/lib/datos-falsos";
-import type { AgentLog, Answer, Guest, IntakeResponse, PublishResponse } from "@/lib/schema";
+/** Único archivo que habla con la API para crear eventos. */
+import { CON_EJEMPLOS, ErrorLegible, pedir } from "@/components/api";
+import {
+  INTAKE_FIELDS,
+  type AgentLog,
+  type Answer,
+  type CreateEventResponse,
+  type Guest,
+  type IntakeResponse,
+  type PanelResponse,
+  type PublishRequest,
+  type PublishResponse,
+} from "@/lib/schema";
+import * as ejemplos from "./falsos";
+import { seguir } from "./seguir";
 
-/** Lleva una frase que se le puede mostrar tal cual a la persona. */
-export class ErrorLegible extends Error {}
+export { ErrorLegible };
 
 export type Plan = { tipo: "imagen"; imagen: Blob } | { tipo: "texto"; texto: string };
 export type Avance = { bitacora: AgentLog[]; invitados: Guest[] };
 export type Borrador = IntakeResponse & { adminToken: string; bitacora: AgentLog[] };
-type Opciones = { signal: AbortSignal; alAvanzar: (avance: Avance) => void };
+export type Opciones = { signal: AbortSignal; alAvanzar: (avance: Avance) => void };
 
-const esperar = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((listo, cancelar) => {
-    const reloj = setTimeout(listo, ms);
-    signal.addEventListener("abort", () => {
-      clearTimeout(reloj);
-      cancelar(signal.reason);
-    });
-  });
-
-export async function leerPlan(
-  plan: Plan,
-  { signal, alAvanzar }: Opciones,
-): Promise<Borrador> {
-  const hastaLaPregunta = bitacoraFalsa.slice(0, 4);
-  for (const [i, log] of hastaLaPregunta.entries()) {
-    const yaSeSabeQuienVa = hastaLaPregunta
-      .slice(0, i + 1)
-      .some((l) => l.agent === "extractor" && l.action === "fin");
-    alAvanzar({
-      bitacora: hastaLaPregunta.slice(0, i + 1),
-      invitados: yaSeSabeQuienVa ? intakeFalso.guests : [],
-    });
-    await esperar(log.action === "inicio" ? 1800 : 1200, signal);
-    // Para ver la pantalla de error mientras no hay API: escribir "error".
-    if (plan.tipo === "texto" && plan.texto.trim().toLowerCase() === "error") {
-      throw new ErrorLegible(
-        "No encontramos ningún plan en ese texto. Di qué van a hacer, cuándo y dónde.",
-      );
-    }
-  }
-  return { ...intakeFalso, adminToken: "token-falso-solo-para-probar", bitacora: hastaLaPregunta };
-}
-
-export async function publicar(
-  _adminToken: string,
+type LeerPlan = (plan: Plan, opciones: Opciones) => Promise<Borrador>;
+type Publicar = (
+  adminToken: string,
   respuestas: Answer[],
-  { signal, alAvanzar }: Opciones,
-): Promise<PublishResponse> {
-  const questions = intakeFalso.questions.filter(
-    (q) => !respuestas.some((r) => r.field === q.field),
-  );
-  if (questions.length) return { published: false, questions };
-  // Para ver estos casos mientras no hay API: contestar "falta" o "error" como lugar.
-  if (respuestas.some((r) => r.value.trim().toLowerCase() === "falta")) {
-    return { published: false, questions: intakeFalso.questions.filter((q) => q.field === "address") };
-  }
-  if (respuestas.some((r) => r.value.trim().toLowerCase() === "error")) {
-    await esperar(800, signal);
-    throw new ErrorLegible("No pudimos publicar tu evento. Inténtalo otra vez.");
-  }
-  for (let i = 4; i < bitacoraFalsa.length; i++) {
-    alAvanzar({ bitacora: bitacoraFalsa.slice(4, i + 1), invitados: intakeFalso.guests });
-    await esperar(1500, signal);
-  }
-  return { published: true, slug: eventoFalso.slug };
-}
+  opciones: Opciones,
+) => Promise<PublishResponse>;
+
+const ruta = (token: string) => `/api/panel/${encodeURIComponent(token)}`;
+const panel = (token: string, signal: AbortSignal) =>
+  pedir<PanelResponse>(ruta(token), { signal, segundos: 10 });
+
+const leerDeVerdad: LeerPlan = async (plan, { signal, alAvanzar }) => {
+  const { admin_token } = await pedir<CreateEventResponse>("/api/events", { method: "POST", signal });
+  const body = new FormData();
+  if (plan.tipo === "texto") body.set(INTAKE_FIELDS.text, plan.texto);
+  else body.set(INTAKE_FIELDS.image, plan.imagen);
+
+  let bitacora: AgentLog[] = [];
+  const leido = await seguir({
+    trabajo: pedir<IntakeResponse>(`${ruta(admin_token)}/intake`, {
+      method: "POST",
+      body,
+      signal,
+      segundos: 120,
+    }),
+    consultar: () => panel(admin_token, signal),
+    signal,
+    alAvanzar: ({ logs, guests }) => {
+      bitacora = logs;
+      // Si llegan por partes, la gente ya sentada cambia de silla.
+      const yaSeSabeQuienVa = logs.some((l) => l.agent === "extractor" && l.action === "fin");
+      alAvanzar({ bitacora: logs, invitados: yaSeSabeQuienVa ? guests : [] });
+    },
+  });
+  return { ...leido, adminToken: admin_token, bitacora };
+};
+
+const publicarDeVerdad: Publicar = async (token, answers, { signal, alAvanzar }) => {
+  // Lo de antes de publicar ya se vio.
+  const { logs: antes } = await panel(token, signal);
+  const ultimo = antes.at(-1)?.id ?? 0;
+  return seguir({
+    trabajo: pedir<PublishResponse>(`${ruta(token)}/publish`, {
+      json: { answers } satisfies PublishRequest,
+      signal,
+      segundos: 120,
+    }),
+    consultar: () => panel(token, signal),
+    desde: ultimo,
+    signal,
+    alAvanzar: ({ logs, guests }) => alAvanzar({ bitacora: logs, invitados: guests }),
+  });
+};
+
+export const leerPlan = CON_EJEMPLOS ? ejemplos.leerPlan : leerDeVerdad;
+export const publicar = CON_EJEMPLOS ? ejemplos.publicar : publicarDeVerdad;
