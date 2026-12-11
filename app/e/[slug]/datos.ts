@@ -76,6 +76,40 @@ const PRUEBAS: Record<string, PublicEvent> = {
       tagline: "Dani cumple 30 y quiere soplarlas contigo.",
     },
   },
+  // El Diseñador eligió la escena: manda aunque el emoji y el nombre no lo digan.
+  "prueba-escena": {
+    ...eventoPublicoFalso,
+    title: "Reunión de fin de año",
+    time: "20:00",
+    description: "Cerramos el año con villancicos, piñata y ponche.",
+    bring_items: ["Una colación"],
+    attending: 5,
+    design: {
+      ...eventoPublicoFalso.design,
+      template: "casual",
+      emoji: "🎉",
+      headline: "Cerramos el año juntos",
+      tagline: "Villancicos, piñata y ponche con el grupo.",
+      escena: "posada",
+    },
+  },
+  // La peda todavía no tiene mesa propia: sale como antes.
+  "prueba-peda": {
+    ...eventoPublicoFalso,
+    title: "Unas cheves el viernes",
+    time: "21:00",
+    description: "Nos juntamos a platicar con unas cheves y botanas.",
+    bring_items: ["Hielo", "Botanas"],
+    attending: 4,
+    design: {
+      ...eventoPublicoFalso.design,
+      template: "casual",
+      emoji: "🍻",
+      headline: "Se armó la reunión",
+      tagline: "Unas cheves y botanas con el grupo.",
+      escena: "peda",
+    },
+  },
   "prueba-llena": { ...eventoPublicoFalso, attending: 20, full: true },
   "prueba-cerrada": { ...eventoPublicoFalso, rsvp_open: false },
 };

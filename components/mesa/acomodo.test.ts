@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { acomodar, ambienteDe, MAXIMO, type Familia } from "./acomodo";
 import medidas from "./medidas.json";
+import type { Escena } from "@/lib/schema";
 
 const de = (...cuantos: number[]): Familia[] =>
   cuantos.map((n, i) => ({ nombre: `Familia${i}`, cuantos: n }));
@@ -20,6 +21,24 @@ test("el ambiente sale del tipo de fiesta", () => {
   assert.equal(ver("elegante", "🎂"), "gala");
   assert.equal(ver("fiesta", "🎉", "Carne asada de fin de año"), "dia");
   assert.equal(ver("fiesta", "🎉", "Cumpleaños de Dani"), "noche");
+});
+
+test("si el Diseñador eligió escena, esa manda", () => {
+  const ver = (escena: Escena | undefined, template: "fiesta" | "elegante" | "casual", emoji: string, titulo = "Fiesta") => {
+    const { ambiente, comida } = ambienteDe({ template, emoji, escena }, titulo);
+    return ambiente + comida;
+  };
+  // Aunque el emoji o el nombre digan otra cosa.
+  assert.equal(ver("asada", "casual", "🎉", "Reunión del sábado"), "dia");
+  assert.equal(ver("cumple", "casual", "🎉", "Reunión del sábado"), "noche");
+  assert.equal(ver("posada", "casual", "🎉", "Cumpleaños de Dani"), "noche-posada");
+  assert.equal(ver("gala", "fiesta", "🎂"), "gala");
+  assert.equal(ver("asada", "elegante", "💍"), "dia");
+  // Sin escena (eventos viejos): la regla de antes.
+  assert.equal(ver(undefined, "fiesta", "🎂"), "noche");
+  // La peda y el partido todavía no tienen mesa propia: la regla de antes.
+  assert.equal(ver("peda", "casual", "🍻", "Unas cheves"), "dia-tacos");
+  assert.equal(ver("partido", "casual", "⚽", "La final"), "dia-tacos");
 });
 
 test("nadie comparte silla, nadie se repite y no se pierde a nadie", () => {
