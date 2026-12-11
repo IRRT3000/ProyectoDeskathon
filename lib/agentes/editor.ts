@@ -1,20 +1,12 @@
-import * as path from "node:path";
-import * as dotenv from "dotenv";
 import { generateObject } from "ai";
-import { google } from "@ai-sdk/google";
-import { actualizarEvento, CambiosEvento } from "../db";
-import { ZONA_HORARIA, type Event } from "../schema";
+import { actualizarEvento, CambiosEvento, registrarLog } from "../db";
+import { ejecutarConModelo, MODELO_GEMINI } from "../modelos";
+import { ZONA_HORARIA, type AgentLog, type Event } from "../schema";
 
 export { CambiosEvento };
 
-/**
- * Modelo del Agente Editor en un solo lugar para poder cambiarlo rápido.
- * Usa Gemini por defecto y acepta override por EDITOR_MODEL o EXTRACTOR_MODEL.
- */
-export const MODELO_EDITOR =
-  process.env.EDITOR_MODEL ||
-  process.env.EXTRACTOR_MODEL ||
-  "gemini-1.5-flash";
+/** Reexportado desde `lib/modelos.ts` (único lugar donde se define el modelo). */
+export const MODELO_EDITOR = MODELO_GEMINI;
 
 export interface ResultadoEdicion {
   evento: Event;
@@ -77,17 +69,18 @@ export function filtrarCambiosReales(
   return CambiosEvento.parse(resultado);
 }
 
-function asegurarApiKeyGoogle(): void {
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    dotenv.config({
-      path: path.resolve(process.cwd(), ".env.local"),
-      quiet: true,
-    });
-  }
-
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    throw new Error(
-      "Falta la variable GOOGLE_GENERATIVE_AI_API_KEY en .env.local. Agrégala antes de usar el Agente Editor.",
+async function registrarLogSeguro(
+  eventoId: string | undefined,
+  accion: AgentLog["action"],
+  detalle: string,
+): Promise<void> {
+  if (!eventoId) return;
+  try {
+    await registrarLog(eventoId, "anfitrion", accion, detalle);
+  } catch (logError) {
+    console.warn(
+      `[editor] No se pudo registrar log (${accion}) para evento ${eventoId}:`,
+      logError,
     );
   }
 }
@@ -105,41 +98,67 @@ export async function editarEventoConLenguajeNatural(
     throw new Error("La instrucción para editar el evento no puede estar vacía.");
   }
 
-  asegurarApiKeyGoogle();
+  await registrarLogSeguro(
+    eventoActual.id,
+    "inicio",
+    "Analizando los cambios que pediste para tu evento",
+  );
 
   const { fecha, diaSemana } = fechaHoyMexico();
 
-  const { object } = await generateObject({
-    model: google(MODELO_EDITOR),
-    schema: CambiosEvento,
-    schemaName: "CambiosEvento",
-    schemaDescription:
-      "Solo los campos del evento que el organizador pidió modificar.",
-    system: INSTRUCCIONES_EDITOR,
-    prompt: [
-      `Hoy en ${ZONA_HORARIA} es ${diaSemana} ${fecha}.`,
-      `Evento actual (JSON):`,
-      JSON.stringify(eventoActual, null, 2),
-      `Instrucción del organizador:`,
-      instruccion,
-    ].join("\n\n"),
-    temperature: 0,
-  });
+  try {
+    const { object } = await ejecutarConModelo("editor", (model) =>
+      generateObject({
+        model,
+        schema: CambiosEvento,
+        schemaName: "CambiosEvento",
+        schemaDescription:
+          "Solo los campos del evento que el organizador pidió modificar.",
+        system: INSTRUCCIONES_EDITOR,
+        prompt: [
+          `Hoy en ${ZONA_HORARIA} es ${diaSemana} ${fecha}.`,
+          `Evento actual (JSON):`,
+          JSON.stringify(eventoActual, null, 2),
+          `Instrucción del organizador:`,
+          instruccion,
+        ].join("\n\n"),
+        temperature: 0,
+      }),
+    );
 
-  const cambiosValidados = CambiosEvento.parse(object);
-  const cambiosReales = filtrarCambiosReales(eventoActual, cambiosValidados);
+    const cambiosValidados = CambiosEvento.parse(object);
+    const cambiosReales = filtrarCambiosReales(eventoActual, cambiosValidados);
 
-  if (Object.keys(cambiosReales).length === 0) {
-    return { evento: eventoActual, cambios: {} };
+    if (Object.keys(cambiosReales).length === 0) {
+      await registrarLogSeguro(
+        eventoActual.id,
+        "fin",
+        "No encontré cambios por aplicar al evento",
+      );
+      return { evento: eventoActual, cambios: {} };
+    }
+
+    const eventoActualizado = await actualizarEvento(
+      eventoActual.id,
+      cambiosReales,
+    );
+
+    await registrarLogSeguro(
+      eventoActual.id,
+      "fin",
+      `Actualicé tu evento (${Object.keys(cambiosReales).join(", ")})`,
+    );
+
+    return {
+      evento: eventoActualizado,
+      cambios: cambiosReales,
+    };
+  } catch (error) {
+    await registrarLogSeguro(
+      eventoActual.id,
+      "error",
+      "No pude aplicar los cambios al evento",
+    );
+    throw error;
   }
-
-  const eventoActualizado = await actualizarEvento(
-    eventoActual.id,
-    cambiosReales,
-  );
-
-  return {
-    evento: eventoActualizado,
-    cambios: cambiosReales,
-  };
 }

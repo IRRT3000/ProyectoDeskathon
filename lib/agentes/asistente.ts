@@ -1,17 +1,10 @@
-import * as path from "node:path";
-import * as dotenv from "dotenv";
 import { generateText } from "ai";
-import { google } from "@ai-sdk/google";
-import { countGuests, type Guest, type GuestStatus } from "../schema";
+import { registrarLog } from "../db";
+import { ejecutarConModelo, MODELO_GEMINI } from "../modelos";
+import { countGuests, type AgentLog, type Guest, type GuestStatus } from "../schema";
 
-/**
- * Modelo del Agente Asistente en un solo lugar para poder cambiarlo rápido.
- * Usa Gemini por defecto y acepta override por ASISTENTE_MODEL o EXTRACTOR_MODEL.
- */
-export const MODELO_ASISTENTE =
-  process.env.ASISTENTE_MODEL ||
-  process.env.EXTRACTOR_MODEL ||
-  "gemini-1.5-flash";
+/** Reexportado desde `lib/modelos.ts` (único lugar donde se define el modelo). */
+export const MODELO_ASISTENTE = MODELO_GEMINI;
 
 export const MENSAJE_SIN_INVITADOS =
   "Todavía no hay respuestas de invitados. Cuando empiecen a confirmar en la página o en el chat, aquí verás un resumen de quién va.";
@@ -77,17 +70,18 @@ export function prepararDatosResumen(invitados: InvitadoResumen[]) {
   };
 }
 
-function asegurarApiKeyGoogle(): void {
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    dotenv.config({
-      path: path.resolve(process.cwd(), ".env.local"),
-      quiet: true,
-    });
-  }
-
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    throw new Error(
-      "Falta la variable GOOGLE_GENERATIVE_AI_API_KEY en .env.local. Agrégala antes de usar el Agente Asistente.",
+async function registrarLogSeguro(
+  eventoId: string | undefined,
+  accion: AgentLog["action"],
+  detalle: string,
+): Promise<void> {
+  if (!eventoId) return;
+  try {
+    await registrarLog(eventoId, "anfitrion", accion, detalle);
+  } catch (logError) {
+    console.warn(
+      `[asistente] No se pudo registrar log (${accion}) para evento ${eventoId}:`,
+      logError,
     );
   }
 }
@@ -98,47 +92,69 @@ function asegurarApiKeyGoogle(): void {
  */
 export async function resumirAsistencia(
   invitados: InvitadoResumen[],
+  eventoId?: string,
 ): Promise<string> {
   if (!invitados || invitados.length === 0) {
     return MENSAJE_SIN_INVITADOS;
   }
 
-  asegurarApiKeyGoogle();
+  await registrarLogSeguro(
+    eventoId,
+    "inicio",
+    "Preparando resumen de confirmaciones",
+  );
 
   const { normalizados, totales, conAcompanantes } =
     prepararDatosResumen(invitados);
 
-  const { text } = await generateText({
-    model: google(MODELO_ASISTENTE),
-    system: INSTRUCCIONES_ASISTENTE,
-    prompt: [
-      "Totales exactos:",
-      JSON.stringify(
-        {
-          personas_que_van: totales.attending,
-          confirmados_en_web: totales.confirmed,
-          dijeron_si_en_chat: totales.saidInChat,
-          tal_vez: totales.maybe,
-          dijeron_no: totales.declined,
-          van_con_acompanantes: conAcompanantes,
-        },
-        null,
-        2,
-      ),
-      "Lista de invitados:",
-      JSON.stringify(
-        normalizados.map(({ name, status, party_size }) => ({
-          name,
-          status,
-          party_size,
-        })),
-        null,
-        2,
-      ),
-      "Redacta el párrafo resumen para el organizador.",
-    ].join("\n\n"),
-    temperature: 0.3,
-  });
+  try {
+    const { text } = await ejecutarConModelo("asistente", (model) =>
+      generateText({
+        model,
+        system: INSTRUCCIONES_ASISTENTE,
+        prompt: [
+          "Totales exactos:",
+          JSON.stringify(
+            {
+              personas_que_van: totales.attending,
+              confirmados_en_web: totales.confirmed,
+              dijeron_si_en_chat: totales.saidInChat,
+              tal_vez: totales.maybe,
+              dijeron_no: totales.declined,
+              van_con_acompanantes: conAcompanantes,
+            },
+            null,
+            2,
+          ),
+          "Lista de invitados:",
+          JSON.stringify(
+            normalizados.map(({ name, status, party_size }) => ({
+              name,
+              status,
+              party_size,
+            })),
+            null,
+            2,
+          ),
+          "Redacta el párrafo resumen para el organizador.",
+        ].join("\n\n"),
+        temperature: 0.3,
+      }),
+    );
 
-  return text.trim();
+    await registrarLogSeguro(
+      eventoId,
+      "fin",
+      "Resumen de asistencia listo",
+    );
+
+    return text.trim();
+  } catch (error) {
+    await registrarLogSeguro(
+      eventoId,
+      "error",
+      "No pude generar el resumen de asistencia",
+    );
+    throw error;
+  }
 }

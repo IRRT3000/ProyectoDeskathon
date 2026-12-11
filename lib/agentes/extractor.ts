@@ -1,16 +1,10 @@
-import * as path from "node:path";
-import * as dotenv from "dotenv";
 import { generateObject, type UserContent } from "ai";
-import { google } from "@ai-sdk/google";
 import { registrarLog } from "../db";
+import { ejecutarConModelo, MODELO_GEMINI } from "../modelos";
 import { Extraction, type AgentLog } from "../schema";
 
-/**
- * Modelo del Agente Extractor en un solo lugar para poder cambiarlo en un minuto.
- * Por defecto usa gemini-1.5-flash; se puede sobreescribir con EXTRACTOR_MODEL.
- */
-export const MODELO_EXTRACTOR =
-  process.env.EXTRACTOR_MODEL || "gemini-1.5-flash";
+/** Reexportado desde `lib/modelos.ts` (único lugar donde se define el modelo). */
+export const MODELO_EXTRACTOR = MODELO_GEMINI;
 
 export interface EntradaExtractor {
   texto?: string;
@@ -82,21 +76,6 @@ export function detectarMediaTypeImagen(buffer: Buffer): string {
   return "image/png";
 }
 
-function asegurarApiKeyGoogle(): void {
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    dotenv.config({
-      path: path.resolve(process.cwd(), ".env.local"),
-      quiet: true,
-    });
-  }
-
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    throw new Error(
-      "Falta la variable GOOGLE_GENERATIVE_AI_API_KEY en .env.local. Agrégala antes de usar el Agente Extractor.",
-    );
-  }
-}
-
 function resumirExtraccion(resultado: Extraction): string {
   const titulo = resultado.title ? `«${resultado.title}»` : "un evento";
   const n = resultado.guests.length;
@@ -137,8 +116,6 @@ export async function extraerEvento(
     );
   }
 
-  asegurarApiKeyGoogle();
-
   const content: Exclude<UserContent, string> = [];
 
   if (tieneImagen && entrada.imagenBuffer) {
@@ -169,16 +146,18 @@ export async function extraerEvento(
   );
 
   try {
-    const { object } = await generateObject({
-      model: google(MODELO_EXTRACTOR),
-      schema: Extraction,
-      schemaName: "Extraction",
-      schemaDescription:
-        "Datos estructurados de un evento y sus invitados extraídos de un chat o mensaje.",
-      system: INSTRUCCIONES_EXTRACTOR,
-      messages: [{ role: "user", content }],
-      temperature: 0,
-    });
+    const { object } = await ejecutarConModelo("extractor", (model) =>
+      generateObject({
+        model,
+        schema: Extraction,
+        schemaName: "Extraction",
+        schemaDescription:
+          "Datos estructurados de un evento y sus invitados extraídos de un chat o mensaje.",
+        system: INSTRUCCIONES_EXTRACTOR,
+        messages: [{ role: "user", content }],
+        temperature: 0,
+      }),
+    );
 
     const extraccion = Extraction.parse(object);
     await registrarLogSeguro(

@@ -5,15 +5,18 @@ import {
   AgentLog,
   Event,
   EventRow,
+  Guest,
   GuestRow,
   PanelResponse,
   PublicEvent,
+  RsvpRequest,
+  RsvpResponse,
   ZONA_HORARIA,
   countGuests,
   toNameKey,
   type AgentName,
+  type ApiError,
   type Extraction,
-  type Guest,
   type GuestStatus,
 } from "./schema";
 
@@ -21,6 +24,22 @@ const EVENT_COLUMNS =
   "id, slug, state, title, description, date, time, end_time, timezone, place_name, address, bring_items, capacity, rsvp_open, design";
 
 const EVENT_ROW_COLUMNS = `${EVENT_COLUMNS}, admin_token`;
+
+/** Error de negocio/base de datos mapeable directamente a `ApiError`. */
+export class ErrorDb extends Error {
+  readonly code: ApiError["error"]["code"];
+  readonly status: number;
+
+  constructor(
+    code: ApiError["error"]["code"],
+    message: string,
+    status: number,
+  ) {
+    super(message);
+    this.code = code;
+    this.status = status;
+  }
+}
 
 /** Campos editables de un evento (nunca permite sobreescribir id, slug ni admin_token). */
 export const CambiosEvento = Event.pick({
@@ -44,6 +63,12 @@ export interface OpcionesInvitado {
   partySize?: number;
   source?: Guest["source"];
   rsvpToken?: string | null;
+}
+
+export interface BorradorCreado {
+  id: string;
+  slug: string;
+  admin_token: string;
 }
 
 let supabaseAdmin: SupabaseClient | null = null;
@@ -90,6 +115,40 @@ export function generarSlug(titulo: string | null): string {
 
   const sufijo = randomBytes(2).toString("hex");
   return `${base || "evento"}-${sufijo}`;
+}
+
+/**
+ * Crea un borrador vacío en `events` antes de que arranquen los agentes,
+ * para que `agent_log` tenga `event_id` y el frontend pueda hacer polling en vivo.
+ */
+export async function crearBorradorVacio(): Promise<BorradorCreado> {
+  const supabase = getSupabase();
+  const slug = generarSlug(null);
+  const adminToken = randomUUID();
+
+  const { data, error } = await supabase
+    .from("events")
+    .insert({
+      slug,
+      admin_token: adminToken,
+      state: "borrador",
+      timezone: ZONA_HORARIA,
+      bring_items: [],
+      rsvp_open: true,
+    })
+    .select(EVENT_ROW_COLUMNS)
+    .single();
+
+  if (error) {
+    throw new Error(`No se pudo crear el borrador del evento: ${error.message}`);
+  }
+
+  const evento = EventRow.parse(data);
+  return {
+    id: evento.id,
+    slug: evento.slug,
+    admin_token: evento.admin_token,
+  };
 }
 
 /**
@@ -164,6 +223,61 @@ export async function guardarEvento(
   }
 
   return evento;
+}
+
+/**
+ * Reemplaza los invitados con `source = "chat"` de un borrador existente
+ * (deduplicando por `name_key`) y devuelve la lista actualizada de invitados.
+ */
+export async function reemplazarInvitadosDelChat(
+  eventoId: string,
+  invitados: Extraction["guests"],
+): Promise<Guest[]> {
+  const supabase = getSupabase();
+
+  const { error: deleteError } = await supabase
+    .from("guests")
+    .delete()
+    .eq("event_id", eventoId)
+    .eq("source", "chat");
+
+  if (deleteError) {
+    console.warn(
+      `[reemplazarInvitadosDelChat] No se pudieron limpiar invitados previos de chat:`,
+      deleteError,
+    );
+  }
+
+  const vistos = new Set<string>();
+  for (const invitado of invitados) {
+    const clave = toNameKey(invitado.name);
+    if (!clave || vistos.has(clave)) continue;
+    vistos.add(clave);
+
+    try {
+      await guardarInvitado(eventoId, invitado.name, invitado.status, {
+        partySize: invitado.party_size,
+        source: "chat",
+      });
+    } catch (guestError) {
+      console.warn(
+        `[reemplazarInvitadosDelChat] No se pudo guardar a "${invitado.name}":`,
+        guestError,
+      );
+    }
+  }
+
+  const { data, error } = await supabase
+    .from("guests")
+    .select("id, event_id, name, name_key, status, party_size, source")
+    .eq("event_id", eventoId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    throw new Error(`No se pudieron leer los invitados guardados: ${error.message}`);
+  }
+
+  return (data ?? []).map((row) => Guest.parse(row));
 }
 
 /**
@@ -372,4 +486,168 @@ export async function guardarInvitado(
   }
 
   return GuestRow.parse(data);
+}
+
+export interface DecisionRsvp {
+  existente: GuestRow | null;
+  attendingDespues: number;
+}
+
+/**
+ * Lógica pura de RSVP: valida cierre, cupo y deduplicación por `rsvp_token` o `name_key` del chat.
+ * Lanza `ErrorDb` si el evento está cerrado o el cupo no alcanza.
+ */
+export function evaluarRsvp(
+  evento: Pick<Event, "rsvp_open" | "capacity">,
+  invitadosActuales: GuestRow[],
+  solicitud: RsvpRequest,
+): DecisionRsvp {
+  if (!evento.rsvp_open) {
+    throw new ErrorDb(
+      "confirmaciones_cerradas",
+      "Ya se cerraron las respuestas para este evento.",
+      409,
+    );
+  }
+
+  const clave = toNameKey(solicitud.name);
+  const porToken = solicitud.rsvp_token
+    ? (invitadosActuales.find((g) => g.rsvp_token === solicitud.rsvp_token) ??
+      null)
+    : null;
+  const porChat =
+    porToken ??
+    invitadosActuales.find((g) => g.source === "chat" && g.name_key === clave) ??
+    null;
+
+  const otros = porChat
+    ? invitadosActuales.filter((g) => g.id !== porChat.id)
+    : invitadosActuales;
+
+  const ocupadosActuales = countGuests(invitadosActuales).attending;
+  const ocupadosOtros = countGuests(otros).attending;
+  const nuevosLugares = solicitud.status === "si" ? solicitud.party_size : 0;
+  const attendingDespues = ocupadosOtros + nuevosLugares;
+
+  if (evento.capacity !== null && solicitud.status === "si") {
+    const restantes = evento.capacity - ocupadosOtros;
+    if (solicitud.party_size > restantes) {
+      if (ocupadosActuales >= evento.capacity) {
+        if (!porChat || porChat.status !== "si") {
+          throw new ErrorDb(
+            "cupo_lleno",
+            "No encontramos tu nombre entre los que ya habían dicho que sí. Escríbelo como sales en el grupo.",
+            409,
+          );
+        }
+        throw new ErrorDb(
+          "cupo_lleno",
+          `Apartaste lugar para ${porChat.party_size}. Ya no caben más.`,
+          409,
+        );
+      }
+
+      throw new ErrorDb(
+        "cupo_lleno",
+        restantes <= 0
+          ? "Ya se llenó el cupo para este evento."
+          : restantes === 1
+            ? "Solo queda 1 lugar."
+            : `Solo quedan ${restantes} lugares.`,
+        409,
+      );
+    }
+  }
+
+  return { existente: porChat, attendingDespues };
+}
+
+/**
+ * Registra o actualiza la confirmación (RSVP) de un invitado en `/e/{slug}`.
+ * - Bloquea si `rsvp_open` es `false` o si excede `capacity`.
+ * - Si coincide `rsvp_token` o coincide `name_key` con un registro del chat (`source = "chat"`),
+ *   actualiza ese invitado en lugar de duplicarlo.
+ */
+export async function guardarRsvp(
+  slug: string,
+  solicitudCruda: RsvpRequest,
+): Promise<RsvpResponse> {
+  const solicitud = RsvpRequest.parse(solicitudCruda);
+  const supabase = getSupabase();
+
+  const { data: evento, error: eventError } = await supabase
+    .from("events")
+    .select(EVENT_COLUMNS)
+    .eq("slug", slug)
+    .eq("state", "publicado")
+    .maybeSingle();
+
+  if (eventError) {
+    throw new Error(`No se pudo consultar el evento: ${eventError.message}`);
+  }
+
+  if (!evento) {
+    throw new ErrorDb("no_encontrado", "No encontramos este evento.", 404);
+  }
+
+  const { data: guestsData, error: guestsError } = await supabase
+    .from("guests")
+    .select("id, event_id, name, name_key, status, party_size, source, rsvp_token")
+    .eq("event_id", evento.id);
+
+  if (guestsError) {
+    throw new Error(`No se pudieron leer los invitados: ${guestsError.message}`);
+  }
+
+  const invitadosActuales = (guestsData ?? []).map((g) => GuestRow.parse(g));
+  const { existente, attendingDespues } = evaluarRsvp(
+    evento,
+    invitadosActuales,
+    solicitud,
+  );
+
+  const nombreLimpio = solicitud.name.trim();
+  const clave = toNameKey(nombreLimpio);
+  const rsvpToken = existente?.rsvp_token ?? randomUUID();
+
+  if (existente) {
+    const { error: updateError } = await supabase
+      .from("guests")
+      .update({
+        name: nombreLimpio,
+        name_key: clave,
+        status: solicitud.status,
+        party_size: solicitud.party_size,
+        source: "web",
+        rsvp_token: rsvpToken,
+      })
+      .eq("id", existente.id);
+
+    if (updateError) {
+      throw new Error(
+        `No se pudo actualizar tu confirmación: ${updateError.message}`,
+      );
+    }
+  } else {
+    const { error: insertError } = await supabase.from("guests").insert({
+      event_id: evento.id,
+      name: nombreLimpio,
+      name_key: clave,
+      status: solicitud.status,
+      party_size: solicitud.party_size,
+      source: "web",
+      rsvp_token: rsvpToken,
+    });
+
+    if (insertError) {
+      throw new Error(
+        `No se pudo guardar tu confirmación: ${insertError.message}`,
+      );
+    }
+  }
+
+  return RsvpResponse.parse({
+    rsvp_token: rsvpToken,
+    attending: attendingDespues,
+  });
 }
