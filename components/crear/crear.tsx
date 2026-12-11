@@ -6,6 +6,7 @@ import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
 import base from "@/components/mesa/hoja.module.css";
 import { letra } from "@/components/mesa/letra";
+import { guardarLlave } from "@/components/panel/llave";
 import type { Answer } from "@/lib/schema";
 import {
   ErrorLegible,
@@ -96,6 +97,8 @@ export function Crear() {
       });
       trabajando = false;
       if (respuesta.published) {
+        // Antes de abrir la página: si se cierra ahí, el panel no se pierde.
+        guardarLlave(respuesta.slug, borrador.adminToken);
         router.push(`/e/${respuesta.slug}`);
       } else {
         // Lo ya contestado sigue a la vista y se vuelve a enviar junto con lo que falta.

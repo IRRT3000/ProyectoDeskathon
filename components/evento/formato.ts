@@ -14,6 +14,9 @@ export function fechaLarga(date: string): string {
   return `${parte("weekday")} ${parte("day")} de ${parte("month")}`;
 }
 
+/** "sábado 19" → "Sábado 19" */
+export const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** "17:00" → "5:00 p.m." */
 export function horaCorta(time: string): string {
   const [hora, minutos] = time.split(":");

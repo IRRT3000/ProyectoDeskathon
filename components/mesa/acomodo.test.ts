@@ -78,6 +78,33 @@ test("la ficha dice solo el primer nombre, si no se confunde con otro", () => {
   ]);
 });
 
+test("en el panel nadie cambia de silla ni de cara cuando llega o se va alguien", () => {
+  const con = (...f: [string, number][]): Familia[] =>
+    f.map(([nombre, cuantos]) => ({ nombre, cuantos, clave: nombre }));
+  const pasos = [
+    con(["Beto", 1], ["Mariana", 2], ["Chuy", 1], ["Karla", 3]),
+    con(["Pepe", 2], ["Beto", 1], ["Mariana", 2], ["Chuy", 1], ["Karla", 3]),
+    con(["Pepe", 2], ["Beto", 1], ["Mariana", 2], ["Karla", 3]),
+    con(["Pepe", 2], ["Beto", 1], ["Mariana", 2], ["Karla", 4], ["Rosa", 5]),
+    con(["Pepe", 2], ["Beto", 1], ["Mariana", 1], ["Karla", 2], ["Rosa", 5]),
+  ];
+  let { asientos } = acomodar(pasos[0]);
+  for (const familias of pasos.slice(1)) {
+    const ahora = acomodar(familias, asientos);
+    const total = familias.reduce((n, f) => n + f.cuantos, 0);
+    assert.equal(ahora.asientos.length, Math.min(total, MAXIMO));
+    assert.equal(new Set(ahora.asientos.map((a) => `${a.lado}${a.fila}`)).size, ahora.asientos.length);
+    assert.equal(new Set(ahora.asientos.map((a) => a.personaje)).size, ahora.asientos.length);
+    for (const { clave, cuantos } of familias) {
+      const ver = (lista: typeof asientos) =>
+        lista.filter((a) => a.clave === clave).map((a) => `${a.lado}${a.fila} ${a.personaje}`);
+      const antes = ver(asientos).slice(0, cuantos);
+      assert.deepEqual(ver(ahora.asientos).slice(0, antes.length), antes);
+    }
+    asientos = ahora.asientos;
+  }
+});
+
 test("existe la foto de cada pieza que se puede pedir", () => {
   const { asientos } = acomodar([{ cuantos: MAXIMO }]);
   assert.equal(asientos.length, MAXIMO);

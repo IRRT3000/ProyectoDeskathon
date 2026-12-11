@@ -33,7 +33,13 @@ const ADULTOS = [
 const CHICOS = ["colitas", "nino"];
 
 export type Lado = "izq" | "der";
-export type Familia = { nombre?: string; cuantos: number; personajes?: string[] };
+export type Familia = {
+  nombre?: string;
+  cuantos: number;
+  personajes?: string[];
+  /** Para reconocer a la misma familia cuando la mesa cambia. */
+  clave?: string;
+};
 export type Asiento = {
   personaje: string;
   lado: Lado;
@@ -42,14 +48,19 @@ export type Asiento = {
   familia: number;
   /** En qué momento se sienta. */
   orden: number;
+  clave?: string;
 };
 export type Ficha = { nombre: string; cuantos: number; lado: Lado; fila: number; familia: number };
 
 const POR_LADO = 5;
 export const MAXIMO = POR_LADO * 2;
 
-/** Sienta a cada familia junta y deja la mesa lo más corta posible. */
-export function acomodar(familias: Familia[]): {
+/**
+ * Sienta a cada familia junta y deja la mesa lo más corta posible.
+ * Con `antes`, quien ya estaba conserva su silla y su cara, y los nuevos toman las sillas libres
+ * aunque su familia quede separada: en el panel, una respuesta no debe revolver a los demás.
+ */
+export function acomodar(familias: Familia[], antes: Asiento[] = []): {
   asientos: Asiento[];
   fichas: Ficha[];
   /** Los que ya no cupieron en el dibujo. */
@@ -57,21 +68,29 @@ export function acomodar(familias: Familia[]): {
   filas: number;
 } {
   const total = familias.reduce((n, f) => n + f.cuantos, 0);
-  let libres = MAXIMO;
+  const previos = familias.map((f) =>
+    f.clave ? antes.filter((a) => a.clave === f.clave).slice(0, f.cuantos) : [],
+  );
+  let libres = MAXIMO - previos.reduce((n, p) => n + p.length, 0);
   const grupos: { familia: number; cuantos: number }[] = [];
   familias.forEach((f, familia) => {
-    const cuantos = Math.min(f.cuantos, libres);
-    libres -= cuantos;
-    if (cuantos > 0) grupos.push({ familia, cuantos });
+    const ya = previos[familia].length;
+    const nuevos = Math.min(f.cuantos - ya, libres);
+    libres -= nuevos;
+    if (ya + nuevos > 0) grupos.push({ familia, cuantos: ya + nuevos });
   });
 
-  const lugares =
-    familias.length === 1 && !familias[0].nombre
+  const lugares = previos.some((p) => p.length)
+    ? completar(grupos.map((g) => ({ ya: previos[g.familia], cuantos: g.cuantos })))
+    : familias.length === 1 && !familias[0].nombre
       ? grupos.map((g) => alternar(g.cuantos))
       : repartir(grupos.map((g) => g.cuantos));
   const asientos: Asiento[] = [];
   const fichas: Ficha[] = [];
-  const usados = new Set(familias.flatMap((f) => f.personajes ?? []));
+  const usados = new Set([
+    ...familias.flatMap((f) => f.personajes ?? []),
+    ...previos.flat().map((a) => a.personaje),
+  ]);
   const siguiente = (lista: string[]) => {
     const p = lista.find((x) => !usados.has(x));
     if (p) usados.add(p);
@@ -79,17 +98,18 @@ export function acomodar(familias: Familia[]): {
   };
 
   grupos.forEach(({ familia, cuantos }, g) => {
-    const { nombre, personajes } = familias[familia];
+    const { nombre, personajes, clave } = familias[familia];
     for (let i = 0; i < cuantos; i++) {
       const { lado, fila } = lugares[g][i];
       // En una familia de tres o más, del tercero en adelante van los niños.
       const personaje =
+        previos[familia][i]?.personaje ??
         personajes?.[i] ??
         (nombre && i >= 2 ? siguiente(CHICOS) : undefined) ??
         siguiente(ADULTOS) ??
         siguiente(CHICOS) ??
         ADULTOS[asientos.length % ADULTOS.length];
-      asientos.push({ personaje, lado, fila, familia, orden: asientos.length });
+      asientos.push({ personaje, lado, fila, familia, orden: asientos.length, clave });
     }
     if (nombre) {
       const medio = lugares[g][Math.floor((cuantos - 1) / 2)];
@@ -135,6 +155,30 @@ type Lugar = { lado: Lado; fila: number };
 /** Gente sin nombre: uno de cada lado, empezando cerca. */
 const alternar = (cuantos: number): Lugar[] =>
   Array.from({ length: cuantos }, (_, i) => ({ lado: i % 2 ? "der" : "izq", fila: i >> 1 }));
+
+/** Deja a cada quien en su silla y busca las libres más cercanas para los que faltan. */
+function completar(grupos: { ya: Lugar[]; cuantos: number }[]): Lugar[][] {
+  const libres = alternar(MAXIMO).filter(
+    (l) => !grupos.some((g) => g.ya.some((y) => y.lado === l.lado && y.fila === l.fila)),
+  );
+  return grupos.map(({ ya, cuantos }) => {
+    const suyos = ya.map(({ lado, fila }) => ({ lado, fila }));
+    // Una familia que llega completa va junta, si de un lado hay lugar para todos.
+    const lado = (["izq", "der"] as const).find(
+      (l) => libres.filter((x) => x.lado === l).length >= cuantos,
+    );
+    while (suyos.length < cuantos) {
+      const lejos = (l: Lugar) =>
+        suyos.length
+          ? Math.min(...suyos.map((s) => Math.abs(s.fila - l.fila) + (s.lado === l.lado ? 0 : 9)))
+          : l.fila + (l.lado === lado ? 0 : 9);
+      const mejor = libres.reduce((a, b) => (lejos(b) < lejos(a) ? b : a));
+      libres.splice(libres.indexOf(mejor), 1);
+      suyos.push(mejor);
+    }
+    return suyos;
+  });
+}
 
 function repartir(grupos: number[]): Lugar[][] {
   let mejor: { lados: Lado[]; largo: number } | null = null;

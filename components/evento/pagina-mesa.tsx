@@ -8,13 +8,12 @@ import base from "@/components/mesa/hoja.module.css";
 import { letra, letraGala } from "@/components/mesa/letra";
 import type { GuestStatus, PublicEvent, RsvpRequest } from "@/lib/schema";
 import { ErrorApi, responder } from "./api";
-import { enlaceMapa, fechaLarga, horaCorta, lugar } from "./formato";
+import { enlaceMapa, fechaLarga, horaCorta, lugar, mayuscula } from "./formato";
 import { Formulario } from "./formulario";
 import { guardar, useGuardado } from "./guardado";
 import css from "./pagina-mesa.module.css";
 
 const personas = (n: number) => (n === 1 ? "Ya va 1 persona" : `Ya van ${n} personas`);
-const mayuscula = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** La página del evento: una mesa en 3D con un lugar esperándote. */
 export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent }) {

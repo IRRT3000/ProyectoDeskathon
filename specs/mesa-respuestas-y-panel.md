@@ -12,7 +12,7 @@ La mesa también es el panel. Cada respuesta cambia algo que se ve en la mesa, y
 | La persona | En la mesa del organizador | En la lista |
 |---|---|---|
 | Confirmó en la página | Sentada, plato servido | "Confirmó" |
-| Lo dijo en el chat | Sentada, plato vacío | "Lo dijo en el chat" |
+| Lo dijo en el chat | Sentada, plato vacío, "sin confirmar" | En el recordatorio ([ian-5](ian-5-panel.md)) |
 | Contestó "Tal vez" | Silla vacía, separada | "Tal vez" |
 | Contestó "No puedo" | No aparece | "No puede" |
 
@@ -48,7 +48,7 @@ La mesa también es el panel. Cada respuesta cambia algo que se ve en la mesa, y
 
 ## No incluye
 
-Deshacer un cambio, pedirle a alguien que confirme, acomodar lugares a mano ni historial del chat.
+Deshacer un cambio, acomodar lugares a mano ni historial del chat.
 
 ## Dudas
 
