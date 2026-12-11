@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { fechaLarga, horaCorta, mayuscula } from "@/components/evento/formato";
+import { fechaLarga, horaCorta, lugar, mayuscula } from "@/components/evento/formato";
 import { ambienteDe } from "@/components/mesa/acomodo";
 import { PaginaMesa } from "@/components/evento/pagina-mesa";
 import { buscarEvento } from "./datos";
@@ -8,7 +8,9 @@ import { buscarEvento } from "./datos";
 export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Promise<Metadata> {
   const evento = await buscarEvento((await params).slug);
   if (!evento) return { title: "No encontramos este evento" };
-  const description = `${mayuscula(fechaLarga(evento.date))}, ${horaCorta(evento.time)}. ${evento.design.tagline}`;
+  const { nombre } = lugar(evento.place_name, evento.address);
+  // "5:00 p.m." ya termina en punto.
+  const description = `${mayuscula(fechaLarga(evento.date))}, ${horaCorta(evento.time)} ${nombre}.${evento.rsvp_open ? " Aparta tu lugar." : ""}`;
   const { ambiente, pastel } = ambienteDe(evento.design);
   const foto = ambiente === "noche" && !pastel ? "vista-posada" : "vista";
   return {
