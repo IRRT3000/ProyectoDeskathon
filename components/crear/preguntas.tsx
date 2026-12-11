@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
-import { fechaLarga, horaCorta } from "@/components/evento/formato";
+import { fechaLarga, horaCorta, lugar } from "@/components/evento/formato";
 import { comidaDeDia } from "@/components/mesa/acomodo";
 import { enfocar, irAlCampo } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
@@ -37,6 +37,13 @@ const idCampo = (field: QuestionField) => `pregunta-${field}-campo`;
 // aviso queda abajo y hay que bajar a verlo.
 const enfocarAviso = (aviso: HTMLParagraphElement | null) => aviso?.focus();
 
+/** Baja hasta "Publicar evento" sin moverle el foco a nadie. */
+function bajarA(boton: HTMLElement | null) {
+  const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Un cuadro después: si se estaba cerrando el teclado, ya cambió el alto de la pantalla.
+  requestAnimationFrame(() => boton?.scrollIntoView({ block: "center", behavior: quieto ? "auto" : "smooth" }));
+}
+
 export function Preguntas({
   borrador,
   aviso,
@@ -56,9 +63,35 @@ export function Preguntas({
   const [tocadas, setTocadas] = useState<QuestionField[]>([]);
   const { respuestas, faltan } = revisar(questions, contestado);
   const conAviso = intento ? faltan.filter((field) => !tocadas.includes(field)) : [];
+  const completo = faltan.length === 0;
+  const publicar = useRef<HTMLButtonElement>(null);
+  /** Ya bajó a "Publicar" desde que se completó: no lo repite en cada cambio. */
+  const yaBajo = useRef(completo);
+  /** Eligió una opción: falta ver, con lo nuevo ya guardado, si con eso quedó todo. */
+  const eligio = useRef(false);
+
+  function bajarSiQuedo() {
+    if (!completo || yaBajo.current) return;
+    yaBajo.current = true;
+    bajarA(publicar.current);
+  }
+
+  useEffect(() => {
+    if (!completo) yaBajo.current = false;
+    if (!eligio.current) return;
+    eligio.current = false;
+    bajarSiQuedo();
+  });
 
   const preguntaHora = questions.some((q) => q.field === "time");
   const fecha = event.date && fechaLarga(event.date);
+  // Si todavía se pregunta dónde es, el resumen no lo da por hecho.
+  const preguntaLugar = questions.some((q) => q.field === "address");
+  const donde = preguntaLugar
+    ? null
+    : event.address?.trim()
+      ? lugar(event.place_name, event.address).nombre
+      : event.place_name?.trim();
   const cuando = fecha && event.time && !preguntaHora ? `${fecha}, ${horaCorta(event.time)}` : fecha;
   const { attending } = countGuests(guests);
   const acompanados = guests.some((g) => g.status === "si" && g.party_size > 1);
@@ -74,6 +107,7 @@ export function Preguntas({
   // Si todavía no va nadie, no se dice "Ya van 0".
   const resumen = [
     cuando && `${cuando[0].toUpperCase()}${cuando.slice(1)}`.replace(/\.?$/, "."),
+    donde && donde.replace(/\.?$/, "."),
     van,
     talvez && `Tal vez: ${talvez}.`,
     no && `No puede: ${no}.`,
@@ -139,6 +173,8 @@ export function Preguntas({
               pregunta={q}
               valor={contestado[q.field] ?? SIN_CONTESTAR}
               falta={conAviso.includes(q.field)}
+              alElegir={() => (eligio.current = true)}
+              alSalir={bajarSiQuedo}
               alCambiar={(valor) => {
                 setTocadas((ya) => (ya.includes(q.field) ? ya : [...ya, q.field]));
                 alContestar(q.field, valor);
@@ -147,7 +183,7 @@ export function Preguntas({
           ))}
 
           <div className={css.publicar}>
-            <button type="submit" className={base.principal}>
+            <button ref={publicar} type="submit" className={base.principal}>
               Publicar evento
             </button>
             <p
@@ -174,11 +210,17 @@ function Pregunta({
   valor,
   falta,
   alCambiar,
+  alElegir,
+  alSalir,
 }: {
   pregunta: Question;
   valor: Valor;
   falta: boolean;
   alCambiar: (valor: Valor) => void;
+  /** Tocó una opción (no "Elegir otra"): puede ser la última que faltaba. */
+  alElegir: () => void;
+  /** Dejó el campo sin pasar a otro botón o campo. */
+  alSalir: () => void;
 }) {
   const { field, text } = pregunta;
   const suggestions = opcionesDe(pregunta);
@@ -220,7 +262,10 @@ function Pregunta({
                 type="radio"
                 name={id}
                 checked={valor.opcion === o.value}
-                onChange={() => alCambiar({ ...valor, opcion: o.value })}
+                onChange={() => {
+                  if (o.value !== OTRA) alElegir();
+                  alCambiar({ ...valor, opcion: o.value });
+                }}
                 onClick={o.value === OTRA ? abrirCampo : undefined}
                 aria-describedby={falta && !enOtra ? `${id}-falta` : undefined}
               />
@@ -248,6 +293,10 @@ function Pregunta({
           aria-invalid={falta}
           value={valor.escrito}
           onChange={(e) => alCambiar({ ...valor, escrito: e.target.value })}
+          onBlur={(e: FocusEvent<HTMLInputElement>) => {
+            // Si se fue a otro campo o al botón, no se le mueve la pantalla.
+            if (!e.relatedTarget) alSalir();
+          }}
         />
       )}
     </div>

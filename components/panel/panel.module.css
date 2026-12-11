@@ -7,6 +7,9 @@ main.panel {
   min-height: 0;
   overflow: clip auto;
   overscroll-behavior: contain;
+  /* Al bajar hasta algo (con el teclado o al enfocarlo), que quede arriba de la barra pegada abajo.
+     panel.tsx mide la barra, que cambia de alto con los ejemplos, o el pie del resultado. */
+  scroll-padding-bottom: var(--barra, 0px);
   scrollbar-width: none;
   /* Al cerrarse el teclado, la página tarda un instante en crecer: que no asome el blanco.
      Son tres porque la sombra mide lo mismo que la página, y con una sola quedaba un hueco. */
@@ -387,6 +390,12 @@ main.sola {
   .panel[data-modo="panel"] .ejemplos {
     display: none;
   }
+}
+
+/* Si aun así no caben (una mesa larga, un aviso de dos renglones), panel.tsx lo mide y en reposo
+   también se esconden. La mesa no vuelve a crecer: así la cuenta no cambia al esconderlos. */
+.panel[data-modo="panel"][data-apretado] .ejemplos {
+  display: none;
 }
 
 .panel[data-modo="panel"] .barra label {

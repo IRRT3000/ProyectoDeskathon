@@ -211,6 +211,18 @@ main.cabe :is(input, button, a) {
   margin-block: 0 0.625rem;
 }
 
+/* Al enfocar un campo, se ve completo arriba del botón, aunque salga un aviso. */
+form.formulario :is(input, button) {
+  scroll-margin-bottom: 9.5rem;
+}
+
+/* Con el teclado abierto queda poca pantalla: el botón deja de flotar y no tapa el contador. */
+@media (pointer: coarse) {
+  .formulario:has(input:not([type="radio"]):focus) .pieFormulario {
+    position: relative;
+  }
+}
+
 .cambiar {
   margin-top: 1.25rem;
 }

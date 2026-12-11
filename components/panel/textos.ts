@@ -169,6 +169,18 @@ export const porWhatsApp = (texto: string, enlace: string) =>
 /** Ideas para tocar debajo del cuadro: al tocar una, se escribe tal cual. */
 export const EJEMPLOS = ["Cámbialo a las 7", "Agrega dónde estacionarse"] as const;
 
-/** Se ven con el cuadro vacío, y no al repartir ni cuando falta la dirección: ahí no sirven. */
-export const verEjemplos = (texto: string, { repartir = false, pendiente = false } = {}) =>
-  !texto.trim() && !repartir && !pendiente;
+/** Los ejemplos para este evento: si ya es a las 7 en punto, sugiere una hora después. */
+export function ejemplosPara(hora: string | null | undefined): readonly string[] {
+  const [h, m] = (hora ?? "").split(":").map(Number);
+  if (h % 12 !== 7 || m !== 0) return EJEMPLOS;
+  return ["Cámbialo a las 8", EJEMPLOS[1]];
+}
+
+/**
+ * Se ven con el cuadro vacío, y no al repartir, cuando falta la dirección ni junto a la
+ * respuesta a una pregunta: ahí no sirven.
+ */
+export const verEjemplos = (
+  texto: string,
+  { repartir = false, pendiente = false, respuesta = false } = {},
+) => !texto.trim() && !repartir && !pendiente && !respuesta;

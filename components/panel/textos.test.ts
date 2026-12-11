@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { invitadosFalsos, panelFalso } from "@/lib/datos-falsos";
 import { interpretarUltimo } from "./llave";
-import { comoVan, direccionDeAntes, EJEMPLOS, horasClaras, invitacion, losDemas, noticia, porWhatsApp, recordatorio, titular, verEjemplos } from "./textos";
+import { comoVan, direccionDeAntes, EJEMPLOS, ejemplosPara, horasClaras, invitacion, losDemas, noticia, porWhatsApp, recordatorio, titular, verEjemplos } from "./textos";
 
 const { event } = panelFalso;
 const renglones = (g: typeof invitadosFalsos) =>
@@ -119,6 +119,17 @@ test("los ejemplos se esconden mientras hay texto y vuelven si el cuadro queda v
   // Al repartir o al dar la dirección que falta no sirven.
   assert.equal(verEjemplos("", { repartir: true }), false);
   assert.equal(verEjemplos("", { pendiente: true }), false);
+  // Junto a la respuesta a una pregunta tampoco.
+  assert.equal(verEjemplos("", { respuesta: true }), false);
   // Caben en una fila a 375 px: que no crezcan sin querer.
   assert.ok(EJEMPLOS.join("").length <= 41);
+});
+
+test("la hora del ejemplo nunca es la que ya tiene el evento", () => {
+  assert.deepEqual(ejemplosPara(null), EJEMPLOS);
+  assert.deepEqual(ejemplosPara("18:00"), EJEMPLOS);
+  assert.deepEqual(ejemplosPara("19:30"), EJEMPLOS);
+  assert.deepEqual(ejemplosPara("19:00"), ["Cámbialo a las 8", EJEMPLOS[1]]);
+  assert.deepEqual(ejemplosPara("07:00:00"), ["Cámbialo a las 8", EJEMPLOS[1]]);
+  assert.ok(ejemplosPara("19:00").join("").length <= 41);
 });

@@ -33,7 +33,7 @@ import { comoRecordar, Quienes } from "./quienes";
 import { pistaDeReparto, Reparto } from "./reparto";
 import {
   comoVan,
-  EJEMPLOS,
+  ejemplosPara,
   enlacePublico,
   horasClaras,
   invitacion,
@@ -188,6 +188,8 @@ function Abierto({
   const [regresa] = useState(mesa.invitados !== guests);
   const [novedad, setNovedad] = useState<string | null>(null);
   const [seVe, setSeVe] = useState(true);
+  /** En reposo, los ejemplos no caben sin tapar «Compartir» y «Ver la invitación». */
+  const [apretado, setApretado] = useState(false);
 
   const pagina = useRef<HTMLElement>(null);
   const marco = useRef<HTMLDivElement>(null);
@@ -276,6 +278,36 @@ function Abierto({
     observador.observe(marco.current!);
     return () => observador.disconnect();
   }, []);
+
+  // La barra (o el pie del resultado) se queda pegada abajo: al bajar hasta algo, que quede arriba de
+  // ella. Y en reposo, si con los ejemplos ya no se ven enteros «Compartir» y «Ver la invitación», se
+  // esconden los ejemplos; vuelven al abrir el cuadro.
+  useLayoutEffect(() => {
+    const p = pagina.current!;
+    const h = hoja.current!;
+    const b = barra.current!;
+    const pie = h.querySelector<HTMLElement>(`.${base.pie}`);
+    const fila = b.querySelector<HTMLElement>(`.${css.ejemplos}`);
+    const arriba = (el: HTMLElement) => {
+      let y = 0;
+      for (let e: HTMLElement | null = el; e && e !== p; e = e.offsetParent as HTMLElement | null) y += e.offsetTop;
+      return y;
+    };
+    const medirBarra = () => {
+      p.style.setProperty("--barra", `${b.offsetHeight || pie?.offsetHeight || 0}px`);
+      if (modo !== "panel") return;
+      const clave = h.querySelector<HTMLElement>(`.${css.atajos}`) ?? h.querySelector<HTMLElement>(`.${css.compartir}`);
+      if (!clave) return setApretado(false);
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      // La barra sin la fila de ejemplos, más lo que mide esa fila: así no cambia al esconderla.
+      const conEjemplos = b.offsetHeight - (fila?.offsetHeight ?? 0) + 3.375 * rem;
+      setApretado(arriba(clave) + clave.offsetHeight > p.clientHeight - conEjemplos);
+    };
+    medirBarra();
+    const observador = new ResizeObserver(medirBarra);
+    for (const el of [p, h, b, pie]) if (el) observador.observe(el);
+    return () => observador.disconnect();
+  }, [modo]);
 
   useEffect(() => {
     recordar(llaveVisto(event.slug), JSON.stringify(loVisto(mesa)));
@@ -410,7 +442,8 @@ function Abierto({
   /** Solo si todavía pueden contestar. */
   const aQuien = publicado && event.rsvp_open ? comoRecordar(dichos) : null;
   const repartir = vista.modo === "escribiendo" && vista.repartir;
-  const conEjemplos = verEjemplos(texto, { repartir: !!repartir, pendiente: !!pendiente });
+  const respuesta = vista.modo === "escribiendo" && !!vista.respuesta;
+  const conEjemplos = verEjemplos(texto, { repartir: !!repartir, pendiente: !!pendiente, respuesta });
 
   /** Escribe el ejemplo en el cuadro y deja el cursor al final, sin enviarlo. */
   function usarEjemplo(ejemplo: string) {
@@ -428,6 +461,7 @@ function Abierto({
       className={`${base.pagina} ${letra.className} ${css.panel}`}
       data-ambiente={ambiente}
       data-modo={modo}
+      data-apretado={apretado || undefined}
     >
       <div ref={marco} className={css.marco}>
         <div className={css.evento}>
@@ -606,10 +640,10 @@ function Abierto({
           <p id="falta" role="alert" className={base.falta}>
             {aviso}
           </p>
-          {/* Se pliegan, sin brincar, mientras hay texto. Al tocarlos, el campo no pierde el foco. */}
+          {/* Se pliegan, sin brincar, mientras hay texto o junto a una respuesta. Al tocarlos, el campo no pierde el foco. */}
           <div className={css.ejemplos} data-oculto={!conEjemplos || undefined} inert={!conEjemplos}>
             <div onPointerDown={(e) => e.preventDefault()}>
-              {EJEMPLOS.map((ejemplo) => (
+              {ejemplosPara(event.time).map((ejemplo) => (
                 <button key={ejemplo} type="button" onClick={() => usarEjemplo(ejemplo)}>
                   {ejemplo}
                 </button>

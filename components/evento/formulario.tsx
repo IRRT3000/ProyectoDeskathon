@@ -1,27 +1,16 @@
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { irAlCampo } from "@/components/mesa/enfocar";
 import base from "@/components/mesa/hoja.module.css";
-import type { GuestStatus, PublicEvent, RsvpRequest } from "@/lib/schema";
+import type { PublicEvent, RsvpRequest } from "@/lib/schema";
 import { fechaLarga, horaCorta } from "./formato";
 import { yaTenias } from "./guardado";
 import css from "./pagina-mesa.module.css";
+import { nombrar, OPCIONES, type Motivo } from "./respuesta";
+
+export type { Motivo };
 
 type Respuesta = Omit<RsvpRequest, "rsvp_token">;
 
-const OPCIONES: { status: GuestStatus; texto: string; titulo: string; boton: string }[] = [
-  { status: "si", texto: "Voy", titulo: "Aparta tu lugar", boton: "Apartar mi lugar" },
-  { status: "talvez", texto: "Tal vez", titulo: "Tal vez vas", boton: "Avisar que tal vez" },
-  { status: "no", texto: "No puedo", titulo: "No puedes ir", boton: "Avisar que no puedo" },
-];
-/** Quien ya había contestado, o ya había dicho que sí en el chat, no "aparta" un lugar nuevo. */
-export type Motivo = "nuevo" | "cambiar" | "confirmar";
-function nombrar(motivo: Motivo, status: GuestStatus) {
-  if (motivo === "cambiar") return { titulo: "Cambia tu respuesta", boton: "Guardar mi respuesta" };
-  if (motivo === "confirmar" && status === "si") {
-    return { titulo: "Confirma tu lugar", boton: "Confirmar mi lugar" };
-  }
-  return OPCIONES.find((o) => o.status === status)!;
-}
 const MAXIMO = 20;
 
 // Fuera del componente para que React no la repita en cada letra.
@@ -59,7 +48,21 @@ export function Formulario({
   const [intento, setIntento] = useState(false);
 
   const sinNombre = !name.trim();
-  const { titulo, boton } = nombrar(motivo, status);
+  const { titulo, boton } = nombrar(motivo, status, cuantos);
+
+  // Tocar + o − no mueve la página: ni el foco ni el teclado al cerrarse la regresan arriba.
+  const dondeIba = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const y = dondeIba.current;
+    dondeIba.current = null;
+    if (y !== null && Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+  }, [cuantos]);
+  const contar = (cambio: (n: number) => number) => {
+    dondeIba.current = window.scrollY;
+    setCuantos(cambio);
+  };
+  // Si estaba escribiendo su nombre, el teclado se queda abierto y la página no salta.
+  const sinSoltar = (e: MouseEvent) => e.preventDefault();
 
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -74,7 +77,7 @@ export function Formulario({
   }
 
   return (
-    <form onSubmit={enviar} noValidate>
+    <form onSubmit={enviar} noValidate className={css.formulario}>
       <h1 ref={llegar} tabIndex={-1} className={`${base.tituloLargo} ${css.alAbrir}`}>
         {titulo}
       </h1>
@@ -125,7 +128,8 @@ export function Formulario({
             <button
               type="button"
               aria-label="Quitar una persona"
-              onClick={() => setCuantos((n) => Math.max(1, n - 1))}
+              onMouseDown={sinSoltar}
+              onClick={() => contar((n) => Math.max(1, n - 1))}
             >
               <Signo d="M4 10h12" />
             </button>
@@ -133,7 +137,8 @@ export function Formulario({
             <button
               type="button"
               aria-label="Agregar una persona"
-              onClick={() => setCuantos((n) => Math.min(MAXIMO, n + 1))}
+              onMouseDown={sinSoltar}
+              onClick={() => contar((n) => Math.min(MAXIMO, n + 1))}
             >
               <Signo d="M4 10h12M10 4v12" />
             </button>
@@ -141,7 +146,7 @@ export function Formulario({
         </div>
       )}
 
-      <div className={base.pie}>
+      <div className={`${base.pie} ${css.pieFormulario}`}>
         {/* Junto al botón, que siempre está a la vista. */}
         <p role="alert" className={`${base.falta} ${css.aviso}`}>
           {aviso}
