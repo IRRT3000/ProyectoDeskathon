@@ -55,3 +55,16 @@ test("el Asistente recibe la pregunta como dato, con los totales, los 3 grupos y
   for (const g of invitadosDelChat) assert.ok(!prompt.includes(g.id));
   assert.ok(!armarPromptAsistente(invitadosDelChat).includes("Pregunta"));
 });
+
+test("armarPromptAsistente omite tal_vez y no_pueden cuando todos los invitados dijeron que sí", () => {
+  const soloSi = [
+    { name: "Beto", status: "si" as const, party_size: 1 },
+    { name: "Karla", status: "si" as const, party_size: 3 },
+  ];
+  const prompt = armarPromptAsistente(soloSi, "¿quién va?");
+
+  assert.ok(prompt.includes('"van"'));
+  assert.ok(prompt.includes("Karla y 2 más"));
+  assert.ok(!prompt.includes("tal_vez"));
+  assert.ok(!prompt.includes("no_pueden"));
+});
