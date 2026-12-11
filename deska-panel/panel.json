@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "description": "Sube la captura del chat y recibe la página de tu evento, con la lista de quién ya dijo que va.",
   "author": "Ian y Ricardo",
+  "icon": "icon.svg",
   "category": "productivity",
   "permissions": ["open-url"],
   "embeds": ["evento-ai-eight.vercel.app"],
