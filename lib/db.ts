@@ -600,7 +600,7 @@ export async function obtenerEventoPorToken(
 
   return PanelResponse.parse({
     event: evento,
-    guests: guestsRes.data ?? [],
+    guests: soloValidos(guestsRes.data, Guest),
     logs: logsRes.data ?? [],
   });
 }
@@ -683,6 +683,15 @@ export async function publicarEvento(
   return actual.slug;
 }
 
+/** Una fila mala (de antes de una validación) no debe tumbar el panel ni las respuestas. */
+function soloValidos<T>(filas: unknown[] | null, esquema: z.ZodType<T>): T[] {
+  return (filas ?? []).flatMap((fila) => {
+    const leida = esquema.safeParse(fila);
+    if (!leida.success) logErrorServidor("db:fila-invalida", leida.error);
+    return leida.success ? [leida.data] : [];
+  });
+}
+
 /**
  * Inserta un invitado en la tabla `guests` calculando `name_key` automáticamente.
  */
@@ -694,7 +703,7 @@ export async function guardarInvitado(
 ): Promise<GuestRow> {
   const supabase = getSupabase();
   const nombreLimpio = limpiarNombre(nombre);
-  if (!nombreLimpio) {
+  if (!nombreLimpio || !toNameKey(nombreLimpio)) {
     throw new ErrorDb("datos_invalidos", "Escribe un nombre válido.", 400);
   }
   const partySize = Math.min(20, Math.max(1, Math.round(opciones.partySize ?? 1)));
@@ -753,6 +762,10 @@ export function evaluarRsvp(
   }
 
   const clave = toNameKey(nombreLimpio);
+  // «^» o «´» pasan como nombre pero su clave queda vacía, y esa fila rompería el panel.
+  if (!clave) {
+    throw new ErrorDb("datos_invalidos", "Escribe un nombre válido.", 400);
+  }
   const porToken = solicitud.rsvp_token
     ? (invitadosActuales.find((g) => g.rsvp_token === solicitud.rsvp_token) ??
       null)
@@ -760,9 +773,10 @@ export function evaluarRsvp(
   const delChat = invitadosActuales.filter((g) => g.source === "chat");
   // «Mariana» en el chat y «Mariana López» en la página son la misma, si no hay otra Mariana.
   const parecidos = delChat.filter((g) => esLaMisma(g.name, nombreLimpio));
+  // El mismo nombre exacto es la misma persona aunque confirme desde otro celular o navegador.
   const porChat =
     porToken ??
-    delChat.find((g) => g.name_key === clave) ??
+    invitadosActuales.find((g) => g.name_key === clave) ??
     (parecidos.length === 1 ? parecidos[0] : null);
 
   if (!porChat && invitadosActuales.length >= MAX_INVITADOS_EVENTO) {
@@ -826,7 +840,7 @@ export async function guardarRsvp(
     throw new Error(`No se pudieron leer los invitados: ${guestsError.message}`);
   }
 
-  const invitadosActuales = (guestsData ?? []).map((g) => GuestRow.parse(g));
+  const invitadosActuales = soloValidos(guestsData, GuestRow);
   const { existente, attendingDespues } = evaluarRsvp(
     evento,
     invitadosActuales,

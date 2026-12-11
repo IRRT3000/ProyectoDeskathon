@@ -48,11 +48,18 @@ export async function pedir<T>(
       }),
       signal: control.signal,
     });
-    const cuerpo: unknown = await respuesta.json();
-    if (respuesta.ok) return cuerpo as T;
-    const { error } = cuerpo as Partial<ApiError>;
-    if (!error?.message) throw new Error(`La API contestó ${respuesta.status}`);
-    throw new ErrorApi(error.code, error.message);
+    if (respuesta.ok) return (await respuesta.json()) as T;
+    // Vercel puede contestar con una página en lugar de JSON (límite, tiempo agotado, archivo grande).
+    const cuerpo = (await respuesta.json().catch(() => null)) as Partial<ApiError> | null;
+    if (cuerpo?.error?.message) throw new ErrorApi(cuerpo.error.code, cuerpo.error.message);
+    const porEstado: Record<number, string> = {
+      413: "La imagen pesa demasiado. Intenta con una captura más ligera.",
+      429: "Hay mucha gente usándolo ahorita. Espera un minuto e inténtalo otra vez.",
+      504: "Tardó demasiado. Inténtalo otra vez.",
+    };
+    const mensaje = porEstado[respuesta.status];
+    if (mensaje) throw new ErrorLegible(mensaje);
+    throw new Error(`La API contestó ${respuesta.status}`);
   } finally {
     clearTimeout(reloj);
     signal?.removeEventListener("abort", cortar);

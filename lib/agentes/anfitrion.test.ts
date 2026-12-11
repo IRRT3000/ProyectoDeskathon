@@ -274,3 +274,18 @@ test("si la lista está llena, dice que no cabe en lugar de «ya estaba así»",
   );
   assert.match(respuesta.reply, /^Solo caben 12 cosas/);
 });
+
+test("si no había dirección, el lugar que dan también es la dirección", () => {
+  const { cambios, respuesta } = resolverDecision(
+    { ...eventoFalso, place_name: "El parque", address: null },
+    {
+      accion: "cambio",
+      cambios: { place_name: "Parque Metropolitano, Zapopan" },
+      reply: "Listo, es en el Parque Metropolitano.",
+      whatsapp_text: null,
+    },
+    VIERNES,
+  );
+  assert.equal(cambios.address, "Parque Metropolitano, Zapopan");
+  assert.ok(!respuesta.reply.includes(PIDE_DIRECCION));
+});

@@ -1,9 +1,9 @@
 /** Único archivo que habla con la API del panel. */
-import { CON_EJEMPLOS, ErrorApi, pedir } from "@/components/api";
+import { CON_EJEMPLOS, ErrorApi, ErrorLegible, pedir } from "@/components/api";
 import type { ChatRequest, ChatResponse, PanelResponse } from "@/lib/schema";
 import * as ejemplos from "./falsos";
 
-export { ErrorApi };
+export { ErrorApi, ErrorLegible };
 
 const ruta = (token: string) => `/api/panel/${encodeURIComponent(token)}`;
 

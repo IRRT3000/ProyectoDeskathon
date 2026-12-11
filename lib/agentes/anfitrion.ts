@@ -466,8 +466,12 @@ export function resolverDecision(
     : dicho;
 
   return {
-    // El mapa no debe seguir llevando al lugar de antes mientras dan la dirección.
-    cambios: faltaDireccion ? { ...visibles, address: lugarNuevo } : visibles,
+    // El mapa no debe seguir llevando al lugar de antes mientras dan la dirección. Y si no
+    // había ninguna («El parque» sin decir cuál), el lugar que dan es lo que se busca en el mapa.
+    cambios:
+      faltaDireccion || (lugarNuevo && !evento.address && !pedidos.address)
+        ? { ...visibles, address: lugarNuevo }
+        : visibles,
     respuesta: {
       reply: [
         frase || `Listo. ${conPunto(detalle)}`,

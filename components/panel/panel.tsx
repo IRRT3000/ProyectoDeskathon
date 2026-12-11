@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -19,7 +20,8 @@ import { letra, letraGala } from "@/components/mesa/letra";
 import { leer, recordar } from "@/components/memoria";
 import { fechaLarga, horaCorta, lugar, mayuscula } from "@/components/evento/formato";
 import type { ChatResponse, Event, Guest, PanelResponse } from "@/lib/schema";
-import { cargarPanel, ErrorApi, pedirCambio } from "./api";
+import { cargarPanel, ErrorApi, ErrorLegible, pedirCambio } from "./api";
+import { publicar } from "@/components/crear/api";
 import { Bitacora } from "./bitacora";
 import { junta, MiEnlace, Respuesta, Resultado, Trabajando, VerInvitacion } from "./cambio";
 import { Palomita, Pensando } from "./iconos";
@@ -59,7 +61,7 @@ export function Panel({ token }: { token: string }) {
       const noexiste = error instanceof ErrorApi && error.codigo === "no_encontrado";
       if (noexiste) olvidarPanel(token);
       setFallo(
-        error instanceof ErrorApi
+        error instanceof ErrorLegible
           ? { noexiste, mensaje: error.message }
           : { noexiste: false, mensaje: "Revisa tu conexión. Tu evento sigue igual." },
       );
@@ -479,7 +481,7 @@ function Abierto({
                   )}
                 </>
               ) : (
-                <p className={css.dicho}>Tu página todavía no está publicada.</p>
+                <Terminar token={token} actualizar={actualizar} />
               )}
               <div className={gala && `${letraGala.variable} ${css.titulosGala}`}>
                 {publicado && (
@@ -599,6 +601,56 @@ function Abierto({
 }
 
 /** El número brinca cuando cambia. */
+/** Si publicar se cortó (señal, pestaña cerrada), aquí se termina sin volver a empezar. */
+function Terminar({ token, actualizar }: { token: string; actualizar: () => Promise<void> }) {
+  const router = useRouter();
+  const [estado, setEstado] = useState<{ trabajando: boolean; aviso: string | null }>({
+    trabajando: false,
+    aviso: null,
+  });
+
+  async function terminar() {
+    setEstado({ trabajando: true, aviso: null });
+    try {
+      const respuesta = await publicar(token, [], {
+        signal: new AbortController().signal,
+        alAvanzar: () => {},
+      });
+      if (respuesta.published) {
+        router.push(`/e/${encodeURIComponent(respuesta.slug)}`);
+        return;
+      }
+      const falta = respuesta.questions[0]?.text ?? "Falta un dato.";
+      setEstado({ trabajando: false, aviso: `${falta} Escríbelo abajo y vuelve a intentarlo.` });
+    } catch (error) {
+      setEstado({
+        trabajando: false,
+        aviso: error instanceof ErrorLegible ? error.message : "Se cortó la conexión. Inténtalo otra vez.",
+      });
+    }
+    void actualizar();
+  }
+
+  return (
+    <>
+      <p className={css.dicho}>Tu página todavía no está publicada.</p>
+      <button
+        type="button"
+        className={`${base.principal} ${css.compartir}`}
+        aria-disabled={estado.trabajando}
+        onClick={() => !estado.trabajando && void terminar()}
+      >
+        {estado.trabajando ? "Publicando…" : "Terminar y publicar"}
+      </button>
+      {estado.aviso && (
+        <p className={css.dicho} role="status">
+          {estado.aviso}
+        </p>
+      )}
+    </>
+  );
+}
+
 function Titular({ texto, clase }: { texto: string; clase: string }) {
   const [, inicio, numero, final] = /^(\D*)(\d+)(.*)$/.exec(texto) ?? [];
   const [primero] = useState(numero);

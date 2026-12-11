@@ -12,7 +12,7 @@ import { esRecien, useLlave } from "@/components/panel/llave";
 import { enlacePublico, invitacion, porWhatsApp } from "@/components/panel/textos";
 import type { GuestStatus, PublicEvent, RsvpRequest } from "@/lib/schema";
 import { useDatos, type Dato as UnDato, type Datos } from "./al-dia";
-import { cuantosVan, ErrorApi, responder, useAlDia } from "./api";
+import { cuantosVan, ErrorApi, ErrorLegible, responder, useAlDia } from "./api";
 import { enlaceCalendario } from "./calendario";
 import { Formulario } from "./formulario";
 import { guardar, useGuardado } from "./guardado";
@@ -115,7 +115,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
         });
       } else {
         setAviso(
-          error instanceof ErrorApi
+          error instanceof ErrorLegible
             ? error.message
             : "No se pudo enviar. Revisa tu conexión e inténtalo otra vez.",
         );
