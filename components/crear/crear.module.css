@@ -19,7 +19,7 @@
   outline-offset: 3px;
 }
 
-.pagina h1:focus {
+.pagina :is(h1, .falta):focus {
   outline: none;
 }
 
@@ -76,6 +76,12 @@
   margin-top: 0.375rem;
   font-weight: 500;
   text-wrap: pretty;
+}
+
+.resumen {
+  margin-top: 0.125rem;
+  font-size: 1rem;
+  font-weight: 500;
 }
 
 .botones {
@@ -158,6 +164,10 @@
   padding-block: 1.5rem;
 }
 
+.hoja:has(form) {
+  padding-top: 1rem;
+}
+
 .pasos {
   display: flex;
   min-height: 8.5rem;
@@ -178,14 +188,106 @@
   font-weight: 800;
 }
 
-.pasos + .contorno,
-.preguntas + .contorno {
+.pasos + .contorno {
   margin-top: 1.5rem;
 }
 
-.preguntas {
+.ausentes {
+  padding: 0.25rem 1.25rem 0.75rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.renglones {
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.renglones p + p {
+  margin-top: 0.25rem;
+}
+
+.pregunta {
+  margin-top: 1rem;
+}
+
+.pregunta > :first-child {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+
+.opciones {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 0.5rem;
+}
+
+.pastilla {
+  position: relative;
+  display: flex;
+  min-height: 3rem;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0.875rem;
+  border: 2px solid var(--tinta);
+  border-radius: 1.5rem;
+  background: #fff;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pastilla input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pastilla:has(:checked) {
+  background: var(--tinta);
+  color: #fff;
+}
+
+.pastilla:has(:focus-visible) {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+
+.campo {
+  display: block;
+  width: 100%;
+  height: 3.125rem;
+  margin-top: 0.5rem;
+  padding-inline: 0.875rem;
+  border: 2px solid var(--tinta);
+  border-radius: 0;
+  background: #fff;
+}
+
+.campo::placeholder {
+  color: #5c706c;
+  opacity: 1;
+}
+
+.pregunta[data-falta="true"] :is(.pastilla, .campo) {
+  border-color: var(--rosa);
+}
+
+/* La hoja es blanca: aquí el rosa sí se lee. */
+.hoja .falta {
+  color: var(--rosa);
+}
+
+.publicar {
+  margin-top: 1.125rem;
 }

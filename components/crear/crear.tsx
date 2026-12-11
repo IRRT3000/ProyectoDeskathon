@@ -1,15 +1,25 @@
 "use client";
 
 import { Alegreya_Sans } from "next/font/google";
+import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
-import { sentados } from "@/components/mesa/gente";
 import { Mesa } from "@/components/mesa/mesa";
-import type { IntakeResponse } from "@/lib/schema";
-import { ErrorLegible, leerPlan, type Avance, type Plan } from "./api";
-import { Icono, Plato } from "./iconos";
+import type { Answer } from "@/lib/schema";
+import {
+  ErrorLegible,
+  leerPlan,
+  publicar,
+  type Avance,
+  type Borrador,
+  type Plan,
+} from "./api";
+import { enfocar } from "./enfocar";
+import { Icono } from "./iconos";
 import { reducirImagen } from "./imagen";
-import { pasos } from "./pasos";
 import { Portada } from "./portada";
+import { Preguntas } from "./preguntas";
+import { juntar, type Contestado } from "./respuestas";
+import { Trabajando } from "./trabajando";
 import css from "./crear.module.css";
 
 const letra = Alegreya_Sans({ weight: ["400", "500", "700", "800", "900"], subsets: ["latin"] });
@@ -19,18 +29,23 @@ type Estado =
   | { paso: "inicio" }
   | { paso: "escribir" }
   | { paso: "leyendo"; origen: Origen; avance: Avance }
-  | { paso: "listo"; resultado: IntakeResponse }
+  | { paso: "preguntas"; borrador: Borrador; aviso?: string }
+  | { paso: "publicando"; avance: Avance }
   | { paso: "error"; origen: Origen; mensaje: string };
 
 const SIN_AVANCE: Avance = { bitacora: [], invitados: [] };
 
-/** Al cambiar de pantalla, el lector anuncia el título nuevo en vez de perderse. */
-const enfocar = (titulo: HTMLHeadingElement | null) => titulo?.focus({ preventScroll: true });
+const mensajeDe = (error: unknown) =>
+  error instanceof ErrorLegible
+    ? error.message
+    : "Algo falló de nuestro lado. Inténtalo otra vez en un momento.";
 
 export function Crear() {
   const [estado, setEstado] = useState<Estado>({ paso: "inicio" });
   const [texto, setTexto] = useState("");
   const [falta, setFalta] = useState(false);
+  const [contestado, setContestado] = useState<Contestado>({});
+  const router = useRouter();
   const archivo = useRef<HTMLInputElement>(null);
   const trabajo = useRef<AbortController>(null);
 
@@ -47,20 +62,42 @@ export function Crear() {
     try {
       const plan = await preparar();
       control.signal.throwIfAborted();
-      const resultado = await leerPlan(plan, {
+      const borrador = await leerPlan(plan, {
         signal: control.signal,
         alAvanzar: (avance) => {
           if (!control.signal.aborted) setEstado({ paso: "leyendo", origen, avance });
         },
       });
-      if (!control.signal.aborted) ir({ paso: "listo", resultado });
-    } catch (error) {
       if (control.signal.aborted) return;
-      const mensaje =
-        error instanceof ErrorLegible
-          ? error.message
-          : "Algo falló de nuestro lado. Inténtalo otra vez en un momento.";
-      ir({ paso: "error", origen, mensaje });
+      setContestado({});
+      ir({ paso: "preguntas", borrador });
+    } catch (error) {
+      if (!control.signal.aborted) ir({ paso: "error", origen, mensaje: mensajeDe(error) });
+    }
+  }
+
+  async function publicarEvento(borrador: Borrador, respuestas: Answer[]) {
+    const control = new AbortController();
+    trabajo.current = control;
+    ir({ paso: "publicando", avance: { bitacora: [], invitados: borrador.guests } });
+    try {
+      const respuesta = await publicar(borrador.adminToken, respuestas, {
+        signal: control.signal,
+        alAvanzar: (avance) => setEstado({ paso: "publicando", avance }),
+      });
+      if (respuesta.published) {
+        router.push(`/e/${respuesta.slug}`);
+      } else {
+        // Lo ya contestado sigue a la vista y se vuelve a enviar junto con lo que falta.
+        const questions = juntar(borrador.questions, respuesta.questions);
+        ir({
+          paso: "preguntas",
+          borrador: { ...borrador, questions },
+          aviso: "Todavía falta un dato para publicar.",
+        });
+      }
+    } catch (error) {
+      ir({ paso: "preguntas", borrador, aviso: mensajeDe(error) });
     }
   }
 
@@ -182,10 +219,37 @@ export function Crear() {
       )}
 
       {estado.paso === "leyendo" && (
-        <Leyendo avance={estado.avance} origen={estado.origen} alCancelar={cancelar} />
+        <Trabajando
+          titulo={
+            estado.avance.invitados.length
+              ? "Estamos sentando a los que dijeron que sí"
+              : estado.origen === "imagen"
+                ? "Estamos leyendo tu captura"
+                : "Estamos leyendo tu plan"
+          }
+          entrada="Si falta algún dato, te lo preguntamos."
+          avance={estado.avance}
+          alCancelar={cancelar}
+        />
       )}
 
-      {estado.paso === "listo" && <Listo resultado={estado.resultado} alEmpezar={cancelar} />}
+      {estado.paso === "preguntas" && (
+        <Preguntas
+          borrador={estado.borrador}
+          aviso={estado.aviso}
+          contestado={contestado}
+          alContestar={(field, valor) => setContestado((c) => ({ ...c, [field]: valor }))}
+          alPublicar={(respuestas) => void publicarEvento(estado.borrador, respuestas)}
+        />
+      )}
+
+      {estado.paso === "publicando" && (
+        <Trabajando
+          titulo="Estamos armando la página de tu evento"
+          entrada="Al terminar se abre sola."
+          avance={estado.avance}
+        />
+      )}
 
       {estado.paso === "error" && (
         <div className={css.columna}>
@@ -237,109 +301,5 @@ export function Crear() {
         </div>
       )}
     </main>
-  );
-}
-
-function Leyendo({
-  avance,
-  origen,
-  alCancelar,
-}: {
-  avance: Avance;
-  origen: Origen;
-  alCancelar: () => void;
-}) {
-  const gente = sentados(avance.invitados);
-  const hay = gente.length > 0;
-  const renglones = pasos(avance.bitacora);
-  return (
-    <>
-      <div className={css.columna}>
-        <div className={css.margen}>
-          <h1 ref={enfocar} tabIndex={-1} className={css.titulo}>
-            {hay
-              ? "Estamos sentando a los que dijeron que sí"
-              : origen === "imagen"
-                ? "Estamos leyendo tu captura"
-                : "Estamos leyendo tu plan"}
-          </h1>
-          <p className={css.entrada}>Si falta algún dato, te lo preguntamos.</p>
-        </div>
-        <Mesa
-          key={hay ? "llena" : "vacia"}
-          personas={gente}
-          lugares={7}
-          centro={null}
-          alto={330}
-          letra={18}
-          id="leyendo"
-          entrada
-        />
-      </div>
-      <div className={css.hoja}>
-        <div className={`${css.columna} ${css.margen}`}>
-          <ul role="status" className={css.pasos}>
-            {renglones.map((paso) => (
-              <li key={paso.agente}>
-                <Plato listo={paso.listo} />
-                <div>
-                  <strong>{paso.agente}</strong>
-                  <p>{paso.detalle}</p>
-                </div>
-              </li>
-            ))}
-            {!renglones.length && (
-              <li>
-                <Plato listo={false} />
-                <p>Preparando todo</p>
-              </li>
-            )}
-          </ul>
-          <button type="button" className={css.contorno} onClick={alCancelar}>
-            Cancelar
-          </button>
-        </div>
-      </div>
-    </>
-  );
-}
-
-/** Provisional: ian-3 pone aquí las preguntas. */
-function Listo({ resultado, alEmpezar }: { resultado: IntakeResponse; alEmpezar: () => void }) {
-  const gente = sentados(resultado.guests);
-  const faltan = resultado.questions.length;
-  return (
-    <>
-      <div className={css.columna}>
-        <div className={css.margen}>
-          <h1 ref={enfocar} tabIndex={-1} className={css.titulo}>
-            {resultado.event.title ?? "Ya casi está tu evento"}
-          </h1>
-          <p className={css.entrada}>
-            {gente.length === 1 ? "Ya va 1 persona." : `Ya van ${gente.length} personas.`}
-          </p>
-        </div>
-        <Mesa personas={gente} centro="botana" alto={300} letra={17} id="listo" />
-      </div>
-      <div className={css.hoja}>
-        <div className={`${css.columna} ${css.margen}`}>
-          <h2 className={css.subtitulo}>
-            {faltan === 0
-              ? "Ya está todo para publicarlo"
-              : faltan === 1
-                ? "Falta 1 dato"
-                : `Faltan ${faltan} datos`}
-          </h2>
-          <ul className={css.preguntas}>
-            {resultado.questions.map((q) => (
-              <li key={q.field}>{q.text}</li>
-            ))}
-          </ul>
-          <button type="button" className={css.contorno} onClick={alEmpezar}>
-            Empezar de nuevo
-          </button>
-        </div>
-      </div>
-    </>
   );
 }
