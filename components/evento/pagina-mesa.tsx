@@ -139,6 +139,8 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
     });
   const formulario = contestando && (
     <Formulario
+      evento={evento}
+      tenia={guardado}
       motivo={guardado ? "cambiar" : evento.full ? "confirmar" : "nuevo"}
       inicial={{
         ...guardado,

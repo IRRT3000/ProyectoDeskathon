@@ -45,3 +45,17 @@ export function leToca(cosas: string[], nombre: string): string[] {
     .filter(({ de }) => de.some((quien) => yo.some((n) => esLaMisma(quien, n))))
     .map(({ cosa }) => cosa);
 }
+
+/** Separa "Una silla, Pan (Beto, Karla)" sin cortar lo que va entre paréntesis. */
+const partir = (lista: string) =>
+  lista
+    .split(/\s*,\s*(?![^()]*\))/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+/** Lo que estaba en la lista de antes y ya no está. "Hielo" sigue si ahora dice "Hielo (Beto)". */
+export function seQuitaron(antes: string, ahora: string): string[] {
+  const clave = (texto: string) => plano(leerCosa(texto).cosa);
+  const quedan = new Set(partir(ahora).map(clave));
+  return partir(antes).filter((texto) => !quedan.has(clave(texto)));
+}

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { eventoPublicoFalso } from "@/lib/datos-falsos";
 import { ErrorApi, responder } from "./api";
 import { enlaceMapa, fechaLarga, horaCorta, lugar } from "./formato";
-import { interpretar } from "./guardado";
+import { interpretar, yaTenias } from "./guardado";
 
 test("la fecha no cambia de día en ninguna zona horaria", () => {
   const original = process.env.TZ;
@@ -74,4 +74,11 @@ test("el celular recuerda a los acompañantes aunque cambie de opinión", () => 
   assert.equal(interpretar(JSON.stringify(cambio))?.cuantos, 3);
   // Una respuesta guardada antes de este cambio sigue sirviendo.
   assert.equal(interpretar(JSON.stringify({ ...cambio, cuantos: undefined }))?.name, "Ana");
+});
+
+test("al cambiar su respuesta, ve lo que ya tenía", () => {
+  assert.equal(yaTenias({ status: "si", party_size: 2 }), "Ya tienes lugar para 2. Cambia lo que quieras.");
+  assert.equal(yaTenias({ status: "si", party_size: 1 }), "Ya tienes tu lugar. Cambia lo que quieras.");
+  assert.equal(yaTenias({ status: "talvez", party_size: 1 }), "Dijiste que tal vez. Cambia lo que quieras.");
+  assert.equal(yaTenias({ status: "no", party_size: 1 }), "Dijiste que no puedes. Cambia lo que quieras.");
 });

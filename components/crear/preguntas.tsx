@@ -52,24 +52,40 @@ export function Preguntas({
 }) {
   const { event, guests, questions } = borrador;
   const [intento, setIntento] = useState(false);
+  /** Las que cambiaron desde que tocó "Publicar": su aviso ya no se enseña. */
+  const [tocadas, setTocadas] = useState<QuestionField[]>([]);
   const { respuestas, faltan } = revisar(questions, contestado);
+  const conAviso = intento ? faltan.filter((field) => !tocadas.includes(field)) : [];
 
   const preguntaHora = questions.some((q) => q.field === "time");
   const fecha = event.date && fechaLarga(event.date);
   const cuando = fecha && event.time && !preguntaHora ? `${fecha}, ${horaCorta(event.time)}` : fecha;
   const { attending } = countGuests(guests);
   const acompanados = guests.some((g) => g.status === "si" && g.party_size > 1);
+  const van =
+    attending > 0 &&
+    `${attending === 1 ? "Ya va 1" : `Ya van ${attending}`}${acompanados ? ", con acompañantes." : "."}`;
   const nombres = (status: "talvez" | "no") =>
     guests
       .filter((g) => g.status === status)
       .map((g) => g.name)
       .join(", ");
   const [talvez, no] = [nombres("talvez"), nombres("no")];
+  // Si todavía no va nadie, no se dice "Ya van 0".
+  const resumen = [
+    cuando && `${cuando[0].toUpperCase()}${cuando.slice(1)}`.replace(/\.?$/, "."),
+    van,
+    talvez && `Tal vez: ${talvez}.`,
+    no && `No puede: ${no}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (faltan.length) {
       setIntento(true);
+      setTocadas([]);
       irAlCampo(
         document.getElementById(idCampo(faltan[0])) ??
           e.currentTarget.querySelector<HTMLInputElement>(`[data-campo="${faltan[0]}"] input`),
@@ -110,16 +126,10 @@ export function Preguntas({
           <h1 ref={aviso ? undefined : enfocar} tabIndex={-1} className={base.tituloLargo}>
             {event.title ?? "Ya casi está tu evento"}
           </h1>
-          <p className={css.resumen}>
-            {cuando && `${cuando[0].toUpperCase()}${cuando.slice(1)}`.replace(/\.?$/, ". ")}
-            {attending === 1 ? "Ya va 1" : `Ya van ${attending}`}
-            {acompanados ? ", con acompañantes." : "."}
-            {talvez && ` Tal vez: ${talvez}.`}
-            {no && ` No puede: ${no}.`}
-          </p>
+          {resumen && <p className={css.resumen}>{resumen}</p>}
           {questions.length > 0 && (
             <p className={css.necesita}>
-              El Verificador solo necesita {questions.length === 1 ? "1 dato" : `${questions.length} datos`}:
+              Para terminar necesito {questions.length === 1 ? "1 cosa" : `${questions.length} cosas`}:
             </p>
           )}
 
@@ -128,8 +138,11 @@ export function Preguntas({
               key={q.field}
               pregunta={q}
               valor={contestado[q.field] ?? SIN_CONTESTAR}
-              falta={intento && faltan.includes(q.field)}
-              alCambiar={(valor) => alContestar(q.field, valor)}
+              falta={conAviso.includes(q.field)}
+              alCambiar={(valor) => {
+                setTocadas((ya) => (ya.includes(q.field) ? ya : [...ya, q.field]));
+                alContestar(q.field, valor);
+              }}
             />
           ))}
 
@@ -147,7 +160,7 @@ export function Preguntas({
             </p>
             {/* Cada pregunta enseña lo suyo; quien no ve la pantalla lo oye todo junto. */}
             <p role="alert" className="sr-only">
-              {intento && faltan.length ? avisoDeFalta(faltan) : null}
+              {conAviso.length ? avisoDeFalta(conAviso) : null}
             </p>
           </div>
         </form>

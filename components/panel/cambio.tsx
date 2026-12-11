@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { esGenerico } from "@/components/evento/formato";
+import { seQuitaron } from "@/components/evento/reparto";
 import { enfocar } from "@/components/mesa/enfocar";
 import base from "@/components/mesa/hoja.module.css";
 import type { ChatResponse, Event } from "@/lib/schema";
@@ -10,6 +11,12 @@ import css from "./panel.module.css";
 import globo from "./quienes.module.css";
 
 const ES_HORA = /^\d{1,2}:\d{2} [ap]\.m\.$/;
+
+/** En «Qué llevar» solo se tacha lo que se quitó: lo que sigue en la lista no se ve como borrado. */
+function deAntes({ label, before, after }: ChatResponse["changes"][number]): string | null {
+  if (!before || label !== "Qué llevar") return before;
+  return seQuitaron(before, after).join(", ") || null;
+}
 
 /** Para que "5:00" no quede en un renglón y "p.m." en otro. */
 export const junta = (texto: string) => texto.replace(/ (?=[ap]\.m\.)/g, " ");
@@ -62,7 +69,9 @@ export function Resultado({
   /** Abre la barra para escribir la dirección que falta. */
   alDarDireccion: () => void;
 }) {
-  const [primero, ...otros] = changes.filter((c) => c.before !== c.after);
+  const [primero, ...otros] = changes
+    .filter((c) => c.before !== c.after)
+    .map((c) => ({ ...c, before: deAntes(c) }));
   // El cupo y "Casa del organizador" no salen en la invitación.
   const noSeVe = changes.every(
     (c) => c.label === "Cupo" || (c.label === "Lugar" && esGenerico(c.after) && evento.address !== c.after),

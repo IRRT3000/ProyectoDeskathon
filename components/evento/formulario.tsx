@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { irAlCampo } from "@/components/mesa/enfocar";
 import base from "@/components/mesa/hoja.module.css";
-import type { GuestStatus, RsvpRequest } from "@/lib/schema";
+import type { GuestStatus, PublicEvent, RsvpRequest } from "@/lib/schema";
+import { fechaLarga, horaCorta } from "./formato";
+import { yaTenias } from "./guardado";
 import css from "./pagina-mesa.module.css";
 
 type Respuesta = Omit<RsvpRequest, "rsvp_token">;
@@ -30,6 +32,8 @@ const llegar = (titulo: HTMLHeadingElement | null) => {
 };
 
 export function Formulario({
+  evento,
+  tenia,
   motivo,
   inicial,
   enviando,
@@ -37,6 +41,10 @@ export function Formulario({
   alEnviar,
   alCancelar,
 }: {
+  /** Para que se vea a qué evento contesta. */
+  evento: Pick<PublicEvent, "title" | "date" | "time">;
+  /** Lo que ya había contestado, si ya contestó antes. */
+  tenia: Pick<Respuesta, "status" | "party_size"> | null;
   motivo: Motivo;
   inicial: Partial<Respuesta> & Pick<Respuesta, "status">;
   enviando: boolean;
@@ -70,6 +78,10 @@ export function Formulario({
       <h1 ref={llegar} tabIndex={-1} className={`${base.tituloLargo} ${css.alAbrir}`}>
         {titulo}
       </h1>
+      <p className={css.ayuda}>
+        {evento.title}, {fechaLarga(evento.date)}, {horaCorta(evento.time)}
+      </p>
+      {tenia && <p className={css.ayuda}>{yaTenias(tenia)}</p>}
       <div role="radiogroup" aria-label="¿Vas a ir?" className={css.respuestas}>
         {OPCIONES.map((o) => (
           <label key={o.status} className={base.pastilla}>
