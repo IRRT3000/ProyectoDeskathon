@@ -98,6 +98,7 @@ function recortar(texto: string, max: number): string {
 /** Lo que escribió la IA, listo para la bitácora: sin códigos, corto y con un solo punto. */
 export function fraseCorta(texto: string, max: number): string {
   const limpio = texto
+    .replace(/\p{Cf}/gu, "")
     .replace(/\s*\(?#[0-9a-f]{3,8}\b\)?/gi, "")
     .replace(/\b(headline|tagline|subt[ií]tulo)\b/gi, "texto")
     .replace(/\btexto (?:y|o|ni) (?:en )?(?:(?:el|la) )?texto\b/gi, "texto")

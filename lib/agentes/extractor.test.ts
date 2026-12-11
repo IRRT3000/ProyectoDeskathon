@@ -93,9 +93,9 @@ test("limpiarExtraccion no publica nombres de invitados, pero sí los detalles",
   const { bring_items } = limpiarExtraccion({
     ...extraccionEsperada,
     guests: [{ name: "Beto", status: "si", party_size: 1 }],
-    bring_items: ["Hielo (Beto)", "Refresco (Karla y beto)", "Silla (plegable)"],
+    bring_items: ["Hielo (Beto)", "Refresco (Karla y beto)", "Pan (Pepe)", "Silla (plegable)"],
   });
-  assert.deepEqual(bring_items, ["Hielo", "Refresco", "Silla, plegable"]);
+  assert.deepEqual(bring_items, ["Hielo", "Refresco", "Pan", "Silla, plegable"]);
 });
 
 test("resumirExtraccion cuenta personas y se lee natural", () => {

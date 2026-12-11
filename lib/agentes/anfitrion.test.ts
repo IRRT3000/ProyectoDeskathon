@@ -144,6 +144,13 @@ test("si cambia el lugar sin dirección, no deja la de antes y la pide", () => {
     ["Lugar"],
   );
   assert.ok(respuesta.reply.endsWith(PIDE_DIRECCION));
+  assert.equal(
+    resolver(
+      { place_name: "Terraza de Pau" },
+      { reply: "Listo, ahora es en la terraza de Pau. La dirección sigue igual." },
+    ).respuesta.reply,
+    `Listo, ahora es en la terraza de Pau. ${PIDE_DIRECCION}`,
+  );
 
   const completa = resolver({
     place_name: "Terraza de Pau",
@@ -229,4 +236,41 @@ test("el calendario rodea la fecha del evento y no trae días pasados", () => {
     calendarioDelEvento(fecha, "2026-12-11").split("\n").length;
   assert.equal(largo("2026-12-30"), 22);
   assert.equal(largo(null), 15);
+});
+
+test("ponerle nombre al lugar o repetir la dirección no borra la dirección buena", () => {
+  const address = "Av. Vallarta 1234, Guadalajara";
+  const pedir = (evento: typeof eventoFalso, cambios: DecisionAnfitrion["cambios"]) =>
+    resolverDecision(
+      evento,
+      { accion: "cambio", cambios, reply: "Listo.", whatsapp_text: null },
+      VIERNES,
+    );
+  const sinNombre = pedir(
+    { ...eventoFalso, place_name: null, address },
+    { place_name: "Terraza Luna" },
+  );
+  assert.deepEqual(sinNombre.cambios, { place_name: "Terraza Luna" });
+  assert.doesNotMatch(sinNombre.respuesta.reply, /dirección/);
+
+  const misma = pedir(
+    { ...eventoFalso, address },
+    { place_name: "Terraza Luna", address },
+  );
+  assert.equal(misma.cambios.address, undefined);
+});
+
+test("si la lista está llena, dice que no cabe en lugar de «ya estaba así»", () => {
+  const llena = Array.from({ length: 12 }, (_, i) => `Cosa ${i + 1}`);
+  const { respuesta } = resolverDecision(
+    { ...eventoFalso, bring_items: llena },
+    {
+      accion: "cambio",
+      cambios: { bring_items: [...llena, "Refresco"] },
+      reply: "Listo.",
+      whatsapp_text: null,
+    },
+    VIERNES,
+  );
+  assert.match(respuesta.reply, /^Solo caben 12 cosas/);
 });

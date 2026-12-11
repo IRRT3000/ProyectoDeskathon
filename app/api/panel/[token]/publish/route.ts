@@ -46,14 +46,6 @@ export async function POST(
       );
     }
 
-    // Si ya está publicado (doble toque o reintento), el enlace es el mismo y no se gasta IA.
-    if (panel.event.state === "publicado" && panel.event.design) {
-      return respuestaJson(
-        PublishResponse.parse({ published: true, slug: panel.event.slug }),
-        200,
-      );
-    }
-
     await verificarTopeLogsEvento(panel.event.id);
 
     let rawBody: unknown;
@@ -107,6 +99,14 @@ export async function POST(
       Object.keys(cambios).length > 0
         ? await actualizarEvento(panel.event.id, cambios)
         : panel.event;
+
+    // Si ya está publicado (doble toque o reintento), el enlace es el mismo y no se gasta IA.
+    if (panel.event.state === "publicado" && panel.event.design) {
+      return respuestaJson(
+        PublishResponse.parse({ published: true, slug: panel.event.slug }),
+        200,
+      );
+    }
 
     // `desdeExtractor: false`: acepta respuestas directas del usuario como "Mi casa" o "Casa".
     const { questions } = await verificarEvento(eventoConRespuestas, {

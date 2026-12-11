@@ -185,3 +185,27 @@ test("resolverFecha pregunta si dicen solo el día de la semana y es el mismo de
   assert.equal(resolverFecha({ ...when, next_week: true }, sabado).date, "2026-12-19");
   assert.equal(resolverFecha({ ...when, weekday: "domingo" }, sabado).date, "2026-12-13");
 });
+
+test("resolverFecha sin año: si acaba de pasar pregunta; si fue hace meses, es el próximo año", () => {
+  const viernes = new Date("2026-12-11T10:00:00-06:00");
+  const dia = (day: number, month: number) =>
+    resolverFecha(
+      {
+        literal: `${day}/${month}`,
+        weekday: null,
+        next_week: false,
+        days_from_today: null,
+        day,
+        month,
+        year: null,
+        time: null,
+        end_time: null,
+        time_assumed: false,
+      },
+      viernes,
+    );
+  assert.deepEqual(dia(10, 12), { date: null, yaPaso: true, noCuadra: false });
+  assert.equal(dia(2, 1).date, "2027-01-02");
+  assert.equal(dia(15, 6).date, "2027-06-15");
+  assert.equal(dia(11, 12).date, "2026-12-11");
+});

@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { esLaMisma } from "@/components/evento/reparto";
 import type { z } from "zod";
 import {
   AgentLog,
@@ -753,10 +754,13 @@ export function evaluarRsvp(
     ? (invitadosActuales.find((g) => g.rsvp_token === solicitud.rsvp_token) ??
       null)
     : null;
+  const delChat = invitadosActuales.filter((g) => g.source === "chat");
+  // «Mariana» en el chat y «Mariana López» en la página son la misma, si no hay otra Mariana.
+  const parecidos = delChat.filter((g) => esLaMisma(g.name, nombreLimpio));
   const porChat =
     porToken ??
-    invitadosActuales.find((g) => g.source === "chat" && g.name_key === clave) ??
-    null;
+    delChat.find((g) => g.name_key === clave) ??
+    (parecidos.length === 1 ? parecidos[0] : null);
 
   if (!porChat && invitadosActuales.length >= MAX_INVITADOS_EVENTO) {
     throw new ErrorDb("cupo_lleno", MENSAJE_CUPO_LLENO, 403);

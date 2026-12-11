@@ -1,5 +1,6 @@
 import { generateText, Output, type UserContent } from "ai";
 import { z } from "zod";
+import { leerCosa } from "@/components/evento/reparto";
 import {
   ErrorDb,
   limpiarNombre,
@@ -12,7 +13,6 @@ import {
   Extraction,
   Guest,
   countGuests,
-  toNameKey,
   type AgentLog,
 } from "../schema";
 import {
@@ -80,7 +80,7 @@ Reglas estrictas:
    - end_time: formato 24 horas "HH:MM" solo si mencionan hora de término; si no, null.
    - Si no mencionan ninguna fecha ni hora, when = null.
 6. Lugar (place_name y address):
-   - place_name: cómo le llaman al lugar en el chat (por ejemplo "El parque", "Casa de Beto"). Si no mencionan lugar, null.
+   - place_name: cómo le llaman al lugar en el chat (por ejemplo "El parque", "Casa de Beto"). Si quien organiza dice "en mi casa", escribe "Mi casa"; si lo dice otra persona del chat, "Casa de" y su nombre. Nunca escribas "organizador". Si no mencionan lugar, null.
    - address: dirección real o nombre propio completo que Google Maps pueda ubicar (calle, número, colonia, o nombre único de un lugar). Un lugar genérico como "el parque", "mi casa" o "la oficina" NO es una dirección: en ese caso address DEBE ser null.
 7. Qué llevar (bring_items): lista corta de cosas que le pidieron llevar a todo el grupo (por ejemplo ["Una silla"]). Solo cosas: "vestir de negro" va en la descripción. No incluyas lo que una persona ofreció llevar ("yo llevo el hielo") ni nombres de personas. Si no pidieron nada, [].
 8. Cupo (capacity): número entero positivo solo si mencionan un límite máximo de personas; si no, null.
@@ -133,14 +133,10 @@ export function limpiarExtraccion(cruda: ExtraccionIA): Extraction {
     .slice(0, MAX_INVITADOS_EVENTO);
 
   // Un nombre solo sale en la invitación si quien organiza lo reparte, no porque venga en el chat.
-  const nombres = new Set(guestsLimpios.map((g) => toNameKey(g.name)));
+  const nombres = guestsLimpios.map((g) => g.name);
   const bringLimpios = cruda.bring_items
     .map((item) =>
-      item.trim().replace(/\s*\(([^()]*)\)$/, (_, dentro: string) =>
-        dentro.split(/,| y | e /).some((n) => nombres.has(toNameKey(n)))
-          ? ""
-          : `, ${dentro.trim()}`,
-      ),
+      leerCosa(item, nombres).cosa.replace(/\s*\(([^()]*)\)$/, ", $1"),
     )
     .map((item) => recortar(item, 80))
     .filter((item) => item.length > 0)

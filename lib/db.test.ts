@@ -207,3 +207,20 @@ test("con el cupo por debajo, quien ya dijo que sí confirma sus lugares y nadie
 test("generarSlug no deja doble guion al recortar un título largo", () => {
   assert.doesNotMatch(generarSlug(`${"a".repeat(49)} fiesta`), /--/);
 });
+
+test("quien confirma con apellido es la misma persona del chat, si no hay otra igual", () => {
+  const evento = { rsvp_open: true, capacity: 5 };
+  const solicitud = { name: "Mariana López", status: "si" as const, party_size: 2, rsvp_token: null };
+  const res = evaluarRsvp(evento, INVITADOS_BASE, solicitud);
+  assert.equal(res.existente?.id, INVITADOS_BASE[0].id);
+  assert.equal(res.attendingDespues, 5);
+
+  const dos = [
+    { ...INVITADOS_BASE[0], name: "Mariana L", name_key: "mariana l" },
+    { ...INVITADOS_BASE[0], id: "00000000-0000-4000-8000-000000000003", name: "Mariana R", name_key: "mariana r" },
+  ];
+  assert.equal(
+    evaluarRsvp({ rsvp_open: true, capacity: null }, dos, { ...solicitud, name: "Mariana" }).existente,
+    null,
+  );
+});

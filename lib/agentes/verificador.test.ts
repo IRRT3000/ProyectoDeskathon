@@ -115,6 +115,7 @@ test("una frase de fecha muy larga no rompe las preguntas", () => {
 
 test("fraseRegreso es corta, sin palabras raras y con un solo punto", () => {
   assert.equal(fraseRegreso("Quita la música.."), "Quita la música.");
+  assert.equal(fraseRegreso("Quita la música.\u200B"), "Quita la música.");
   assert.equal(
     fraseRegreso("La tagline dice «esta noche», pero es a las 5:00 p.m."),
     "El texto dice «esta noche», pero es a las 5:00 p.m.",

@@ -161,6 +161,10 @@ export function resolverFecha(
     } else if (when.year === null && when.month !== null) {
       const candidato: PartesFecha = { year, month, day: when.day };
       if (compararFechas(candidato, hoy) < 0) {
+        // «El 5 de diciembre» dicho el 11 es un chat viejo, no un plan para dentro de un año.
+        if (compararFechas(candidato, sumarDias(hoy, -60)) >= 0) {
+          return { date: null, yaPaso: true, noCuadra: false };
+        }
         year += 1;
       }
     }

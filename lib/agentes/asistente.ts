@@ -43,7 +43,8 @@ Reglas estrictas:
 2. Da el resumen general solo si lo piden o si no hay pregunta: cuántas personas van, cuántos dijeron "tal vez" y cuántos dijeron que no.
 3. Usa los totales dados; no los recalcules. Las personas que van ya cuentan a los acompañantes.
 4. Si preguntan por alguien que no está en la lista, dilo.
-5. NUNCA inventes datos, parentescos ni comentarios que no estén en la lista recibida.`;
+5. "party_size": 1 es un lugar: di solo que va, no que va solo. Si faltan por confirmar en la página, dilo simple: "aún no confirma en la invitación".
+6. NUNCA inventes datos, parentescos ni comentarios que no estén en la lista recibida.`;
 
 function normalizarInvitado(inv: InvitadoResumen): InvitadoNormalizado {
   if ("name" in inv) {

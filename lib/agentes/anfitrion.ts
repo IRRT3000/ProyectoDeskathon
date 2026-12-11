@@ -421,9 +421,11 @@ export function resolverDecision(
   }
 
   const lugarNuevo = visibles.place_name;
+  // Ponerle nombre a un lugar que no tenía no es mudarse: la dirección sigue siendo buena.
   const faltaDireccion =
     !!lugarNuevo &&
-    !visibles.address &&
+    !!evento.place_name &&
+    !pedidos.address &&
     !!evento.address &&
     !plano(evento.address).startsWith(
       plano(lugarNuevo).replace(/^(?:el|la|los|las) /, ""),
@@ -435,28 +437,40 @@ export function resolverDecision(
         pedidos[campo] === null && !(campo === "address" && faltaDireccion),
     );
 
+  const sobran =
+    ordenarReparto(decision.cambios.bring_items ?? [], invitados).length >
+    MAX_COSAS;
   const changes = formatearCambiosEvento(evento, visibles);
   if (changes.length === 0) {
     return sinCambios(
-      quisoQuitar ? `${NO_SE_QUITA} Dime cuál es el nuevo.` : YA_ESTABA_ASI,
+      quisoQuitar
+        ? `${NO_SE_QUITA} Dime cuál es el nuevo.`
+        : sobran
+          ? `Solo caben ${MAX_COSAS} cosas por llevar. Dime cuál quito.`
+          : YA_ESTABA_ASI,
       "No había nada que cambiar",
     );
   }
 
-  const sobran =
-    ordenarReparto(decision.cambios.bring_items ?? [], invitados).length >
-    MAX_COSAS;
   const detalle = fraseCambios(visibles);
   const afectaInvitados = (
     Object.keys(visibles) as Array<keyof CambiosEditables>
   ).some((k) => CAMPOS_QUE_AFECTAN_INVITADOS.has(k));
+
+  // «La dirección sigue igual» no es cierto: se cambia por el lugar nuevo y se pregunta al final.
+  const frase = faltaDireccion
+    ? dicho
+        .split(/(?<=[.!?])\s+/)
+        .filter((oracion) => !/direcci[oó]n/i.test(oracion))
+        .join(" ")
+    : dicho;
 
   return {
     // El mapa no debe seguir llevando al lugar de antes mientras dan la dirección.
     cambios: faltaDireccion ? { ...visibles, address: lugarNuevo } : visibles,
     respuesta: {
       reply: [
-        dicho || `Listo. ${conPunto(detalle)}`,
+        frase || `Listo. ${conPunto(detalle)}`,
         sobran && `Solo caben ${MAX_COSAS} cosas por llevar.`,
         quisoQuitar && NO_SE_QUITA,
         faltaDireccion && PIDE_DIRECCION,
