@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 // cacheComponents queda apagado a propósito: casi todas nuestras páginas
 // muestran datos en vivo y no ganan nada con esa capa de caché.
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL:
+      process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "",
+  },
   // Sin X-Frame-Options: Deska muestra la app dentro de su panel.
   async headers() {
     const privado = [

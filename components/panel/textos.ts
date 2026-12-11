@@ -1,4 +1,5 @@
 import { fechaLarga, horaCorta, lugar, plano } from "@/components/evento/formato";
+import { construirEnlaceEvento, reemplazarLocalhostEnTexto } from "@/lib/url";
 import { corto } from "@/components/mesa/acomodo";
 import { countGuests, type ChatResponse, type Event, type Guest } from "@/lib/schema";
 
@@ -160,11 +161,12 @@ export const horasClaras = (texto: string) =>
     )
     .replace(/(\d)\s?([ap])(?:m|\.\s?m)(?!\p{L})\.?/giu, (_, n: string, cual: string) => `${n} ${cual.toLowerCase()}.m.`);
 
-/** La dirección pública. Nunca sale de la dirección de la pantalla: ahí va la llave del panel. */
-export const enlacePublico = (origen: string, slug: string) => `${origen}/e/${slug}`;
+/** La dirección pública. Nunca sale de la dirección de la pantalla ni usa localhost. */
+export const enlacePublico = (origen: string, slug: string) =>
+  construirEnlaceEvento(slug, origen);
 
 export const porWhatsApp = (texto: string, enlace: string) =>
-  `https://wa.me/?text=${encodeURIComponent(`${texto}\n${enlace}`)}`;
+  `https://wa.me/?text=${encodeURIComponent(`${reemplazarLocalhostEnTexto(texto)}\n${reemplazarLocalhostEnTexto(enlace)}`)}`;
 
 /** Ideas para tocar debajo del cuadro: al tocar una, se escribe tal cual. */
 export const EJEMPLOS = ["Cámbialo a las 7", "Agrega dónde estacionarse"] as const;
