@@ -1,0 +1,12 @@
+{
+  "id": "evento-ai-panel",
+  "name": "EVENTO.AI",
+  "version": "0.1.0",
+  "description": "Crea eventos desde una captura de chat y abre el panel de organizador de EVENTO.AI dentro de Deska.",
+  "entry": "index.html",
+  "permissions": {
+    "network": [
+      "https://proyecto-deskathon.vercel.app"
+    ]
+  }
+}

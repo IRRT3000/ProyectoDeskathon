@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EVENTO.AI — Panel en Deska</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f8f6f2;
+        --card: #ffffff;
+        --ink: #1a1a1a;
+        --muted: #5c5c5c;
+        --accent: #b3261e;
+        --border: #e5e0d8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+
+      header {
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+        padding: 12px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      header strong {
+        font-size: 1rem;
+        margin-right: auto;
+      }
+
+      .controles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+      }
+
+      input[type="text"],
+      input[type="url"] {
+        flex: 1 1 180px;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 0.9rem;
+      }
+
+      button {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: none;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        background: var(--accent);
+        color: #ffffff;
+      }
+
+      button.secundario {
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--border);
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .estado {
+        width: 100%;
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin: 0;
+      }
+
+      .estado.error {
+        color: #b3261e;
+      }
+
+      main {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        background: #ffffff;
+      }
+
+      .vacio {
+        margin: auto;
+        padding: 24px;
+        max-width: 360px;
+        text-align: center;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <strong>EVENTO.AI</strong>
+        <form id="form-panel" class="controles">
+          <input
+            id="base-url"
+            type="url"
+            value="https://proyecto-deskathon.vercel.app"
+            placeholder="URL de EVENTO.AI (ej. https://proyecto-deskathon.vercel.app)"
+            aria-label="URL base de EVENTO.AI"
+            required
+          />
+          <input
+            id="token"
+            type="text"
+            placeholder="Pega tu token o enlace /panel/..."
+            aria-label="Token del panel"
+          />
+          <button type="submit">Abrir panel</button>
+          <button type="button" id="btn-nuevo" class="secundario">
+            Nuevo borrador
+          </button>
+        </form>
+        <p id="estado" class="estado" role="status">
+          Pega el token de tu evento o crea un borrador nuevo para abrirlo aquí.
+        </p>
+      </header>
+
+      <main id="contenedor">
+        <div class="vacio">
+          <p>
+            Aquí aparecerá tu panel de organizador de <strong>EVENTO.AI</strong>
+            (<code>/panel/[token]</code>).
+          </p>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // Nota: dentro de Deska no se usa localStorage ni micrófono.
+      const form = document.getElementById("form-panel");
+      const inputBase = document.getElementById("base-url");
+      const inputToken = document.getElementById("token");
+      const btnNuevo = document.getElementById("btn-nuevo");
+      const estado = document.getElementById("estado");
+      const contenedor = document.getElementById("contenedor");
+
+      function limpiarBaseUrl(valor) {
+        return valor.trim().replace(/\/+$/, "");
+      }
+
+      function extraerToken(entrada) {
+        const limpio = entrada.trim();
+        const match = limpio.match(/\/panel\/([^/?#]+)/);
+        return match ? decodeURIComponent(match[1]) : limpio;
+      }
+
+      function mostrarEstado(texto, esError = false) {
+        estado.textContent = texto;
+        estado.className = esError ? "estado error" : "estado";
+      }
+
+      function abrirIframe(baseUrl, token) {
+        const urlPanel = `${baseUrl}/panel/${encodeURIComponent(token)}`;
+        contenedor.innerHTML = "";
+        const iframe = document.createElement("iframe");
+        iframe.src = urlPanel;
+        iframe.title = "Panel del organizador de EVENTO.AI";
+        iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups");
+        contenedor.appendChild(iframe);
+        mostrarEstado(`Panel abierto: ${urlPanel}`);
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const baseUrl = limpiarBaseUrl(inputBase.value);
+        const token = extraerToken(inputToken.value);
+
+        if (!baseUrl) {
+          mostrarEstado("Escribe la URL donde corre EVENTO.AI.", true);
+          return;
+        }
+        if (!token) {
+          mostrarEstado("Pega tu token o haz clic en «Nuevo borrador».", true);
+          return;
+        }
+
+        abrirIframe(baseUrl, token);
+      });
+
+      btnNuevo.addEventListener("click", async () => {
+        const baseUrl = limpiarBaseUrl(inputBase.value);
+        if (!baseUrl) {
+          mostrarEstado("Escribe la URL donde corre EVENTO.AI.", true);
+          return;
+        }
+
+        btnNuevo.disabled = true;
+        mostrarEstado("Creando borrador en EVENTO.AI...");
+
+        try {
+          const res = await fetch(`${baseUrl}/api/events`, {
+            method: "POST",
+          });
+
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+
+          const data = await res.json();
+          if (!data || !data.admin_token) {
+            throw new Error("Respuesta sin admin_token");
+          }
+
+          inputToken.value = data.admin_token;
+          abrirIframe(baseUrl, data.admin_token);
+        } catch {
+          mostrarEstado(
+            "No pudimos conectar con la API. Revisa la URL base y que el servidor esté arriba.",
+            true,
+          );
+        } finally {
+          btnNuevo.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

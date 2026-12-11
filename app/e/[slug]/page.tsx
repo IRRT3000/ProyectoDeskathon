@@ -15,6 +15,8 @@ export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Prom
   return {
     title: evento.title,
     description,
+    // Es solo para quien recibe el enlace: que no salga en buscadores.
+    robots: { index: false, follow: false },
     // Así llega el enlace por WhatsApp: la mesa puesta, con tu plato esperando.
     openGraph: {
       title: evento.title,
