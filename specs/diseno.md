@@ -1,6 +1,6 @@
 # Diseño de EVENTO.AI
 
-**Estado:** Por aprobar (falta elegir la dirección)
+**Estado:** Dirección aprobada por Ian: Mesa
 **Responsable:** Ian
 
 Manda sobre cómo se ve todo. Cada pantalla sigue teniendo su propia spec, que dice qué hace.
@@ -61,8 +61,31 @@ Están en el lienzo [Diseño de EVENTO.AI](https://claude.ai/artifact/CwnQf36HPb
 | **Cartel** | El chat se convierte en un póster con letras enormes | Que los títulos largos quepan. Ya está programado para la página del evento |
 | **Globo** | El mensaje que cerró el plan crece hasta ser el evento | Que el globo crezca con textos de otro largo |
 
-En las tres falta: confirmar que las 5 son de la tarde, y dibujar cargando, error y título largo.
+## Dirección elegida: Mesa
 
-## Dirección elegida
+**Idea.** El evento es una mesa con mantel de hule vista desde arriba. Cada persona que dijo que sí está sentada. Siempre queda una silla libre para quien abre el enlace: "Tu lugar".
 
-Pendiente. Al elegirla se escriben aquí colores, letras, esquinas e idea, y se borra esta línea.
+| Color | Uso |
+|---|---|
+| `#9AD3C6` verde agua | Piso: fondo de la app y de la mesa |
+| `#12332E` tinta | Texto, bordes de campos y opción elegida |
+| `#FFFFFF` | Sillas, platos, orilla del mantel y hojas de texto |
+| `#B8124F` rosa mexicano | Botón principal de la app |
+| `#FFC72C` amarillo hule | Mantel mientras el evento no tiene colores propios |
+| `primary` y `accent` del evento | Mantel y botón / flores. El texto del botón va en blanco o tinta, el que más contraste |
+
+**Letra.** Alegreya Sans: 900 en títulos, 800 en fecha, nombres y botones, 400 y 500 en texto.
+
+**Esquinas.** Lo que se toca es redondo como plato; lo que se lee o se escribe es cuadrado como mantel.
+
+**Cuántos caben.** Se dibujan hasta 10 personas. Si van más, un plato dice cuántas faltan ("+4"). Si van pocas, la mesa se hace corta.
+
+**Qué hay al centro.** Sale del `emoji` del evento: 🔥 asador, 🎂 pastel, cualquier otro botana. El contrato no cambia.
+
+**Animación.** Solo una: al confirmar, la silla libre se acerca a la mesa.
+
+**Cartel** se queda como el estilo "fiesta" de la página del evento, que ya está programado. Mesa es la app y el estilo "casual".
+
+**Dibujos.** Las siete pantallas están en la página "Mesa (elegida)" del lienzo. Las piezas (silla, personas, mantel, centro de mesa) están en [mesa/kit.mjs](mesa/kit.mjs) y pasan a `components` al programar.
+
+**Falta dibujar:** la confirmación de "Tal vez" y "No puedo", y el panel del organizador.
