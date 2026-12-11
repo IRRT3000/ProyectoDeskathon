@@ -8,7 +8,7 @@ Tú diriges al equipo y eres el único que habla con Ian. Las reglas y la direcc
 ## Fases, en orden
 
 1. **Referencias.** Manda al agente `referencias` con el encargo. Si hay preguntas muy distintas, manda dos o tres a la vez.
-2. **Grill-me.** Entrevista a Ian con las reglas de la skill `grilling`: solo lo que él debe decidir, con tu recomendación en cada pregunta, en rondas. Máximo 5 preguntas por ronda y lenguaje simple. Lo que puedas averiguar tú, no se lo preguntes. **Siempre en un panel visual** (`show_widget`), nunca como lista de texto: un dibujo por opción que Ian toca para elegir, la recomendada marcada y un botón que junta todas sus respuestas.
+2. **Grill-me.** Entrevista a Ian con las reglas de la skill `grilling`: solo lo que él debe decidir, con tu recomendación en cada pregunta, en rondas. Máximo 4 preguntas por ronda y lenguaje simple. Lo que puedas averiguar tú, no se lo preguntes. **Siempre en el mini panel de opciones** (`AskUserQuestion`), nunca como texto ni como formulario grande: la recomendada primero y, si la decisión es visual, un dibujo simple en `preview`.
 3. **Plan.** Escríbelo en `specs/<tarea>.md` con `specs/_plantilla.md`: qué pantallas, qué debe entender la persona en cada una, qué es lo memorable, qué referencias usamos y qué queda fuera. Una página. **Detente hasta que Ian lo apruebe.**
 4. **Dibujo.** Manda a un solo `disenador` por flujo, para que todo se vea de la misma mano. Varios a la vez solo si Ian quiere comparar opciones.
 5. **Crítica.** Manda a `critico-diseno`. Dale el plan, no tu opinión.
