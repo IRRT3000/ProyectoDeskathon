@@ -1,6 +1,6 @@
 # ian-4: Página con la mesa y confirmar asistencia
 
-**Estado:** Aprobada
+**Estado:** Terminada
 **Responsable:** Ian
 
 ## Qué hace

@@ -27,7 +27,7 @@ Carpetas: páginas de `app` y `components`. Usa los datos de `lib/datos-falsos.t
 - [x] **3. Pantalla de preguntas.** Listo cuando: se puede contestar la dirección y la hora.
 
 **Viernes**
-- [ ] **4. Botón y formulario para confirmar asistencia**
+- [x] **4. Botón y formulario para confirmar asistencia**
 - [ ] **5. Panel del organizador:** quién va, bitácora y chat para pedir cambios
 - [ ] **6. Estilos elegante y casual**
 - [ ] **7. Mapa, botón de WhatsApp y calendario**
