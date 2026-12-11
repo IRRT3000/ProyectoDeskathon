@@ -24,7 +24,7 @@ piezas = {}
 for amb in ("dia", "noche", "gala"):
     s, d = f"sal/{amb}", f"{DESTINO}/{amb}"; os.makedirs(d, exist_ok=True)
     datos = json.load(open(s + "/datos.json")); pz = {}
-    for f in ("cosas", "gente", "posada"):
+    for f in ("cosas", "gente", "posada", "vacios"):
         if os.path.exists(f"{s}/{f}.json"): pz.update(json.load(open(f"{s}/{f}.json")))
     for f in ("fondo", "fondo-posada"):
         if os.path.exists(f"{s}/{f}.png"): guardar(Image.open(f"{s}/{f}.png").convert("RGB"), f"{d}/{f}.webp", 82)
@@ -39,6 +39,8 @@ for amb in ("dia", "noche", "gala"):
     for n, dim in pz.items():
         if n.startswith("silla-"): continue
         im = limpio(Image.open(f"{s}/{n}.png"), amb); caja = im.getbbox(); out[n] = medida(caja, *dim); guardar(im.crop(caja), f"{d}/{n}.webp")
+    for f in os.listdir(s):  # las caras del recordatorio van sin recortar: todas miden lo mismo
+        if f.startswith("c-"): os.makedirs(d + "/caras", exist_ok=True); Image.open(f"{s}/{f}").save(f"{d}/caras/{f[2:-4]}.webp", quality=86, method=6)
     piezas[amb] = out
 r = lambda v: [r(x) for x in v] if isinstance(v, list) else round(v, 4)
 json.dump({"camara": r(datos["cam"]), "sitios": {k: r(v[:5]) for k, v in datos["sitios"].items()}, "platos": {k: r(v[:5]) for k, v in datos["platos"].items()}, "tu": r(datos["tu"]), "platoTu": r(datos["plato_tu"]), "centro": r(datos["centro"]), "piezas": piezas}, open(MEDIDAS, "w"), separators=(",", ":"))

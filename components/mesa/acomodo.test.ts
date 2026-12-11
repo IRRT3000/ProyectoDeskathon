@@ -114,6 +114,7 @@ test("existe la foto de cada pieza que se puede pedir", () => {
     }
     for (const personaje of ["nino", "colitas", ...asientos.map((a) => a.personaje)]) {
       for (const lado of ["izq", "der"]) assert.ok(`p-${personaje}-${lado}` in piezas);
+      assert.ok(existsSync(`public/mesa/${ambiente}/caras/${personaje}.webp`));
     }
   }
   assert.ok(existsSync("public/mesa/noche/fondo-posada.webp"));

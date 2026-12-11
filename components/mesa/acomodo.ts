@@ -17,18 +17,19 @@ export function ambienteDe({ template, emoji }: Pick<Design, "template" | "emoji
   return { ambiente: "noche", pastel: false };
 }
 
+/** Primero los más neutros: de un nombre no se sabe cómo es la persona. */
 const ADULTOS = [
   "corto",
-  "chongo",
-  "chino",
-  "largo",
-  "gorra",
-  "castano",
-  "calvo",
   "trenza",
-  "sombrero",
-  "canas",
+  "chino",
   "afro",
+  "largo",
+  "castano",
+  "chongo",
+  "canas",
+  "gorra",
+  "sombrero",
+  "calvo",
 ];
 const CHICOS = ["colitas", "nino"];
 
@@ -49,6 +50,8 @@ export type Asiento = {
   /** En qué momento se sienta. */
   orden: number;
   clave?: string;
+  /** Lleva la ficha con el nombre de su familia. */
+  ancla: boolean;
 };
 export type Ficha = { nombre: string; cuantos: number; lado: Lado; fila: number; familia: number };
 
@@ -99,6 +102,9 @@ export function acomodar(familias: Familia[], antes: Asiento[] = []): {
 
   grupos.forEach(({ familia, cuantos }, g) => {
     const { nombre, personajes, clave } = familias[familia];
+    // El nombre va en la persona de en medio, y ahí se queda aunque la familia crezca.
+    const yaTenia = previos[familia].findIndex((a) => a.ancla);
+    const medio = yaTenia >= 0 ? yaTenia : Math.floor(((previos[familia].length || cuantos) - 1) / 2);
     for (let i = 0; i < cuantos; i++) {
       const { lado, fila } = lugares[g][i];
       // En una familia de tres o más, del tercero en adelante van los niños.
@@ -109,15 +115,14 @@ export function acomodar(familias: Familia[], antes: Asiento[] = []): {
         siguiente(ADULTOS) ??
         siguiente(CHICOS) ??
         ADULTOS[asientos.length % ADULTOS.length];
-      asientos.push({ personaje, lado, fila, familia, orden: asientos.length, clave });
+      asientos.push({ personaje, lado, fila, familia, orden: asientos.length, clave, ancla: i === medio });
     }
     if (nombre) {
-      const medio = lugares[g][Math.floor((cuantos - 1) / 2)];
       fichas.push({
         nombre: corto(nombre, familias),
         cuantos: familias[familia].cuantos,
         familia,
-        ...medio,
+        ...lugares[g][medio],
       });
     }
   });
@@ -139,7 +144,7 @@ const NO_ES_NOMBRE =
   /^(el|la|los|las|mi|de|del|don|doña|t[ií][oa]|prim[oa]|abuel[oa]|pap[áa]|mam[áa]|compadre|comadre|profe|familia|sra?\.?)$/i;
 
 /** Solo el primer nombre, a menos que haya dos iguales. */
-function corto(nombre: string, familias: Familia[]): string {
+export function corto(nombre: string, familias: Pick<Familia, "nombre">[]): string {
   const limpio = (n = "") => n.trim().replace(/\s+/g, " ");
   const primero = (n?: string) => {
     const palabras = limpio(n).split(" ");
@@ -148,6 +153,28 @@ function corto(nombre: string, familias: Familia[]): string {
   };
   const repetido = familias.filter((f) => primero(f.nombre) === primero(nombre)).length > 1;
   return repetido ? limpio(nombre) : primero(nombre);
+}
+
+/**
+ * Las caras de una familia, como se ven en la mesa y con quien contestó primero.
+ * Quien ya no cupo en el dibujo recibe caras libres; `otras` son las que ya se repartieron.
+ */
+export function carasDe(clave: string, cuantos: number, asientos: Asiento[], otras: string[]) {
+  const caras = asientos
+    .filter((a) => a.clave === clave)
+    .sort((a, b) => Number(b.ancla) - Number(a.ancla))
+    .map((a) => a.personaje);
+  const usadas = new Set([...asientos.map((a) => a.personaje), ...otras]);
+  const libre = (lista: string[]) => lista.find((p) => !usadas.has(p));
+  while (caras.length < Math.min(cuantos, 3)) {
+    const cara =
+      (caras.length === 2 ? libre(CHICOS) : undefined) ??
+      libre(ADULTOS) ??
+      ADULTOS[(otras.length + caras.length) % ADULTOS.length];
+    usadas.add(cara);
+    caras.push(cara);
+  }
+  return caras.slice(0, 3);
 }
 
 type Lugar = { lado: Lado; fila: number };

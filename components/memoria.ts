@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 const memoria = new Map<string, string>();
 const avisar = new Set<() => void>();
 
-function leer(llave: string): string | null {
+export function leer(llave: string): string | null {
   const enMemoria = memoria.get(llave);
   if (enMemoria) return enMemoria;
   try {

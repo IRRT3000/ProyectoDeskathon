@@ -163,3 +163,20 @@
     transform: translateY(-8%) scale(1.25);
   }
 }
+
+/* Del mismo papel que los nombres de la mesa. Solo la ve quien organiza. */
+.miPanel {
+  position: absolute;
+  z-index: 40;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: 0.75rem;
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding-inline: 0.875rem;
+  border-radius: 0.25rem;
+  background: #fff8ea;
+  color: #2a1410;
+  font-weight: 800;
+  box-shadow: 0 2px 0 #0004;
+}

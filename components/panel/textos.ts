@@ -1,11 +1,13 @@
 import { fechaLarga, horaCorta, lugar } from "@/components/evento/formato";
+import { corto } from "@/components/mesa/acomodo";
 import { countGuests, type Event, type Guest } from "@/lib/schema";
 
 /** Lo que dice el panel. Aquí se decide quién ya es seguro y a quién hay que recordarle. */
 
-export const confirmo = (g: Guest) => g.status === "si" && g.source === "web";
-export const falta = (g: Guest) => g.status === "si" && g.source === "chat";
-export const duda = (g: Guest) => g.status === "talvez";
+type Respuesta = Pick<Guest, "status" | "source">;
+export const confirmo = (g: Respuesta) => g.status === "si" && g.source === "web";
+export const falta = (g: Respuesta) => g.status === "si" && g.source === "chat";
+export const duda = (g: Respuesta) => g.status === "talvez";
 
 const lista = new Intl.ListFormat("es-MX", { type: "conjunction" });
 export const enLista = (nombres: string[]) => lista.format(nombres);
@@ -51,12 +53,19 @@ const cuando = ({ date, time }: Datos) =>
 
 /** Los renglones del recordatorio, sin el enlace. Vacío = no hay a quién recordarle. */
 export function recordatorio(evento: Datos, invitados: Guest[]): { a?: string; texto: string }[] {
-  const faltan = invitados.filter(falta).map((g) => g.name);
+  const pendientes = invitados.filter(falta);
+  const faltan = pendientes.map((g) => g.name);
   const dudan = invitados.filter(duda).map((g) => g.name);
+  const pregunta =
+    faltan.length > 1
+      ? "¿confirman que van?"
+      : pendientes[0]?.party_size > 1
+        ? "¿confirmas que van?"
+        : "¿confirmas que vas?";
   if (!faltan.length && !dudan.length) return [];
   return [
     ...(faltan.length
-      ? [{ a: enLista(faltan), texto: faltan.length > 1 ? "¿confirman que van?" : "¿confirmas que vas?" }]
+      ? [{ a: enLista(faltan), texto: pregunta }]
       : []),
     ...(dudan.length
       ? [{ a: enLista(dudan), texto: dudan.length > 1 ? "¿ya saben si van?" : "¿ya sabes si vas?" }]
@@ -67,9 +76,25 @@ export function recordatorio(evento: Datos, invitados: Guest[]): { a?: string; t
 
 export function invitacion(evento: Datos): string {
   const donde = evento.address && lugar(evento.place_name, evento.address).nombre;
-  return [evento.title, [cuando(evento), donde].filter(Boolean).join(", ")]
+  return [evento.title, [cuando(evento), donde].filter(Boolean).join(", "), "Confirma aquí:"]
     .filter(Boolean)
     .join("\n");
+}
+
+/** Quién acaba de confirmar en la página. `null` = nadie nuevo. */
+export function noticia(antes: Guest[], ahora: Guest[], ausente: boolean): string | null {
+  const ya = new Set(antes.filter(confirmo).map((g) => g.id));
+  const nuevos = ahora.filter((g) => confirmo(g) && !ya.has(g.id));
+  if (!nuevos.length) return null;
+  const van = ahora.filter((g) => g.status === "si").map((g) => ({ nombre: g.name }));
+  const nombres = nuevos.map((g) => corto(g.name, van));
+  const quienes = enLista(
+    nombres.length > 3 ? [...nombres.slice(0, 2), `${nombres.length - 2} más`] : nombres,
+  );
+  if (ausente) return `Mientras no estabas: ${quienes}`;
+  if (nuevos.length > 1) return `Confirmaron ${quienes}`;
+  const otros = nuevos[0].party_size - 1;
+  return otros ? `${quienes} confirmó con ${otros} más` : `${quienes} confirmó`;
 }
 
 /** La dirección pública. Nunca sale de la dirección de la pantalla: ahí va la llave del panel. */

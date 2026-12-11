@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { ambienteDe } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
@@ -11,6 +12,7 @@ import { ErrorApi, responder } from "./api";
 import { enlaceMapa, fechaLarga, horaCorta, lugar, mayuscula } from "./formato";
 import { Formulario } from "./formulario";
 import { guardar, useGuardado } from "./guardado";
+import { useLlave } from "@/components/panel/llave";
 import css from "./pagina-mesa.module.css";
 
 const personas = (n: number) => (n === 1 ? "Ya va 1 persona" : `Ya van ${n} personas`);
@@ -18,6 +20,8 @@ const personas = (n: number) => (n === 1 ? "Ya va 1 persona" : `Ya van ${n} pers
 /** La página del evento: una mesa en 3D con un lugar esperándote. */
 export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent }) {
   const guardado = useGuardado(slug);
+  /** Solo la tiene el celular de quien organiza. */
+  const llave = useLlave(slug);
   /** Con qué respuesta se abrió el formulario. `null` = está cerrado. */
   const [contestando, setContestando] = useState<GuestStatus | null>(null);
   const [yaHabiaDicho, setYaHabiaDicho] = useState(false);
@@ -258,6 +262,11 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
         alto="100svh - 19rem"
         etiqueta={describir(mesa.gente as number, mesa.tu)}
       />
+      {llave && (
+        <Link href={`/panel/${llave}`} prefetch={false} className={css.miPanel}>
+          Ir a mi panel
+        </Link>
+      )}
       <div className={base.hoja}>
         <div className={base.columna}>
           {contenido}

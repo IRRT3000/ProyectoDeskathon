@@ -1,6 +1,6 @@
 import type { AgentLog, AgentName } from "@/lib/schema";
 
-const NOMBRE: Record<AgentName, string> = {
+export const NOMBRE: Record<AgentName, string> = {
   extractor: "Extractor",
   verificador: "Verificador",
   disenador: "Diseñador",
