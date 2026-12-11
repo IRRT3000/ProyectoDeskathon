@@ -26,7 +26,7 @@ Celular A: el de quien organiza. Celular B: el de Beto, el invitado.
 | 1:26-1:32 | Toca «Avisar por WhatsApp» y se ve el aviso escrito con el enlace. | «Un toque y el grupo se entera.» | Aviso listo para el grupo |
 | 1:32-1:42 | En «Quién lleva qué» toca «Repartir». Escribe «Beto lleva el hielo y Karla las tortillas». Corte al **celular B**: en la invitación de Beto aparece sola «Te toca llevar **hielo**» (o como lo haya escrito el agente). | «También reparte lo que hay que llevar. A cada quien le sale lo suyo en su invitación.» | Te toca llevar |
 | 1:42-1:48 | Panel: escribe «¿va Beto?». Aparece la respuesta (lo que salga). | «Y si preguntas quién va, el Asistente te contesta con lo que ya respondieron.» | «¿va Beto?» |
-| 1:48-1:53 | El panel de EVENTO.AI dentro de Deska, abriendo la app (ver la nota de Deska abajo). | «Y también funciona como panel dentro de Deska.» | También en Deska |
+| 1:48-1:53 | El panel de EVENTO.AI en el escritorio de Deska: se ve la app y se toca «Abrir en el navegador» (ver la nota de Deska abajo). | «Y también funciona como panel dentro de Deska.» | También en Deska |
 | 1:53-1:55 | La invitación final y la dirección pública: evento-ai-eight.vercel.app | «EVENTO.AI. Del chat a la fiesta.» | evento-ai-eight.vercel.app |
 
 **Si no queda la toma de Deska:** la toma de 1:42 se alarga hasta 1:53 y se baja en el panel hasta «Lo último que hicimos», tocando «Ver todo» para enseñar la lista de lo que hizo cada agente. La voz cambia a: «Cada paso de los agentes queda registrado: lo puedes revisar cuando quieras.»
@@ -52,7 +52,7 @@ Grabar cada toma por separado; el orden de la tabla es el de la edición.
 11. Celular B (que siguió abierto): grabar cuando aparece «Te toca llevar».
 12. Panel: «¿va Beto?» y su respuesta.
 13. Panel: bajar a «Lo último que hicimos» → «Ver todo» (sirve para el plan B y para la toma sin Deska).
-14. Deska: el panel de EVENTO.AI abriéndose en la computadora (solo si carga; ver abajo).
+14. Deska: el panel de EVENTO.AI en el escritorio de Deska, con la app cargada; tocar «Inicio» y «Abrir en el navegador».
 15. Cierre: invitación final y la dirección pública.
 
 ---
@@ -69,7 +69,12 @@ Grabar cada toma por separado; el orden de la tabla es el de la edición.
 - **Al terminar: cambiar la llave del evento grabado** (lo pide [specs/seguridad.md](../specs/seguridad.md)). Pedírselo a Ricardo, o borrar el evento de prueba.
 - **WhatsApp:** usar un grupo de prueba o solo enseñar el mensaje armado, sin mandarlo.
 - **Celular B** con la invitación ya abierta antes de grabar el reparto, para que «Te toca llevar» aparezca sola.
-- **Deska:** antes de grabar, comprobar que el panel abre la app. Hoy la carpeta `deska-panel` todavía no carga (le falta el arreglo que se está haciendo). Si no carga, se usa la versión sin Deska del guion; no se pierden puntos base.
+- **Deska:** el panel ya carga y funciona (probado el viernes 11 en la tarde): enseña la app, «Inicio» la recarga, «Abrir en el navegador» abre la página y recuerda «Ir al panel de…». Para la toma:
+  - Grabar después de que Vercel publique la versión final, para que el panel enseñe lo mismo que el resto del video.
+  - Cerrar o mover los otros paneles del escritorio (por ejemplo, Spotify) para que solo se vea EVENTO.AI.
+  - No enseñar ninguna dirección que empiece con `/panel/`.
+  - Los jueces piden que el panel se vea funcionando en el video y que el README diga cómo instalarlo; las dos cosas ya están. Los +3 de acciones para otros agentes no se buscan.
+  - Plan B, solo si algo falla al grabar: la versión sin Deska del guion. No se pierden puntos base.
 
 ---
 

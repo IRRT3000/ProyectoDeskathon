@@ -104,8 +104,10 @@ npm run build
 La carpeta `deska-panel` es un panel para usar EVENTO.AI dentro de Deska: muestra la app completa en el escritorio y la abre en el navegador con un botón. Nunca guarda ni muestra el enlace privado del panel.
 
 1. Descarga este repositorio.
-2. En Deska: Marketplace > Yours > My panels > Create a panel > **Load a folder**.
+2. En Deska, abre la biblioteca de paneles con **Ctrl+Shift+E** (o **Marketplace**, arriba a la derecha) y entra a **Crear un panel** (en inglés: Yours > My panels > Create a panel > **Load a folder**).
 3. Elige la carpeta `deska-panel`, no la carpeta completa del proyecto.
+4. Revisa los permisos (solo pide abrir enlaces) y toca **Agregar al lienzo**.
+5. En el panel: **Inicio** recarga la app y **Abrir en el navegador** la abre en tu navegador.
 
 ## Carpetas
 
