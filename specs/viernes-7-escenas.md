@@ -1,6 +1,6 @@
 # viernes-7-escenas: la peda y el partido, cada uno con su escena
 
-**Estado:** Aprobada por Ian el viernes 11 a las 6:10 p.m. Falta que Ricardo acepte el cambio de contrato
+**Estado:** Aprobada por Ian el viernes 11 a las 6:10 p.m. Ricardo aceptó el cambio de contrato (`escena` opcional) y ya trabaja en viernes-7-escenas-backend
 **Responsable:** Ian (escenas 3D, página y colores) y Ricardo (contrato y Diseñador)
 
 ## Qué hace
