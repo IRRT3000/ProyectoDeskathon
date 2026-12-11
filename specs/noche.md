@@ -37,4 +37,5 @@ Una página privada con fotos de antes y después, lo que opinaron los usuarios,
 
 | Vuelta | Rama | Qué cambió | Estado |
 |---|---|---|---|
-| 0 | `ian-5-panel` | Panel del organizador con el recordatorio | En revisión |
+| 0 | `ian-5-panel` | Panel del organizador con el recordatorio | Lista |
+| 1 | `noche-1-pulido` | Mapa, calendario y WhatsApp; preguntas más claras; Atrás; mesa sin asador; 8 fallas de la revisión | Lista. Calificaciones: 7, 6.5 y 7.5 |

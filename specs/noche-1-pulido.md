@@ -106,7 +106,7 @@ El asador aparece solo si el nombre o el emoji hablan de asada o parrillada. Los
 
 ## Listo cuando
 
-- [ ] **1.** A 375 x 690 y a 320 px, con la captura de ejemplo, ningún botón ni campo queda tapado. Se ve que hay dos preguntas o se llega a la segunda deslizando un poco. Con una, dos o tres preguntas el renglón dice el número correcto, y sin preguntas no sale. Publicar con algo vacío marca la pregunta y lo dice ahí mismo. El error de la API al publicar se sigue viendo. También funciona con tres opciones de hora, como las manda Ricardo: "Sí, 5:00 p.m.", "No, 5:00 a.m." y "Elegir otra hora".
+- [x] **1.** A 375 x 690 y a 320 px, con la captura de ejemplo, ningún botón ni campo queda tapado. Se ve que hay dos preguntas o se llega a la segunda deslizando un poco. Con una, dos o tres preguntas el renglón dice el número correcto, y sin preguntas no sale. Publicar con algo vacío marca la pregunta y lo dice ahí mismo. El error de la API al publicar se sigue viendo. También funciona con tres opciones de hora, como las manda Ricardo: "Sí, 5:00 p.m.", "No, 5:00 a.m." y "Elegir otra hora".
 - [x] **2.** En Android, un toque en "Elegir otra hora" abre el reloj. Al cancelarlo se ve el campo con su letrero, sin nada encima. Si el navegador no puede abrir el reloj, no sale ningún error.
 - [x] **3.** En /panel/token-falso-solo-para-probar, a los 12 segundos se leen juntos quién confirmó y "6 de 8". El botón de compartir no brinca a 375 ni a 320 px. Un nombre largo no corta la cuenta. Si ya confirmaron todos, lo dice bien. Hay pruebas para uno, varios, ausente y todos.
 - [x] **4.** Lo que se ve en el globo es lo mismo que llega a WhatsApp. Un enlace largo no se sale a 320 px en los tres ambientes. Ya no existe el texto entre paréntesis.
@@ -118,6 +118,17 @@ El asador aparece solo si el nombre o el emoji hablan de asada o parrillada. Los
 - [x] **10.** Después de publicar, un toque abre WhatsApp con la invitación. Sin la llave guardada, la página es igual que antes. La llave nunca va en el mensaje
 
 - [x] **11.** Carne asada, boda, cumpleaños y posada se ven igual que antes. `/e/prueba-tacos` sale sin asador ni humo, con su foto para WhatsApp
+
+## Fallas que encontró la revisión, ya corregidas
+
+- [x] Atrás justo al abrir la página recién publicada dejaba la app atorada
+- [x] Si la página se recargaba al publicar, se perdía la entrada al panel
+- [x] Al volver del panel con Atrás, la invitación enseñaba datos viejos
+- [x] El aviso de error del formulario quedaba detrás del botón
+- [x] Con el evento lleno, quien organiza veía cosas distintas según si ya había contestado
+- [x] Una diagonal invertida en el nombre rompía el archivo de calendario
+- [x] En 320 px se cortaban el letrero "Tu lugar" y los mensajes del inicio
+- [x] Faltaban el título de la página no encontrada y el ícono de la pestaña
 
 ## No incluye
 

@@ -31,6 +31,8 @@ let recien: string | null = null;
 export const marcarRecien = (slug: string) => void (recien = slug);
 export const esRecien = (slug: string) => recien === slug;
 
+export const leerUltimo = () => interpretarUltimo(leer(ULTIMO));
+
 /** El panel de su último evento, para volver a él desde el inicio. */
 export function useUltimoPanel(): { titulo: string; token: string } | null {
   const texto = useRecuerdo(ULTIMO);
@@ -41,7 +43,7 @@ export function useUltimoPanel(): { titulo: string; token: string } | null {
 
 /** La llave ya no abre nada: se quita para no ofrecer un enlace roto. */
 export function olvidarPanel(token: string) {
-  const ultimo = interpretarUltimo(leer(ULTIMO));
+  const ultimo = leerUltimo();
   if (ultimo && leer(llave(ultimo.slug)) === token) {
     olvidar(llave(ultimo.slug));
     olvidar(ULTIMO);

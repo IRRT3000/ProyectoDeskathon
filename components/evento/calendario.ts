@@ -64,7 +64,7 @@ export function enlaceCalendario(evento: Evento, enlace: string): string {
 }
 
 const escapar = (s: string) =>
-  s.replace(/[\;,]/g, (c) => `\\${c}`).replace(/\r\n|\r|\n/g, "\\n");
+  s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r\n|\r|\n/g, "\\n");
 
 /** El formato pide renglones de 75 bytes como máximo. Lo que sobra sigue abajo, con un espacio. */
 function doblar(renglon: string): string {

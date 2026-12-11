@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { ambienteDe } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
@@ -11,7 +12,7 @@ import { Palomita } from "@/components/panel/iconos";
 import { esRecien, useLlave } from "@/components/panel/llave";
 import { enlacePublico, invitacion, porWhatsApp } from "@/components/panel/textos";
 import type { GuestStatus, PublicEvent, RsvpRequest } from "@/lib/schema";
-import { ErrorApi, responder } from "./api";
+import { cuantosVan, ErrorApi, responder } from "./api";
 import { enlaceCalendario } from "./calendario";
 import { fechaLarga, horaCorta, lugar, mayuscula } from "./formato";
 import { Formulario } from "./formulario";
@@ -31,7 +32,9 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
   /** Con qué respuesta se abrió el formulario. `null` = está cerrado. */
   const [contestando, setContestando] = useState<GuestStatus | null>(null);
   const [yaHabiaDicho, setYaHabiaDicho] = useState(false);
-  const [cerrado, setCerrado] = useState(!evento.rsvp_open);
+  const [cerroAhora, setCerroAhora] = useState(false);
+  const cerrado = !evento.rsvp_open || cerroAhora;
+  const sinLugar = cerrado || evento.full;
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   /** true desde el primer cambio de vista: al abrir la página no se mueve el foco. */
@@ -41,14 +44,20 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
   /** Cuántos había cuando acaba de apartar su lugar. `undefined` = no hay nada que celebrar. */
   const [celebrar, setCelebrar] = useState<number>();
 
+  const router = useRouter();
+  // Quien organiza vuelve del panel con Atrás: la página guardada podría traer la hora vieja.
+  useEffect(() => {
+    if (llave) router.refresh();
+  }, [llave, router]);
+
   // Quien ya dijo que sí siempre cuenta, aunque el total venga atrasado.
   const mios = guardado?.status === "si" ? guardado.party_size : 0;
-  const van = total ?? Math.max(evento.attending, mios);
+  const van = total ?? Math.max(cuantosVan(evento, guardado), mios);
   const fiesta = ambienteDe(evento.design, evento.title);
   const titulo = `${base.titulo} ${fiesta.ambiente === "gala" ? `${letraGala.className} ${css.gala}` : ""}`;
 
   /** Lo acaba de publicar y todavía no contesta: primero la noticia. */
-  const novedad = Boolean(llave) && recien && total === null && !cerrado && !evento.full;
+  const novedad = Boolean(llave) && recien && total === null && !sinLugar;
   const yaQuedo = (
     <>
       <h1 ref={enfocar} tabIndex={-1} className={`${titulo} ${css.quedo}`}>
@@ -57,6 +66,12 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
       </h1>
       <p className={css.entrada}>Mándala al grupo para que confirmen.</p>
     </>
+  );
+
+  const yaNadieMas = (
+    <p className={css.entrada}>
+      {cerrado ? "Las respuestas ya están cerradas." : "Ya no hay lugar para más personas."}
+    </p>
   );
 
   function cambiarVista(cambio: () => void) {
@@ -84,7 +99,7 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
     } catch (error) {
       if (error instanceof ErrorApi && error.codigo === "confirmaciones_cerradas") {
         cambiarVista(() => {
-          setCerrado(true);
+          setCerroAhora(true);
           setContestando(null);
           // Se queda a la vista lo que ya tenía guardado.
           if (guardado) setAviso("Ya se cerraron las respuestas. Tu cambio no se guardó.");
@@ -172,10 +187,13 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
         <Cuando evento={evento} />
         {llave && (
           <>
-            <Organiza llave={llave} slug={slug} evento={evento} cerrado={cerrado}>
-              <button type="button" className={base.contorno} onClick={() => contestar(status)}>
-                Cambiar mi respuesta
-              </button>
+            {sinLugar && (!cerrado || status === "si") && yaNadieMas}
+            <Organiza llave={llave} slug={slug} evento={evento} sinLugar={sinLugar}>
+              {!cerrado && (
+                <button type="button" className={base.contorno} onClick={() => contestar(status)}>
+                  Cambiar mi respuesta
+                </button>
+              )}
             </Organiza>
             <Llegar address={evento.address} mapa={mapa} />
             <Llevar cosas={evento.bring_items} />
@@ -249,7 +267,6 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
       </>
     );
   } else {
-    const sinLugar = cerrado || evento.full;
     mesa = { gente: van, tu: sinLugar ? undefined : "libre" };
     contenido = formulario ?? (
       <>
@@ -276,15 +293,13 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
         )}
         {llave ? (
           <>
-            {sinLugar && (
-              <p className={css.entrada}>
-                {cerrado ? "Las respuestas ya están cerradas." : "Ya no hay lugar para más personas."}
-              </p>
-            )}
-            <Organiza llave={llave} slug={slug} evento={evento} cerrado={sinLugar}>
-              <button type="button" className={base.contorno} onClick={() => contestar("si")}>
-                Apartar mi lugar
-              </button>
+            {sinLugar && yaNadieMas}
+            <Organiza llave={llave} slug={slug} evento={evento} sinLugar={sinLugar}>
+              {!cerrado && (
+                <button type="button" className={base.contorno} onClick={() => contestar("si")}>
+                  {evento.full ? "Yo ya había dicho que sí" : "Apartar mi lugar"}
+                </button>
+              )}
             </Organiza>
           </>
         ) : (
@@ -364,15 +379,15 @@ function Organiza({
   llave,
   slug,
   evento,
-  cerrado,
+  sinLugar,
   children,
 }: {
   llave: string;
   slug: string;
   evento: PublicEvent;
   /** Ya nadie más puede contestar: lo que sirve es el panel. */
-  cerrado: boolean;
-  /** Su propia respuesta. */
+  sinLugar: boolean;
+  /** Su propia respuesta, si todavía se puede cambiar. */
   children: ReactNode;
 }) {
   const panel = (clase: string) => (
@@ -393,17 +408,11 @@ function Organiza({
   );
   return (
     <>
-      <div className={base.pie}>
-        {cerrado ? panel(base.principal) : compartir(base.principal)}
+      <div className={base.pie}>{sinLugar ? panel(base.principal) : compartir(base.principal)}</div>
+      <div className={css.organiza}>
+        {sinLugar ? compartir(base.contorno) : panel(base.contorno)}
+        {children}
       </div>
-      {cerrado ? (
-        compartir(base.contorno)
-      ) : (
-        <div className={css.organiza}>
-          {panel(base.contorno)}
-          {children}
-        </div>
-      )}
     </>
   );
 }
