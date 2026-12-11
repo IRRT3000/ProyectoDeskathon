@@ -1,6 +1,6 @@
 # Dibujos que faltan: respuestas del invitado y panel
 
-**Estado:** Por aprobar
+**Estado:** Aprobada
 **Responsable:** Ian
 
 Plan de diseño. Sirve para programar ian-4, ian-5 e ian-7.
