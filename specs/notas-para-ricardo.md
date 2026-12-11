@@ -2,9 +2,24 @@
 
 Pendientes del backend que salieron de probar las pantallas. Los escribe el equipo de Ian; tú decides cómo hacerlos. La lista grande que ya te mandó Ian en privado sigue vigente.
 
+## Lo más importante: regresa a Sonnet 5.5
+
+Tu subida de las 11:43 p.m. (3b92ea1) también ya está unida en `prueba-api`: 86 pruebas en verde y todo funciona. Pero ahí el modelo principal pasó a Sonnet 4.6, que es anterior y cuesta más. Comparamos los dos con tu código, el viernes en la madrugada:
+
+| | Sonnet 4.6 | Sonnet 5.5 |
+|---|---|---|
+| Leer la captura | 8.7 s | **4.5 s** |
+| Publicar | 9.2 s | **7.7 s** |
+| "Cámbialo a las 6" | 8.2 s | **3.1 s** |
+| Precio por millón de tokens (entra / sale) | 3 / 15 dólares | **2 / 10 dólares** |
+
+Los dos acertaron igual: fecha, hora, 6 personas y la dirección vacía. Es una sola corrida de cada uno, pero los tres pasos salieron más rápidos. No hay que tocar código: basta con `ANTHROPIC_MODEL=claude-sonnet-5-5` en `.env.local` y en Vercel. Mejor todavía, cambia el valor de fábrica en `lib/modelos.ts`, para que no dependa de acordarse.
+
+Si lo cambiaste porque 5.5 te dio error, avísanos con el mensaje: con la llave de Ian funcionó sin fallas.
+
 ## Buenas noticias
 
-- **Tu última subida (8be0254) quedó muy bien.** El jueves a las 11:45 p.m. la unimos con las pantallas en la rama `prueba-api`: sin conflictos, 86 pruebas en verde y el recorrido completo con Claude Sonnet 5.5 y una base simulada. Leer la captura tarda 3.3 segundos (antes 9), publicar 2.9 y "cámbialo a las 6" 4.6.
+- **Tu subida 8be0254 quedó muy bien.** El jueves a las 11:45 p.m. la unimos con las pantallas en la rama `prueba-api`: sin conflictos, 86 pruebas en verde y el recorrido completo con Claude Sonnet 5.5 y una base simulada. Leer la captura tarda 3.3 segundos (antes 9), publicar 2.9 y "cámbialo a las 6" 4.6.
 - Ya se arregló: los cambios repetidos en `changes`, el estilo de la carne asada (`casual`), la descripción sin hora, el doble mensaje del Verificador y el lugar genérico.
 - **Ya no hagas el calendario.** `GET /api/events/{slug}/ics` sobra: la página arma el archivo en `/e/{slug}/calendario`.
 
