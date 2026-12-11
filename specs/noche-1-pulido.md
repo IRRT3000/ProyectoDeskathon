@@ -89,6 +89,14 @@ En el celular de quien organiza, la página recién publicada dice que ya está 
 
 **Dónde:** components/evento/pagina-mesa.tsx
 
+### 11. La parrilla solo sale en una carne asada
+
+**Problema.** Al probar otros planes con datos reales, "Ir al cine" salió con un asador en la mesa.
+
+El asador aparece solo si el nombre o el emoji hablan de asada o parrillada. Los demás eventos de día llevan tacos, guacamole y agua de jamaica sobre la misma mesa, también en la foto del enlace. Mini demo: [mesa de día sin asador](https://claude.ai/artifact/19g29sth7HNRWYSH61f7xn) (privado).
+
+**Dónde:** `arte/mesa-3d`, `components/mesa/acomodo.ts` y las pantallas que enseñan la mesa.
+
 ## Dibujo
 
 [Pulido de la vuelta 1](https://claude.ai/artifact/RFQDxHcWwRD1S6wKVAVFhz) (privado). Dos ajustes que salieron al dibujar:
@@ -108,6 +116,8 @@ En el celular de quien organiza, la página recién publicada dice que ya está 
 - [x] **8.** En /e/prueba-boda y /e/prueba-cumple nada habla de carbón ni de asador. En modo ejemplo, apartar lugar como "Dani" y abrir el panel muestra a Dani confirmado y "Van 9 personas". Con datos reales no cambia nada. Los otros casos de prueba siguen igual.
 - [x] **9.** El ejemplo se lee completo a 320 px, con contraste suficiente, y no se confunde con texto ya escrito. Enviar sin escribir sigue diciendo "Falta escribir el plan".
 - [x] **10.** Después de publicar, un toque abre WhatsApp con la invitación. Sin la llave guardada, la página es igual que antes. La llave nunca va en el mensaje
+
+- [x] **11.** Carne asada, boda, cumpleaños y posada se ven igual que antes. `/e/prueba-tacos` sale sin asador ni humo, con su foto para WhatsApp
 
 ## No incluye
 

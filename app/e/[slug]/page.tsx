@@ -11,8 +11,7 @@ export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Prom
   const { nombre } = lugar(evento.place_name, evento.address);
   // "5:00 p.m." ya termina en punto.
   const description = `${mayuscula(fechaLarga(evento.date))}, ${horaCorta(evento.time)} ${nombre}.${evento.rsvp_open ? " Aparta tu lugar." : ""}`;
-  const { ambiente, pastel } = ambienteDe(evento.design, evento.title);
-  const foto = ambiente === "noche" && !pastel ? "vista-posada" : "vista";
+  const { ambiente, comida } = ambienteDe(evento.design, evento.title);
   return {
     title: evento.title,
     description,
@@ -25,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Prom
       type: "website",
       images: [
         {
-          url: `/mesa/${ambiente}/${foto}.jpg`,
+          url: `/mesa/${ambiente}/vista${comida}.jpg`,
           width: 1200,
           height: 630,
           alt: "Una mesa con gente y un plato para ti",

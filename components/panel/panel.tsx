@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ambienteDe } from "@/components/mesa/acomodo";
+import { ambienteDe, comidaDeDia } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
 import base from "@/components/mesa/hoja.module.css";
@@ -180,8 +180,8 @@ function Abierto({
   const { modo } = vista;
   const fiesta = event.design
     ? ambienteDe(event.design, event.title)
-    : { ambiente: "dia" as const, pastel: false };
-  const { ambiente, pastel } = fiesta;
+    : { ambiente: "dia" as const, comida: comidaDeDia(event.title) };
+  const { ambiente } = fiesta;
   const gala = ambiente === "gala" ? letraGala.className : "";
   const publicado = event.state === "publicado";
   const enlace = enlacePublico(location.origin, event.slug);
@@ -249,7 +249,7 @@ function Abierto({
       return;
     }
     const nueva = ponerMesa(guests, mesa);
-    const fotos = fotosNuevas(nueva, ambiente, pastel).map((src) => {
+    const fotos = fotosNuevas(nueva, fiesta).map((src) => {
       const foto = new Image();
       foto.src = src;
       return foto.decode();

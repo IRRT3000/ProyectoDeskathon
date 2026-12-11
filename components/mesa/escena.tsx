@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Las imágenes ya vienen en su tamaño y en webp. */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { acomodar, type Ambiente, type Asiento, type Familia } from "./acomodo";
+import { acomodar, type Ambiente, type Comida, type Asiento, type Familia } from "./acomodo";
 import { Luz } from "./luz";
 import medidas from "./medidas.json";
 import css from "./escena.module.css";
@@ -24,7 +24,7 @@ const enY = (y: number) => `${((0.5 - (y - CENTRO_Y) / ALTO) * 100).toFixed(3)}%
  */
 export function Escena({
   ambiente,
-  pastel = false,
+  comida = "",
   gente,
   tu = "nadie",
   entrada,
@@ -34,7 +34,7 @@ export function Escena({
   children,
 }: {
   ambiente: Ambiente;
-  pastel?: boolean;
+  comida?: Comida;
   /** Cuántos son, o las familias si se conocen los nombres. */
   gente: number | Familia[];
   /** Tu silla: te espera, la dejaste en "tal vez", ya la ocupas, o no está. */
@@ -63,7 +63,6 @@ export function Escena({
 
   const piezas: Medidas = medidas.piezas[ambiente];
   const carpeta = `/mesa/${ambiente}`;
-  const posada = ambiente === "noche" && !pastel ? "-posada" : "";
   const caja = (pieza: string, [x, y]: Punto): CSSProperties => {
     const [dx, dy, w, h] = piezas[pieza];
     return {
@@ -116,7 +115,7 @@ export function Escena({
     >
       <div className={css.mundo} aria-hidden>
         <img
-          src={`${carpeta}/fondo${posada}.webp`}
+          src={`${carpeta}/fondo${comida}.webp`}
           alt=""
           fetchPriority="high"
           className={css.fondo}
@@ -124,7 +123,7 @@ export function Escena({
 
         {asientos.map((a) =>
           foto(
-            `plato-${a.lado}${posada}`,
+            `plato-${a.lado}${comida}`,
             medidas.platos[a.lado][a.fila],
             `${css.plato} ${llega(a.orden)}`,
             { "--i": turno(a.orden) } as CSSProperties,
@@ -132,7 +131,7 @@ export function Escena({
           ),
         )}
         {tu === "libre" && foto("plato-tu-vacio", medidas.platoTu)}
-        {tu === "sentado" && foto(`plato-tu${posada}`, medidas.platoTu, css.miPlato)}
+        {tu === "sentado" && foto(`plato-tu${comida}`, medidas.platoTu, css.miPlato)}
 
         {asientos.map((a) =>
           foto(
@@ -163,11 +162,11 @@ export function Escena({
         {tu === "sentado" && foto("tu", medidas.tu, css.tu)}
         {/* Se piden desde antes para que no aparezcan a medias al tocar el botón. */}
         {porSentarte &&
-          [`plato-tu${posada}`, "tu"].map((p) => (
+          [`plato-tu${comida}`, "tu"].map((p) => (
             <img key={p} src={`${carpeta}/${p}.webp`} alt="" loading="eager" className={css.previa} />
           ))}
 
-        <Luz ambiente={ambiente} centro={[medidas.centro[0] - CENTRO_X, arriba - medidas.centro[1]]} />
+        <Luz ambiente={ambiente} humo={!comida} centro={[medidas.centro[0] - CENTRO_X, arriba - medidas.centro[1]]} />
 
         {fichas.map((f) => {
           const [x, y] = medidas.sitios[f.lado][f.fila];

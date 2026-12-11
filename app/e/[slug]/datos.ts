@@ -43,6 +43,21 @@ const PRUEBAS: Record<string, PublicEvent> = {
       tagline: "Una noche para celebrar a Ana y Luis.",
     },
   },
+  // De día, pero sin asador: tacos y agua de jamaica.
+  "prueba-tacos": {
+    ...eventoPublicoFalso,
+    title: "Tarde de juegos en el parque",
+    description: "Juegos de mesa, sombra y algo de comer. Trae tu favorito.",
+    bring_items: ["Un juego de mesa"],
+    attending: 6,
+    design: {
+      ...eventoPublicoFalso.design,
+      template: "casual",
+      emoji: "🎲",
+      headline: "Sábado de juegos",
+      tagline: "Una tarde tranquila para jugar y platicar.",
+    },
+  },
   "prueba-cumple": {
     ...eventoPublicoFalso,
     title: "Los 30 de Dani",

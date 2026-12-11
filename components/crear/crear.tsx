@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { comidaDeDia } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
 import base from "@/components/mesa/hoja.module.css";
@@ -31,7 +32,7 @@ type Estado =
   | { paso: "escribir" }
   | { paso: "leyendo"; origen: Origen; avance: Avance }
   | { paso: "preguntas"; borrador: Borrador; aviso?: string }
-  | { paso: "publicando"; avance: Avance }
+  | { paso: "publicando"; avance: Avance; titulo: string | null }
   | { paso: "error"; origen: Origen; mensaje: string };
 
 const MAXIMO_TEXTO = 20_000;
@@ -122,19 +123,19 @@ export function Crear() {
     const control = new AbortController();
     trabajo.current = control;
     let trabajando = true;
-    ir({ paso: "publicando", avance: { bitacora: [], invitados: borrador.guests } });
+    const titulo = respuestas.find((r) => r.field === "title")?.value ?? borrador.event.title;
+    ir({ paso: "publicando", titulo, avance: { bitacora: [], invitados: borrador.guests } });
     try {
       const respuesta = await publicar(borrador.adminToken, respuestas, {
         signal: control.signal,
         alAvanzar: (avance) => {
-          if (trabajando) setEstado({ paso: "publicando", avance });
+          if (trabajando) setEstado({ paso: "publicando", titulo, avance });
         },
       });
       trabajando = false;
       if (respuesta.published) {
         // Antes de abrir la página: si se cierra ahí, el panel no se pierde.
         guardarLlave(respuesta.slug, borrador.adminToken);
-        const titulo = respuestas.find((r) => r.field === "title")?.value ?? borrador.event.title;
         recordarUltimo(respuesta.slug, titulo ?? "mi evento");
         marcarRecien(respuesta.slug);
         // Desde la invitación, Atrás lleva al inicio y no a unas preguntas ya contestadas.
@@ -295,6 +296,8 @@ export function Crear() {
                 : "Estamos leyendo tu plan"
           }
           entrada="Si falta algún dato, te lo preguntamos."
+          // De una captura todavía no se sabe qué es: se queda la mesa del inicio.
+          comida={estado.origen === "texto" ? comidaDeDia(texto) : ""}
           avance={estado.avance}
           alCancelar={cancelar}
         />
@@ -314,6 +317,7 @@ export function Crear() {
         <Trabajando
           titulo="Estamos armando la página de tu evento"
           entrada="Al terminar se abre sola."
+          comida={comidaDeDia(estado.titulo)}
           avance={estado.avance}
         />
       )}

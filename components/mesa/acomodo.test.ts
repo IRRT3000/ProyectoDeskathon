@@ -9,17 +9,17 @@ const de = (...cuantos: number[]): Familia[] =>
 
 test("el ambiente sale del tipo de fiesta", () => {
   const ver = (template: "fiesta" | "elegante" | "casual", emoji: string, titulo = "Fiesta") => {
-    const { ambiente, pastel } = ambienteDe({ template, emoji }, titulo);
-    return pastel ? `${ambiente} con pastel` : ambiente;
+    const { ambiente, comida } = ambienteDe({ template, emoji }, titulo);
+    return ambiente + comida;
   };
   assert.equal(ver("fiesta", "🔥"), "dia");
-  assert.equal(ver("casual", "⚽"), "dia");
-  assert.equal(ver("fiesta", "🎂"), "noche con pastel");
-  assert.equal(ver("casual", "🎂"), "noche con pastel");
-  assert.equal(ver("fiesta", "⭐"), "noche");
+  assert.equal(ver("casual", "⚽"), "dia-tacos");
+  assert.equal(ver("fiesta", "🎂"), "noche");
+  assert.equal(ver("casual", "🎂"), "noche");
+  assert.equal(ver("fiesta", "⭐"), "noche-posada");
   assert.equal(ver("elegante", "🎂"), "gala");
   assert.equal(ver("fiesta", "🎉", "Carne asada de fin de año"), "dia");
-  assert.equal(ver("fiesta", "🎉", "Cumpleaños de Dani"), "noche con pastel");
+  assert.equal(ver("fiesta", "🎉", "Cumpleaños de Dani"), "noche");
 });
 
 test("nadie comparte silla, nadie se repite y no se pierde a nadie", () => {
@@ -129,5 +129,9 @@ test("existe la foto de cada pieza que se puede pedir", () => {
       assert.ok(existsSync(`public/mesa/${ambiente}/caras/${personaje}.webp`));
     }
   }
-  assert.ok(existsSync("public/mesa/noche/fondo-posada.webp"));
+  for (const [ambiente, comida] of [["noche", "-posada"], ["dia", "-tacos"]]) {
+    for (const foto of [`fondo${comida}.webp`, `vista${comida}.jpg`, `plato-izq${comida}.webp`, `plato-der${comida}.webp`, `plato-tu${comida}.webp`]) {
+      assert.ok(existsSync(`public/mesa/${ambiente}/${foto}`), `falta ${ambiente}/${foto}`);
+    }
+  }
 });

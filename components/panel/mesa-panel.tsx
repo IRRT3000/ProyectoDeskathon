@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Las imágenes ya vienen en su tamaño y en webp. */
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, type CSSProperties } from "react";
-import { corto, type Ambiente, type Asiento } from "@/components/mesa/acomodo";
+import { corto, type Ambiente, type Asiento, type Comida, type Fiesta } from "@/components/mesa/acomodo";
 import { Luz } from "@/components/mesa/luz";
 import medidas from "@/components/mesa/medidas.json";
 import type { Guest } from "@/lib/schema";
@@ -19,17 +19,12 @@ const enY = (y: number) => `${((0.5 - (y - CENTRO_Y) / ALTO) * 100).toFixed(3)}%
 type Punto = readonly number[];
 const FRENTE: Punto = [0.2, -0.16];
 
-const carpetaDe = (ambiente: Ambiente, pastel: boolean) => ({
-  carpeta: `/mesa/${ambiente}`,
-  posada: ambiente === "noche" && !pastel ? "-posada" : "",
-});
-
 /** Las fotos de quien llega, para que nadie aparezca a medias. */
-export function fotosNuevas({ acomodo, nuevos, servidos }: Mesa, ambiente: Ambiente, pastel: boolean) {
-  const { carpeta, posada } = carpetaDe(ambiente, pastel);
+export function fotosNuevas({ acomodo, nuevos, servidos }: Mesa, { ambiente, comida }: Fiesta) {
+  const carpeta = `/mesa/${ambiente}`;
   return acomodo.asientos.flatMap((a) => [
     ...(nuevos.includes(sillaDe(a)) ? [`${carpeta}/p-${a.personaje}-${a.lado}.webp`] : []),
-    ...(servidos.includes(sillaDe(a)) ? [`${carpeta}/plato-${a.lado}${posada}.webp`] : []),
+    ...(servidos.includes(sillaDe(a)) ? [`${carpeta}/plato-${a.lado}${comida}.webp`] : []),
   ]);
 }
 
@@ -39,13 +34,13 @@ export function fotosNuevas({ acomodo, nuevos, servidos }: Mesa, ambiente: Ambie
  */
 export function MesaPanel({
   ambiente,
-  pastel,
+  comida,
   mesa,
   dichos,
   alGolpe,
 }: {
   ambiente: Ambiente;
-  pastel: boolean;
+  comida: Comida;
   mesa: Mesa;
   /** Los invitados como los cuentan los textos: cambian justo cuando cae el último plato. */
   dichos: Guest[];
@@ -59,7 +54,7 @@ export function MesaPanel({
   const arriba = filas > 4 ? 3.12 : 2.66;
   const abajo = dudan.length ? -0.31 : 0.02;
 
-  const { carpeta, posada } = carpetaDe(ambiente, pastel);
+  const carpeta = `/mesa/${ambiente}`;
   const piezas: Record<string, number[]> = medidas.piezas[ambiente];
   const foto = (
     pieza: string,
@@ -246,13 +241,13 @@ export function MesaPanel({
       }
     >
       <div ref={mundo} className={css.mundo} role="img" aria-label={describir(mesa.invitados)}>
-        <img src={`${carpeta}/fondo${posada}.webp`} alt="" fetchPriority="high" className={css.fondo} />
+        <img src={`${carpeta}/fondo${comida}.webp`} alt="" fetchPriority="high" className={css.fondo} />
 
         {asientos.map(platoVacio)}
         {asientos.map(
           (a) =>
             confirmo(de(a.clave)!) &&
-            foto(`plato-${a.lado}${posada}`, medidas.platos[a.lado][a.fila], {
+            foto(`plato-${a.lado}${comida}`, medidas.platos[a.lado][a.fila], {
               "data-servido": sillaDe(a),
             }),
         )}
@@ -266,7 +261,7 @@ export function MesaPanel({
         )}
         {dudan.length > 0 && foto("silla", medidas.tu, { "data-silla": true }, { zIndex: 21 })}
 
-        <Luz ambiente={ambiente} centro={[medidas.centro[0] - CENTRO_X, arriba - medidas.centro[1]]} />
+        <Luz ambiente={ambiente} humo={!comida} centro={[medidas.centro[0] - CENTRO_X, arriba - medidas.centro[1]]} />
 
         {fichas.map((f) => {
           const clave = asientos.find((a) => a.familia === f.familia)!.clave!;

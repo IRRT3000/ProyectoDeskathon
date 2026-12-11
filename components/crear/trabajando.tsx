@@ -1,3 +1,4 @@
+import type { Comida } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
 import { enPalabras, sentados } from "@/components/mesa/gente";
@@ -12,11 +13,13 @@ export function Trabajando({
   titulo,
   entrada,
   avance,
+  comida,
   alCancelar,
 }: {
   titulo: string;
   entrada: string;
   avance: Avance;
+  comida?: Comida;
   alCancelar?: () => void;
 }) {
   const gente = sentados(avance.invitados);
@@ -25,6 +28,7 @@ export function Trabajando({
     <>
       <Escena
         ambiente="dia"
+        comida={comida}
         gente={gente}
         entrada="sentarse"
         alto="100svh - 22rem"
