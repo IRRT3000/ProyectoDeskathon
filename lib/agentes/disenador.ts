@@ -1,4 +1,4 @@
-import { generateObject } from "ai";
+import { generateText, Output } from "ai";
 import { ErrorDb, registrarLog, reservarInicioAgente } from "../db";
 import { ejecutarConModelo } from "../modelos";
 import { Design, type AgentLog, type Event } from "../schema";
@@ -179,22 +179,24 @@ export async function disenarEvento(
       );
     }
 
-    const { object } = await ejecutarConModelo("disenador", (cfg) =>
-      generateObject({
+    const { output } = await ejecutarConModelo("disenador", (cfg) =>
+      generateText({
         model: cfg.model,
         providerOptions: cfg.providerOptions,
         maxRetries: cfg.maxRetries,
         abortSignal: cfg.abortSignal,
-        schema: Design,
-        schemaName: "Design",
-        schemaDescription:
-          "Plantilla, colores hexadecimales, emoji y textos cortos del evento.",
+        output: Output.object({
+          schema: Design,
+          name: "Design",
+          description:
+            "Plantilla, colores hexadecimales, emoji y textos cortos del evento.",
+        }),
         system: INSTRUCCIONES_DISENADOR,
         prompt: partesPrompt.join("\n\n"),
       }),
     );
 
-    const diseno = aplicarReglasPlantilla(evento, Design.parse(object));
+    const diseno = aplicarReglasPlantilla(evento, Design.parse(output));
 
     await registrarLogSeguro(
       eventoId,

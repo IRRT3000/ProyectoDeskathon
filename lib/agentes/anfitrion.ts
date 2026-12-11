@@ -1,4 +1,4 @@
-import { generateObject } from "ai";
+import { generateText, Output } from "ai";
 import { z } from "zod";
 import {
   ErrorDb,
@@ -214,16 +214,18 @@ export async function atenderChatAnfitrion(
   const { fecha, diaSemana } = fechaHoyMexico();
 
   try {
-    const { object } = await ejecutarConModelo("anfitrion", (cfg) =>
-      generateObject({
+    const { output } = await ejecutarConModelo("anfitrion", (cfg) =>
+      generateText({
         model: cfg.model,
         providerOptions: cfg.providerOptions,
         maxRetries: cfg.maxRetries,
         abortSignal: cfg.abortSignal,
-        schema: DecisionAnfitrionSchema,
-        schemaName: "DecisionAnfitrion",
-        schemaDescription:
-          "Decisión del Anfitrión: resumen de invitados, cambio al evento o sin cambio.",
+        output: Output.object({
+          schema: DecisionAnfitrionSchema,
+          name: "DecisionAnfitrion",
+          description:
+            "Decisión del Anfitrión: resumen de invitados, cambio al evento o sin cambio.",
+        }),
         system: INSTRUCCIONES_ANFITRION,
         prompt: [
           `Hoy en ${ZONA_HORARIA} es ${diaSemana} ${fecha}.`,
@@ -235,7 +237,7 @@ export async function atenderChatAnfitrion(
       }),
     );
 
-    const decision = DecisionAnfitrionSchema.parse(object);
+    const decision = DecisionAnfitrionSchema.parse(output);
 
     if (decision.accion === "resumen") {
       const resumen = await resumirAsistencia(panel.guests, panel.event.id);

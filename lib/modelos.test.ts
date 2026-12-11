@@ -31,7 +31,9 @@ test("ejecutarConModelo usa Gemini directo cuando ANTHROPIC_API_KEY no existe o 
     const res = await ejecutarConModelo("test", async (cfg) => {
       vistos.push(cfg.nombreModelo);
       assert.equal(cfg.maxRetries, 1);
-      assert.equal(cfg.providerOptions, undefined);
+      assert.deepEqual(cfg.providerOptions, {
+        google: { thinkingConfig: { thinkingLevel: "minimal" } },
+      });
       return "ok";
     });
     assert.equal(res, "ok");

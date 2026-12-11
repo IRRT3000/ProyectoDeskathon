@@ -2,16 +2,23 @@ import * as path from "node:path";
 import * as dotenv from "dotenv";
 import { anthropic } from "@ai-sdk/anthropic";
 import { google } from "@ai-sdk/google";
-import { NoObjectGeneratedError, type LanguageModel } from "ai";
+import {
+  NoObjectGeneratedError,
+  NoOutputGeneratedError,
+  type LanguageModel,
+} from "ai";
 import { logErrorServidor } from "./seguridad";
 
 /**
  * Único archivo donde se definen los modelos de los agentes.
- * Principal: Claude Sonnet 5.5 (`effort: "low"`).
- * Respaldo (o directo si falta ANTHROPIC_API_KEY): Gemini 3.8 Flash.
+ * Principal: Claude Sonnet 4.6 (`effort: "low"`).
+ * Respaldo (o directo si falta ANTHROPIC_API_KEY): Gemini 3.5 Flash Lite
+ * con `thinkingLevel: "minimal"` (`thinkingFormat: "level"` en `@ai-sdk/google`).
  */
-export const MODELO_PRINCIPAL: string = "claude-sonnet-5-5";
-export const MODELO_RESPALDO: string = "gemini-3.8-flash";
+export const MODELO_PRINCIPAL: string =
+  process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6";
+export const MODELO_RESPALDO: string =
+  process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 export const TIMEOUT_MODELO_MS = 40_000;
 export const MAX_RETRIES_MODELO = 1;
 
@@ -21,8 +28,13 @@ export interface ConfiguracionLlamadaModelo {
   maxRetries: number;
   abortSignal: AbortSignal;
   providerOptions?: {
-    anthropic: {
+    anthropic?: {
       effort: "low";
+    };
+    google?: {
+      thinkingConfig: {
+        thinkingLevel: "minimal" | "low" | "medium" | "high";
+      };
     };
   };
 }
@@ -100,6 +112,13 @@ function crearConfiguracionGemini(): ConfiguracionLlamadaModelo {
     nombreModelo: MODELO_RESPALDO,
     maxRetries: MAX_RETRIES_MODELO,
     abortSignal: AbortSignal.timeout(TIMEOUT_MODELO_MS),
+    providerOptions: {
+      google: {
+        thinkingConfig: {
+          thinkingLevel: "minimal",
+        },
+      },
+    },
   };
 }
 
@@ -110,7 +129,10 @@ async function ejecutarConReintentoObjeto<T>(
   try {
     return await ejecutar(crearConfig());
   } catch (error) {
-    if (NoObjectGeneratedError.isInstance(error)) {
+    if (
+      NoObjectGeneratedError.isInstance(error) ||
+      NoOutputGeneratedError.isInstance(error)
+    ) {
       return await ejecutar(crearConfig());
     }
     throw error;
@@ -119,8 +141,8 @@ async function ejecutarConReintentoObjeto<T>(
 
 /**
  * Ejecuta una llamada de IA:
- * - Si hay `ANTHROPIC_API_KEY`, usa `anthropic("claude-sonnet-5-5")` con `effort: "low"`.
- * - Si NO hay `ANTHROPIC_API_KEY`, usa `google("gemini-3.8-flash")` directo sin lanzar errores.
+ * - Si hay `ANTHROPIC_API_KEY`, usa `anthropic("claude-sonnet-4-6")` con `effort: "low"`.
+ * - Si NO hay `ANTHROPIC_API_KEY`, usa `google("gemini-3.5-flash-lite")` con `thinkingLevel: "minimal"` directo sin lanzar errores.
  * - Si el principal falla con CUALQUIER error (429, 5xx, timeout, etc.), cae al respaldo Gemini.
  * - Si hay `NoObjectGeneratedError`, reintenta una vez con una señal nueva de 40s.
  * - Nunca usa `temperature`.

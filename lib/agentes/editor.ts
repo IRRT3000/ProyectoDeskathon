@@ -1,4 +1,4 @@
-import { generateObject } from "ai";
+import { generateText, Output } from "ai";
 import type { z } from "zod";
 import {
   ErrorDb,
@@ -158,16 +158,18 @@ export async function editarEventoConLenguajeNatural(
   const { fecha, diaSemana } = fechaHoyMexico();
 
   try {
-    const { object } = await ejecutarConModelo("editor", (cfg) =>
-      generateObject({
+    const { output } = await ejecutarConModelo("editor", (cfg) =>
+      generateText({
         model: cfg.model,
         providerOptions: cfg.providerOptions,
         maxRetries: cfg.maxRetries,
         abortSignal: cfg.abortSignal,
-        schema: CambiosEditables,
-        schemaName: "CambiosEditables",
-        schemaDescription:
-          "Solo los campos editables del evento que el organizador pidió modificar.",
+        output: Output.object({
+          schema: CambiosEditables,
+          name: "CambiosEditables",
+          description:
+            "Solo los campos editables del evento que el organizador pidió modificar.",
+        }),
         system: INSTRUCCIONES_EDITOR,
         prompt: [
           `Hoy en ${ZONA_HORARIA} es ${diaSemana} ${fecha}.`,
@@ -179,7 +181,7 @@ export async function editarEventoConLenguajeNatural(
       }),
     );
 
-    const cambiosReales = filtrarCambiosReales(eventoActual, object);
+    const cambiosReales = filtrarCambiosReales(eventoActual, output);
 
     if (Object.keys(cambiosReales).length === 0) {
       await registrarLogSeguro(
