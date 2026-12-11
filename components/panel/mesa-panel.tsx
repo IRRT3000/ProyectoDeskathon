@@ -216,7 +216,10 @@ export function MesaPanel({
         const nombre = ficha.querySelector<HTMLElement>("[data-nombre]")!;
         if (!mas) return;
         mas.hidden = false;
-        mas.hidden = nombre.scrollWidth > nombre.clientWidth + 1;
+        // Con decimales: por menos de un pixel ya salen los puntos suspensivos.
+        const texto = document.createRange();
+        texto.selectNodeContents(nombre);
+        mas.hidden = texto.getBoundingClientRect().width > nombre.getBoundingClientRect().width + 0.1;
       });
     const observador = new ResizeObserver(medir);
     observador.observe(raiz);

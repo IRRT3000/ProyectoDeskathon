@@ -142,7 +142,10 @@ export function MiEnlace({ token }: { token: string }) {
       <p>Guárdalo solo para ti. Quien lo tenga puede cambiar tu evento.</p>
       {estado === "a mano" && (
         <input
-          ref={(campo) => campo?.select()}
+          ref={(campo) => {
+            campo?.select();
+            campo?.scrollIntoView({ block: "center" });
+          }}
           readOnly
           value={enlace}
           aria-label="Enlace de mi panel"

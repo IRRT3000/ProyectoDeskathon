@@ -36,7 +36,7 @@ const llaveVisto = (slug: string) => `evento-ai:visto:${slug}`;
 /** Abre el panel y lo mantiene al día. */
 export function Panel({ token }: { token: string }) {
   const [panel, setPanel] = useState<PanelResponse | null>(null);
-  const [fallo, setFallo] = useState<"noexiste" | "conexion" | null>(null);
+  const [fallo, setFallo] = useState<{ noexiste: boolean; mensaje: string } | null>(null);
   const turno = useRef(0);
 
   const actualizar = useCallback(async () => {
@@ -50,7 +50,11 @@ export function Panel({ token }: { token: string }) {
       guardarLlave(nuevo.event.slug, token);
     } catch (error) {
       if (mio !== turno.current) return;
-      setFallo(error instanceof ErrorPanel && error.codigo === "no_encontrado" ? "noexiste" : "conexion");
+      setFallo(
+        error instanceof ErrorPanel
+          ? { noexiste: error.codigo === "no_encontrado", mensaje: error.message }
+          : { noexiste: false, mensaje: "Revisa tu conexión. Tu evento sigue igual." },
+      );
     }
   }, [token]);
 
@@ -73,7 +77,7 @@ export function Panel({ token }: { token: string }) {
     };
   }, [actualizar]);
 
-  if (fallo === "noexiste") {
+  if (fallo?.noexiste) {
     return (
       <SinPanel>
         <h1 ref={enfocar} tabIndex={-1} className={base.titulo}>
@@ -95,7 +99,7 @@ export function Panel({ token }: { token: string }) {
             <h1 ref={enfocar} tabIndex={-1} className={base.titulo}>
               No pudimos abrir tu panel
             </h1>
-            <p className={css.novedad}>Revisa tu conexión. Tu evento sigue igual.</p>
+            <p className={css.novedad}>{fallo.mensaje}</p>
             <button
               type="button"
               className={`${base.principal} ${css.compartir}`}
@@ -184,7 +188,7 @@ function Abierto({
   };
   function irA(nueva: Vista) {
     medir();
-    if (nueva.modo !== "panel") setNovedad(null);
+    if (modo === "panel" && nueva.modo !== "panel") setNovedad(null);
     setVista(nueva);
   }
 
@@ -224,8 +228,8 @@ function Abierto({
     recordar(llaveVisto(event.slug), JSON.stringify(loVisto(mesa)));
   }, [event.slug, mesa]);
 
-  const decir = (ahora: Guest[], ausente: boolean) => {
-    const nueva = noticia(dichos, ahora, ausente);
+  const decir = (ahora: Guest[], ausente: boolean, desde = dichos) => {
+    const nueva = noticia(desde, ahora, ausente);
     if (nueva) setNovedad(nueva);
     setGente((g) => ({ ...g, dichos: ahora }));
   };
@@ -233,7 +237,8 @@ function Abierto({
   /** Alguien contestó. Si se está escribiendo, espera; si la mesa no se ve, primero cambian los textos. */
   const ponerAlDia = useEffectEvent(async (sigue: () => boolean) => {
     if (!seVe) {
-      if (dichos !== guests) decir(guests, regresa && mesa.vez === 0);
+      // Se cuenta desde lo último que se vio, para juntar a quienes confirmen mientras lee abajo.
+      if (dichos !== guests) decir(guests, regresa && mesa.vez === 0, mesa.invitados);
       return;
     }
     const nueva = ponerMesa(guests, mesa);
@@ -327,8 +332,10 @@ function Abierto({
       setAviso(
         error instanceof ErrorPanel
           ? error.message
-          : "No se pudo hacer el cambio. Tu evento sigue igual. Revisa tu conexión y envíalo otra vez.",
+          : "Se cortó la conexión. Revisa arriba si el cambio ya se hizo antes de enviarlo otra vez.",
       );
+      void actualizar();
+      campo.current?.focus();
     }
   }
 
@@ -381,6 +388,7 @@ function Abierto({
               )}
               {publicado ? (
                 <>
+                  {!event.rsvp_open && <p className={css.novedad}>Las respuestas ya están cerradas.</p>}
                   <a
                     className={`${base.principal} ${css.compartir}`}
                     target="_blank"
@@ -390,13 +398,14 @@ function Abierto({
                     Compartir invitación
                   </a>
                   {dichos.length > 0 && (
-                    <div className={gala && css.titulosGala}>
+                    <div className={gala && `${letraGala.variable} ${css.titulosGala}`}>
                       <Quienes
                         evento={event}
                         invitados={dichos}
                         asientos={mesa.acomodo.asientos}
                         ambiente={ambiente}
                         enlace={enlace}
+                        abierto={event.rsvp_open}
                       />
                     </div>
                   )}
@@ -404,7 +413,7 @@ function Abierto({
               ) : (
                 <p className={css.dicho}>Tu página todavía no está publicada.</p>
               )}
-              <div className={gala && css.titulosGala}>
+              <div className={gala && `${letraGala.variable} ${css.titulosGala}`}>
                 <Bitacora logs={logs} />
               </div>
               <MiEnlace token={token} />
@@ -414,7 +423,13 @@ function Abierto({
             (vista.respuesta ? <Respuesta texto={vista.respuesta} /> : <AsiEsta evento={event} gala={gala} />)}
           {vista.modo === "trabajando" && <Trabajando {...vista} />}
           {vista.modo === "cambio" && (
-            <Resultado {...vista} enlace={enlace} alVolver={() => irA({ modo: "panel" })} />
+            <Resultado
+              pedido={vista.pedido}
+              // Sin página publicada, el enlace del aviso no abriría nada.
+              chat={publicado ? vista.chat : { ...vista.chat, whatsapp_text: null }}
+              enlace={enlace}
+              alVolver={() => irA({ modo: "panel" })}
+            />
           )}
         </div>
       </div>

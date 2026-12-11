@@ -146,6 +146,7 @@ function crear(token: string): Falso | null {
           ),
         ),
       }),
+    "prueba-cerrada": () => con({ event: { ...eventoFalso, rsvp_open: false } }),
     "prueba-borrador": () =>
       con({ event: { ...eventoFalso, state: "borrador", date: null, time: null, address: null, design: null } }),
   };

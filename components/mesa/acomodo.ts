@@ -71,9 +71,13 @@ export function acomodar(familias: Familia[], antes: Asiento[] = []): {
   filas: number;
 } {
   const total = familias.reduce((n, f) => n + f.cuantos, 0);
-  const previos = familias.map((f) =>
-    f.clave ? antes.filter((a) => a.clave === f.clave).slice(0, f.cuantos) : [],
-  );
+  const previos = familias.map((f) => {
+    if (!f.clave) return [];
+    const suyos = antes.filter((a) => a.clave === f.clave);
+    // Si al final vienen menos, se queda quien lleva el nombre.
+    const desde = Math.max(0, suyos.findIndex((a) => a.ancla) - f.cuantos + 1);
+    return suyos.slice(desde, desde + f.cuantos);
+  });
   let libres = MAXIMO - previos.reduce((n, p) => n + p.length, 0);
   const grupos: { familia: number; cuantos: number }[] = [];
   familias.forEach((f, familia) => {

@@ -6,4 +6,9 @@ export const letra = Alegreya_Sans({
 });
 
 /** Solo para los títulos de las fiestas elegantes. */
-export const letraGala = Alegreya({ weight: "700", subsets: ["latin"], preload: false });
+export const letraGala = Alegreya({
+  weight: "700",
+  subsets: ["latin"],
+  preload: false,
+  variable: "--letra-gala",
+});

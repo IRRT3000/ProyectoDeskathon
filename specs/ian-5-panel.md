@@ -28,26 +28,26 @@ El organizador abre su enlace secreto `/panel/{token}`. Ve la mesa con quién va
 
 ## Listo cuando
 
-- [ ] Se ve como el dibujo aprobado en los tres ambientes, y sin invitados
-- [ ] En la mesa y abajo se distingue a los cuatro tipos de persona, sin emojis ni claves que aprenderse
-- [ ] El recordatorio solo nombra a quien falta, y lleva el evento y el enlace público
-- [ ] El número grande es `attending` de `countGuests`, y los demás se dicen con nombres
-- [ ] El panel se actualiza solo cuando alguien confirma, nadie cambia de silla y no se borra lo que el organizador escribe
-- [ ] "Ver todo" muestra la bitácora completa, con lo que el Verificador regresó
-- [ ] Al pedir un cambio se ve que el Anfitrión trabaja; luego sale lo nuevo junto a lo anterior y el aviso
-- [ ] "Avisar por WhatsApp" abre WhatsApp con el aviso y el enlace; "Compartir invitación", con la invitación
-- [ ] Si el cambio falla, lo dice y no borra lo escrito
-- [ ] Un enlace de panel que no existe lo dice, sin mostrar datos
-- [ ] A 375 px como el dibujo, a 320 px sin desbordarse, con teclado y con "reducir movimiento"
+- [x] Se ve como el dibujo aprobado en los tres ambientes, y sin invitados
+- [x] En la mesa y abajo se distingue a los cuatro tipos de persona, sin emojis ni claves que aprenderse
+- [x] El recordatorio solo nombra a quien falta, y lleva el evento y el enlace público
+- [x] El número grande es `attending` de `countGuests`, y los demás se dicen con nombres
+- [x] El panel se actualiza solo cuando alguien confirma, nadie cambia de silla y no se borra lo que el organizador escribe
+- [x] "Ver todo" muestra la bitácora completa, con lo que el Verificador regresó
+- [x] Al pedir un cambio se ve que el Anfitrión trabaja; luego sale lo nuevo junto a lo anterior y el aviso
+- [x] "Avisar por WhatsApp" abre WhatsApp con el aviso y el enlace; "Compartir invitación", con la invitación
+- [x] Si el cambio falla, lo dice y no borra lo escrito
+- [x] Un enlace de panel que no existe lo dice, sin mostrar datos
+- [x] A 375 px como el dibujo, a 320 px sin desbordarse, con teclado y con "reducir movimiento"
 
 ## Seguridad del enlace
 
 Sirve para la demo, como un documento compartido por enlace: quien lo tiene, entra. El resto está en [seguridad.md](seguridad.md).
 
-- [ ] El celular guarda la llave al publicar, antes de abrir la página del evento, y también cuando el panel carga bien. La página del evento muestra "Ir a mi panel" **solo** en ese celular
-- [ ] "Compartir invitación" y los avisos usan siempre `/e/{slug}`, nunca la dirección de la pantalla
-- [ ] "Copiar el enlace de mi panel" va pequeño y al final: "Guárdalo solo para ti. Quien lo tenga puede cambiar tu evento". Si no deja copiar, muestra el enlace
-- [ ] El panel tiene título fijo, sin datos del evento, y no sale en buscadores
+- [x] El celular guarda la llave al publicar, antes de abrir la página del evento, y también cuando el panel carga bien. La página del evento muestra "Ir a mi panel" **solo** en ese celular
+- [x] "Compartir invitación" y los avisos usan siempre `/e/{slug}`, nunca la dirección de la pantalla
+- [x] "Copiar el enlace de mi panel" va pequeño y al final: "Guárdalo solo para ti. Quien lo tenga puede cambiar tu evento". Si no deja copiar, muestra el enlace
+- [x] El panel tiene título fijo, sin datos del evento, y no sale en buscadores
 
 ## Usa del contrato
 

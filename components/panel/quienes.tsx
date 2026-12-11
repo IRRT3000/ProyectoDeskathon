@@ -16,18 +16,21 @@ export function Quienes({
   asientos,
   ambiente,
   enlace,
+  abierto,
 }: {
   evento: Event;
   invitados: Guest[];
   asientos: Asiento[];
   ambiente: Ambiente;
   enlace: string;
+  /** Todavía se puede contestar. Si no, no tiene caso recordarle a nadie. */
+  abierto: boolean;
 }) {
   const pendientes = invitados.filter(falta);
   const dudan = invitados.filter(duda);
   const ya = invitados.filter(confirmo);
   const cierre = losDemas(invitados);
-  const renglones = recordatorio(evento, invitados);
+  const renglones = abierto ? recordatorio(evento, invitados) : [];
   const uno = (pendientes.length || dudan.length) === 1;
   const verbo = pendientes.length ? "confirme" : "conteste";
   return (

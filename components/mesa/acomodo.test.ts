@@ -105,6 +105,16 @@ test("en el panel nadie cambia de silla ni de cara cuando llega o se va alguien"
   }
 });
 
+test("si al final vienen menos, quien lleva el nombre no cambia de silla ni de cara", () => {
+  const familia = (cuantos: number): Familia[] => [{ nombre: "Karla", cuantos, clave: "karla" }];
+  for (const cuantos of [2, 3, 4, 5, 6, 9]) {
+    const antes = acomodar(familia(cuantos)).asientos;
+    const { asientos } = acomodar(familia(1), antes);
+    const quien = ({ lado, fila, personaje }: (typeof antes)[0]) => `${lado}${fila} ${personaje}`;
+    assert.deepEqual(asientos.map(quien), antes.filter((a) => a.ancla).map(quien));
+  }
+});
+
 test("existe la foto de cada pieza que se puede pedir", () => {
   const { asientos } = acomodar([{ cuantos: MAXIMO }]);
   assert.equal(asientos.length, MAXIMO);

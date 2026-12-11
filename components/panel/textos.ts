@@ -46,7 +46,7 @@ export function losDemas(invitados: Guest[]): string | null {
   return frases.join(" ") || null;
 }
 
-type Datos = Pick<Event, "title" | "date" | "time" | "place_name" | "address">;
+type Datos = Pick<Event, "title" | "date" | "time" | "place_name" | "address" | "rsvp_open">;
 
 const cuando = ({ date, time }: Datos) =>
   [date && fechaLarga(date), time && horaCorta(time)].filter(Boolean).join(", ");
@@ -76,7 +76,7 @@ export function recordatorio(evento: Datos, invitados: Guest[]): { a?: string; t
 
 export function invitacion(evento: Datos): string {
   const donde = evento.address && lugar(evento.place_name, evento.address).nombre;
-  return [evento.title, [cuando(evento), donde].filter(Boolean).join(", "), "Confirma aquí:"]
+  return [evento.title, [cuando(evento), donde].filter(Boolean).join(", "), evento.rsvp_open && "Confirma aquí:"]
     .filter(Boolean)
     .join("\n");
 }
