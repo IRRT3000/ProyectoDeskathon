@@ -38,7 +38,7 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
   // Quien ya dijo que sí siempre cuenta, aunque el total venga atrasado.
   const mios = guardado?.status === "si" ? guardado.party_size : 0;
   const van = total ?? Math.max(evento.attending, mios);
-  const fiesta = ambienteDe(evento.design);
+  const fiesta = ambienteDe(evento.design, evento.title);
   const titulo = `${base.titulo} ${fiesta.ambiente === "gala" ? `${letraGala.className} ${css.gala}` : ""}`;
 
   function cambiarVista(cambio: () => void) {

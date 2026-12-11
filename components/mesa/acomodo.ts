@@ -4,16 +4,24 @@ import type { Design } from "@/lib/schema";
 export type Ambiente = "dia" | "noche" | "gala";
 
 const PASTEL = /[🎂🍰🧁🎈🥳]/u;
+// El nombre del evento también cuenta: una carne asada nunca sale con mesa de posada.
+const CUMPLE = /\bcumple/i;
+const ASADA = /\basad[ao]|\bparrill/i;
 
-/** Qué mesa le toca a cada evento. Sale de lo que eligió el Diseñador. */
-export function ambienteDe({ template, emoji }: Pick<Design, "template" | "emoji">): {
+/** Qué mesa le toca a cada evento. Sale de lo que eligió el Diseñador y del nombre. */
+export function ambienteDe(
+  { template, emoji }: Pick<Design, "template" | "emoji">,
+  titulo: string | null,
+): {
   ambiente: Ambiente;
   /** De noche hay pastel solo si es cumpleaños; si no, ponche. */
   pastel: boolean;
 } {
   if (template === "elegante") return { ambiente: "gala", pastel: false };
-  if (PASTEL.test(emoji)) return { ambiente: "noche", pastel: true };
-  if (template === "casual" || emoji.includes("🔥")) return { ambiente: "dia", pastel: false };
+  if (PASTEL.test(emoji) || CUMPLE.test(titulo ?? "")) return { ambiente: "noche", pastel: true };
+  if (template === "casual" || emoji.includes("🔥") || ASADA.test(titulo ?? "")) {
+    return { ambiente: "dia", pastel: false };
+  }
   return { ambiente: "noche", pastel: false };
 }
 
