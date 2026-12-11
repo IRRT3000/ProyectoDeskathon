@@ -74,6 +74,32 @@ test("tienePlanValido devuelve false cuando no se encontró ningún plan", () =>
   assert.equal(tienePlanValido(extraccionEsperada), true);
 });
 
+test("limpiarExtraccion convierte un when vacío en null para detectar fotos sin plan", () => {
+  const limpia = limpiarExtraccion({
+    title: null,
+    description: null,
+    when: {
+      literal: "   ",
+      weekday: null,
+      next_week: false,
+      days_from_today: null,
+      day: null,
+      month: null,
+      year: null,
+      time: null,
+      end_time: null,
+      time_assumed: false,
+    },
+    place_name: null,
+    address: null,
+    bring_items: [],
+    capacity: null,
+    guests: [],
+  });
+  assert.equal(limpia.when, null);
+  assert.equal(tienePlanValido(limpia), false);
+});
+
 test("limpiarExtraccion recorta lo que se pasa de largo en lugar de fallar", () => {
   const limpia = limpiarExtraccion({
     ...extraccionEsperada,
