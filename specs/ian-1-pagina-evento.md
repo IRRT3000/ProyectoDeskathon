@@ -1,6 +1,6 @@
 # ian-1: Página del evento
 
-**Estado:** Aprobada
+**Estado:** Terminada
 **Responsable:** Ian
 
 ## Qué hace
