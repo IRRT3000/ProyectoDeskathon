@@ -18,7 +18,7 @@ import { letra, letraGala } from "@/components/mesa/letra";
 import { leer, recordar } from "@/components/memoria";
 import { fechaLarga, horaCorta, lugar, mayuscula } from "@/components/evento/formato";
 import type { ChatResponse, Event, Guest, PanelResponse } from "@/lib/schema";
-import { cargarPanel, ErrorPanel, pedirCambio } from "./api";
+import { cargarPanel, ErrorApi, pedirCambio } from "./api";
 import { Bitacora } from "./bitacora";
 import { junta, MiEnlace, Respuesta, Resultado, Trabajando } from "./cambio";
 import { Palomita, Pensando } from "./iconos";
@@ -51,7 +51,7 @@ export function Panel({ token }: { token: string }) {
     } catch (error) {
       if (mio !== turno.current) return;
       setFallo(
-        error instanceof ErrorPanel
+        error instanceof ErrorApi
           ? { noexiste: error.codigo === "no_encontrado", mensaje: error.message }
           : { noexiste: false, mensaje: "Revisa tu conexión. Tu evento sigue igual." },
       );
@@ -330,7 +330,7 @@ function Abierto({
       medir();
       setVista({ modo: "escribiendo" });
       setAviso(
-        error instanceof ErrorPanel
+        error instanceof ErrorApi
           ? error.message
           : "Se cortó la conexión. Revisa arriba si el cambio ya se hizo antes de enviarlo otra vez.",
       );
