@@ -26,7 +26,7 @@ export function ahoraEn(zona: string, momento: Date = new Date()): Ahora {
 }
 
 /** Días de calendario entre dos fechas "YYYY-MM-DD". */
-function diasEntre(desde: string, hasta: string): number {
+export function diasEntre(desde: string, hasta: string): number {
   const dia = (f: string) => {
     const [a, m, d] = f.split("-").map(Number);
     return Date.UTC(a, m - 1, d) / 86_400_000;

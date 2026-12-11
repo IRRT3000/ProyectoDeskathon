@@ -63,6 +63,7 @@ La app lo explica en «Cómo cuidamos tus datos», abajo de los botones del inic
 - **Tu captura.** La leemos una vez y la descartamos. No se guarda.
 - **Lo que guardamos.** Los datos del evento y, de cada invitado, su nombre, su respuesta y cuántos van. No guardamos teléfonos.
 - **Quién más lo ve.** Claude (Anthropic) y, si falla, Gemini (Google). Quien tenga el enlace del panel ve la lista y puede cambiar el evento: compártelo solo con quien organiza contigo. La invitación pública no muestra nombres, salvo en «Quién lleva qué».
+- **El clima.** La invitación le pregunta el pronóstico a Open-Meteo con el nombre de la ciudad, nunca con la calle.
 - **Tú decides.** Sube chats de gente que no tenga problema con eso. Para borrar un evento, pídeselo a quien lo organizó.
 - **Es un proyecto de hackathon.** Úsalo con datos de ejemplo.
 

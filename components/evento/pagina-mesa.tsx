@@ -329,6 +329,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
               hora={evento.time}
               fin={evento.end_time}
               zona={evento.timezone || ZONA_HORARIA}
+              direccion={evento.address}
             />
             {van > 0 && <Van cuantos={van} />}
           </div>

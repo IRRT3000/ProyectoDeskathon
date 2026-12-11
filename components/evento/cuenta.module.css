@@ -1,7 +1,9 @@
-/* La ficha de cuánto falta. El lugar está apartado desde el principio: al aparecer no empuja nada. */
-.lugar {
+/* Las fichas de cuánto falta y del clima. El renglón está apartado desde el principio: al aparecer no empujan nada. */
+.fichas {
   display: flex;
   min-height: 2.125rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 0.625rem;
 }
 
@@ -70,10 +72,97 @@
   }
 }
 
+.clima {
+  animation-delay: 0.08s;
+}
+
+.clima[data-lluvia] {
+  border-color: #2450c844;
+  background: #2450c814;
+  color: #1d3d99;
+}
+
+/* Mientras llega el pronóstico: una ficha vacía que brilla. */
+.esqueleto {
+  width: 8.5rem;
+  background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--hoja) 70%, transparent),
+      transparent
+    )
+    0 0 / 50% 100% no-repeat,
+    color-mix(in srgb, var(--tinta) 8%, transparent);
+  animation: brillo 1.2s linear infinite;
+}
+
+.aviso {
+  margin-top: 0.5rem;
+  color: #1d3d99;
+  font-size: 1rem;
+  font-weight: 600;
+  animation: entra 0.5s 0.15s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+[data-ambiente="noche"] .clima[data-lluvia],
+[data-ambiente="noche"] .aviso {
+  color: #b9cbff;
+}
+
+.sol {
+  animation: gira 12s linear infinite;
+  transform-origin: 10px 10px;
+}
+
+.gota {
+  animation: gota 1.1s linear infinite;
+}
+
+.gota:nth-of-type(3) {
+  animation-delay: 0.35s;
+}
+
+.gota:nth-of-type(4) {
+  animation-delay: 0.7s;
+}
+
+@keyframes brillo {
+  from {
+    background-position: -100% 0, 0 0;
+  }
+  to {
+    background-position: 200% 0, 0 0;
+  }
+}
+
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gota {
+  0% {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ficha,
   .numero,
-  .pulso {
+  .pulso,
+  .aviso,
+  .sol,
+  .gota,
+  .esqueleto {
     animation: none;
   }
 }

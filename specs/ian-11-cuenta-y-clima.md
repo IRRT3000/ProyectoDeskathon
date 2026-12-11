@@ -1,6 +1,6 @@
 # ian-11: Cuenta regresiva y clima del día
 
-**Estado:** Cuenta regresiva hecha en la rama `ian-11-cuenta` (sin unir a main). Clima: falta la opinión de Ricardo.
+**Estado:** Hecha en la rama `ian-11-cuenta`, sin unir a main. Ricardo dio el visto bueno (solo frontend; esqueleto mientras carga; si falla, no se muestra nada).
 **Responsable:** Ian. No toca el servidor ni `lib/schema.ts`.
 
 ## Qué hace
@@ -16,13 +16,13 @@ En la página del evento (`/e/...`), junto a la fecha, el invitado ve cuánto fa
 - [x] Se lee bien a 375 px y a 320 px
 
 **Clima** (como 1 hora):
-- [ ] Solo sale si faltan 16 días o menos y la fiesta todavía no pasa
-- [ ] De la dirección toma solo la ciudad (por ejemplo "Zapopan" de "Parque Metropolitano, Zapopan, Jalisco"), la busca en Open-Meteo dentro de México y pide el pronóstico de ese día. No manda la calle ni el número
-- [ ] Muestra la temperatura máxima, el cielo en palabras ("soleado", "nublado", "lluvia") y un dibujo sencillo
-- [ ] Si la probabilidad de lluvia es de 40 % o más, sale el aviso de lluvia
-- [ ] Si no encuentra la ciudad, no hay internet o el servicio falla, no aparece nada (sin errores en pantalla)
-- [ ] Mientras carga no empuja el resto de la página
-- [ ] La hoja "Cómo cuidamos tus datos" dice que el nombre de la ciudad se consulta en Open-Meteo
+- [x] Solo sale si faltan 16 días o menos y la fiesta todavía no pasa
+- [x] De la dirección toma solo la ciudad (por ejemplo "Zapopan" de "Parque Metropolitano, Zapopan, Jalisco"), la busca en Open-Meteo dentro de México y pide el pronóstico de ese día. No manda la calle ni el número
+- [x] Muestra la temperatura máxima, el cielo en palabras ("soleado", "nublado", "lluvia") y un dibujo sencillo
+- [x] Si la probabilidad de lluvia es de 40 % o más, o el cielo dice lluvia, sale el aviso de lluvia
+- [x] Si no encuentra la ciudad, no hay internet o el servicio falla, no aparece nada (sin errores en pantalla)
+- [x] Mientras carga no empuja el resto de la página
+- [x] La hoja "Cómo cuidamos tus datos" dice que el nombre de la ciudad se consulta en Open-Meteo
 
 ## Usa del contrato
 
@@ -43,3 +43,5 @@ Clima en el panel del organizador, que la mesa 3D cambie si llueve, ni pronósti
 ## Mensaje para Ricardo
 
 > Ricardo, queremos agregar dos cosas solo en la página del evento, sin tocar tu backend: 1) cuenta regresiva ("Faltan 3 días", "¡Es hoy!"); 2) el clima del día con Open-Meteo (gratis, sin llave), que se consulta desde el celular del invitado y solo manda el nombre de la ciudad, no la calle. Preguntas: a) ¿Te parece bien o ves algún riesgo para la entrega? b) ¿El Extractor deja la ciudad al final de la dirección (por ejemplo "…, Zapopan, Jalisco")? Si casi nunca la deja, el clima casi nunca va a salir. c) ¿Prefieres que la búsqueda de la ciudad la haga el servidor al publicar? Eso cambiaría `lib/schema.ts` y te tocaría a ti, así que yo diría que no.
+
+> Comprobado el 11 dic en el navegador de Claude a 375 y 320 px con el evento de ejemplo (Zapopan, 19 dic): salió "Faltan 8 días" y el clima real de Open-Meteo ("22° y con lluvia") con el aviso del toldo. Las fallas (sin internet, error 500, ciudad no encontrada, dirección sin coma) están probadas en `clima.test.ts`. "¡Es hoy!" y "ya pasó" se probaron con pruebas y viendo sus colores.
