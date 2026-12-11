@@ -13,6 +13,7 @@ import {
 import { comidaDeDia } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
+import { Privacidad } from "./privacidad";
 import base from "@/components/mesa/hoja.module.css";
 import { letra } from "@/components/mesa/letra";
 import {
@@ -305,13 +306,12 @@ export function Crear() {
                 </button>
               ) : null}
               {/* Si se fue la señal al publicar, quizá sí se publicó: salen los dos. */}
-              {ultimo && (!pendiente || ultimo.token === pendiente.adminToken) ? (
+              {ultimo && (!pendiente || ultimo.token === pendiente.adminToken) && (
                 <Link href={`/panel/${ultimo.token}`} prefetch={false} className={css.miPanel}>
                   <span>Ir al panel de {ultimo.titulo}</span>
                 </Link>
-              ) : (
-                !pendiente && <p className={css.nota}>No necesitas cuenta.</p>
               )}
+              <Privacidad />
             </div>
           </div>
         </>
@@ -355,6 +355,7 @@ export function Crear() {
                 Regresar
               </button>
             </div>
+            <Privacidad conCuenta={false} />
           </form>
         </div>
       )}

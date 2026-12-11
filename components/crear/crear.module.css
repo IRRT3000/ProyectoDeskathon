@@ -55,12 +55,6 @@
   padding-inline: 0.5rem;
 }
 
-.nota {
-  padding-block: 0.875rem 1.25rem;
-  color: var(--suave);
-  text-align: center;
-}
-
 .texto {
   margin-top: 0.875rem;
   padding: 0.75rem 0.875rem;
