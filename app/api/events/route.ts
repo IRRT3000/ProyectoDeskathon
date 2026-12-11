@@ -16,7 +16,7 @@ export async function OPTIONS() {
  * POST /api/events
  * Crea un borrador vacío en Supabase para que `agent_log` tenga `event_id`
  * desde el primer segundo y devuelve `{ slug, admin_token }`.
- * Aplica tope de 30 eventos por hora por IP (escribe antes de contar).
+ * Aplica tope de 10 eventos por hora por IP (escribe antes de contar).
  */
 export async function POST(request?: Request) {
   try {

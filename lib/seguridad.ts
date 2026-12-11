@@ -1,6 +1,6 @@
 export const MAX_TEXTO_ENTRADA = 20_000;
 export const MAX_INVITADOS_EVENTO = 200;
-export const LIMITE_EVENTOS_HORA_IP = 30;
+export const LIMITE_EVENTOS_HORA_IP = 10;
 export const LIMITE_INICIOS_EVENTO = 40;
 const UNA_HORA_MS = 60 * 60 * 1000;
 

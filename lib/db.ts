@@ -27,6 +27,9 @@ import {
   sanitizarTexto,
 } from "./seguridad";
 
+/** Entre todos. Por persona hay otro tope, más bajo, en `lib/seguridad.ts`. */
+const LIMITE_EVENTOS_HORA = 300;
+
 export const MENSAJE_CUPO_LLENO =
   "Ya no caben tantas personas. Si ya habías dicho que sí, escribe tu nombre como sales en el grupo y las mismas personas.";
 
@@ -181,9 +184,9 @@ function haceUnaHora(): string {
   return new Date(Date.now() - 60 * 60 * 1000).toISOString();
 }
 
-/** Tope de seguridad: máx. 30 eventos nuevos por hora (`specs/seguridad.md`). */
+/** Tope de seguridad: máx. 300 eventos nuevos por hora (`specs/seguridad.md`). */
 export async function verificarTopeEventosPorHora(
-  limite = 30,
+  limite = LIMITE_EVENTOS_HORA,
 ): Promise<void> {
   const supabase = getSupabase();
 
@@ -298,7 +301,7 @@ export async function crearBorradorVacio(): Promise<BorradorCreado> {
 
   const evento = EventRow.parse(data);
 
-  // Escribe la fila antes de contar: si superó 30 eventos/hora, elimina el borrador excedente y responde 429.
+  // Escribe la fila antes de contar: si superó el tope de eventos por hora, elimina el borrador excedente y responde 429.
   const { count, error: countError } = await supabase
     .from("events")
     .select("id", { count: "exact", head: true })
@@ -306,7 +309,7 @@ export async function crearBorradorVacio(): Promise<BorradorCreado> {
 
   if (countError) {
     logErrorServidor("db:tope-eventos", countError);
-  } else if ((count ?? 0) > 30) {
+  } else if ((count ?? 0) > LIMITE_EVENTOS_HORA) {
     await supabase.from("events").delete().eq("id", evento.id);
     throw new ErrorDb(
       "demasiadas_solicitudes",

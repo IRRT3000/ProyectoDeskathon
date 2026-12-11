@@ -22,7 +22,7 @@ Plan escrito el jueves 10 a las 5 p.m.: quedan **43 horas, no 48**, y unas **21 
 | Rúbrica | Pts | Cómo lo ganamos | Se ve en el video |
 |---|---|---|---|
 | Punta a punta | 30 | Captura → página publicada → un invitado confirma desde otro celular → el panel sube | 0:12 a 1:10 |
-| Agentes | 25 | 4 agentes con herramientas reales; el Verificador puede regresarle el trabajo a otro; bitácora en vivo | 0:20 a 0:56, 1:28 |
+| Agentes | 25 | 5 agentes, cada uno con una tarea y respuestas con forma fija; el Verificador puede regresarle el trabajo a otro; bitácora en vivo | 0:20 a 0:56, 1:28 |
 | Consumidor | 20 | Una sola pantalla de entrada, sin cuenta, español simple, celular primero | todo |
 | Originalidad | 15 | Captura de chat → evento con invitados; cambios con impacto | 0:00, 1:10 |
 | Video y descripción | 10 | Guion de abajo, grabado el viernes en la noche | - |
