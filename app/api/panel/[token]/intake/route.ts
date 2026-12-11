@@ -179,6 +179,7 @@ export async function POST(
         fechaInfo: {
           yaPaso: fechaResuelta.yaPaso,
           noCuadra: fechaResuelta.noCuadra,
+          esHoyDudoso: fechaResuelta.esHoyDudoso,
         },
         eventoId: panel.event.id,
       },

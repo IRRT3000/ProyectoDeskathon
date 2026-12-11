@@ -9,7 +9,7 @@ import {
   textoDentroDeLimite,
 } from "./seguridad";
 
-test("ControladorTopeIp permite 30 eventos/hora por IP y bloquea el 31", () => {
+test("ControladorTopeIp permite 30 por hora por IP, bloquea el 31 y no cuenta los rechazados", () => {
   const tope = new ControladorTopeIp(30, 60 * 60 * 1000);
   const inicio = 1_700_000_000_000;
 
@@ -21,7 +21,13 @@ test("ControladorTopeIp permite 30 eventos/hora por IP y bloquea el 31", () => {
 
   const intento31 = tope.registrarYVerificar("203.0.113.10", inicio + 31_000);
   assert.equal(intento31.permitido, false);
-  assert.equal(intento31.total, 31);
+  assert.equal(intento31.total, 30);
+  // Insistir no alarga el bloqueo: al pasar la hora del primero, ya entra.
+  for (let i = 0; i < 5; i++) tope.registrarYVerificar("203.0.113.10", inicio + 40_000 + i);
+  assert.equal(
+    tope.registrarYVerificar("203.0.113.10", inicio + 60 * 60 * 1000 + 1_500).permitido,
+    true,
+  );
 
   // Otra IP distinta sí puede crear
   const otraIp = tope.registrarYVerificar("198.51.100.5", inicio + 32_000);

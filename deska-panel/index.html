@@ -3,250 +3,95 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>EVENTO.AI — Panel en Deska</title>
+    <title>EVENTO.AI</title>
+    <script src="/__deska/sdk.js"></script>
     <style>
-      :root {
-        color-scheme: light;
-        --bg: #f8f6f2;
-        --card: #ffffff;
-        --ink: #1a1a1a;
-        --muted: #5c5c5c;
-        --accent: #b3261e;
-        --border: #e5e0d8;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      html,
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
       body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: var(--bg);
-        color: var(--ink);
+        background: var(--deska-bg, #f8f6f2);
+        color: var(--deska-text, #1a1a1a);
+        font-family: var(--deska-font-ui, system-ui, sans-serif);
       }
-
-      .app {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-      }
-
       header {
-        background: var(--card);
-        border-bottom: 1px solid var(--border);
-        padding: 12px 16px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
+        position: fixed; inset: 0 0 auto 0; height: 44px;
+        display: flex; align-items: center; gap: 8px; padding: 0 10px;
+        border-bottom: 1px solid var(--deska-border, #e5e0d8);
+        background: var(--deska-surface, #ffffff);
       }
-
-      header strong {
-        font-size: 1rem;
-        margin-right: auto;
-      }
-
-      .controles {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        width: 100%;
-      }
-
-      input[type="text"],
-      input[type="url"] {
-        flex: 1 1 180px;
-        padding: 8px 10px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        font-size: 0.9rem;
-      }
-
+      header strong { margin-right: auto; font-size: 14px; }
       button {
-        padding: 8px 14px;
-        border-radius: 8px;
-        border: none;
-        font-size: 0.9rem;
-        font-weight: 600;
-        cursor: pointer;
-        background: var(--accent);
-        color: #ffffff;
+        font: inherit; font-size: 13px; padding: 6px 12px; cursor: pointer;
+        border-radius: var(--deska-radius-small, 6px);
+        border: 1px solid var(--deska-border, #e5e0d8);
+        background: var(--deska-surface, #ffffff); color: var(--deska-text, #1a1a1a);
       }
-
-      button.secundario {
-        background: transparent;
-        color: var(--ink);
-        border: 1px solid var(--border);
+      button.principal {
+        background: var(--deska-accent, #b3261e); color: var(--deska-on-accent, #ffffff);
+        border-color: transparent;
       }
-
-      button:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
+      button:focus-visible { outline: 2px solid var(--deska-focus, #b3261e); outline-offset: 2px; }
+      #aviso {
+        position: fixed; inset: 44px 0 auto 0; padding: 16px; margin: 0;
+        font-size: 14px; line-height: 1.4; color: var(--deska-text-secondary, #5c5c5c);
       }
-
-      .estado {
-        width: 100%;
-        font-size: 0.85rem;
-        color: var(--muted);
-        margin: 0;
-      }
-
-      .estado.error {
-        color: #b3261e;
-      }
-
-      main {
-        flex: 1;
-        display: flex;
-        min-height: 0;
-      }
-
-      iframe {
-        width: 100%;
-        height: 100%;
-        border: none;
-        background: #ffffff;
-      }
-
-      .vacio {
-        margin: auto;
-        padding: 24px;
-        max-width: 360px;
-        text-align: center;
-        color: var(--muted);
-      }
+      #aviso.error { color: var(--deska-danger, #b3261e); }
+      #app { position: fixed; inset: 44px 0 0 0; }
     </style>
   </head>
   <body>
-    <div class="app">
-      <header>
-        <strong>EVENTO.AI</strong>
-        <form id="form-panel" class="controles">
-          <input
-            id="base-url"
-            type="url"
-            value="https://proyecto-deskathon.vercel.app"
-            placeholder="URL de EVENTO.AI (ej. https://proyecto-deskathon.vercel.app)"
-            aria-label="URL base de EVENTO.AI"
-            required
-          />
-          <input
-            id="token"
-            type="text"
-            placeholder="Pega tu token o enlace /panel/..."
-            aria-label="Token del panel"
-          />
-          <button type="submit">Abrir panel</button>
-          <button type="button" id="btn-nuevo" class="secundario">
-            Nuevo borrador
-          </button>
-        </form>
-        <p id="estado" class="estado" role="status">
-          Pega el token de tu evento o crea un borrador nuevo para abrirlo aquí.
-        </p>
-      </header>
+    <header>
+      <strong>EVENTO.AI</strong>
+      <button id="inicio" type="button" class="principal">Inicio</button>
+      <button id="navegador" type="button">Abrir en el navegador</button>
+    </header>
+    <p id="aviso" role="status">Abriendo EVENTO.AI. Si no aparece, usa «Abrir en el navegador».</p>
+    <div id="app"></div>
+    <script type="module">
+      // El panel solo conoce la página de inicio. Nunca recibe ni guarda enlaces de panel de un evento.
+      const URL_APP = 'https://evento-ai-eight.vercel.app/';
+      const aviso = document.getElementById('aviso');
+      let vista = null;
 
-      <main id="contenedor">
-        <div class="vacio">
-          <p>
-            Aquí aparecerá tu panel de organizador de <strong>EVENTO.AI</strong>
-            (<code>/panel/[token]</code>).
-          </p>
-        </div>
-      </main>
-    </div>
-
-    <script>
-      // Nota: dentro de Deska no se usa localStorage ni micrófono.
-      const form = document.getElementById("form-panel");
-      const inputBase = document.getElementById("base-url");
-      const inputToken = document.getElementById("token");
-      const btnNuevo = document.getElementById("btn-nuevo");
-      const estado = document.getElementById("estado");
-      const contenedor = document.getElementById("contenedor");
-
-      function limpiarBaseUrl(valor) {
-        return valor.trim().replace(/\/+$/, "");
+      function decir(texto, error = false) {
+        aviso.textContent = texto;
+        aviso.classList.toggle('error', error);
       }
 
-      function extraerToken(entrada) {
-        const limpio = entrada.trim();
-        const match = limpio.match(/\/panel\/([^/?#]+)/);
-        return match ? decodeURIComponent(match[1]) : limpio;
-      }
-
-      function mostrarEstado(texto, esError = false) {
-        estado.textContent = texto;
-        estado.className = esError ? "estado error" : "estado";
-      }
-
-      function abrirIframe(baseUrl, token) {
-        const urlPanel = `${baseUrl}/panel/${encodeURIComponent(token)}`;
-        contenedor.innerHTML = "";
-        const iframe = document.createElement("iframe");
-        iframe.src = urlPanel;
-        iframe.title = "Panel del organizador de EVENTO.AI";
-        iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups");
-        contenedor.appendChild(iframe);
-        mostrarEstado(`Panel abierto: ${urlPanel}`);
-      }
-
-      form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        const baseUrl = limpiarBaseUrl(inputBase.value);
-        const token = extraerToken(inputToken.value);
-
-        if (!baseUrl) {
-          mostrarEstado("Escribe la URL donde corre EVENTO.AI.", true);
-          return;
-        }
-        if (!token) {
-          mostrarEstado("Pega tu token o haz clic en «Nuevo borrador».", true);
-          return;
-        }
-
-        abrirIframe(baseUrl, token);
-      });
-
-      btnNuevo.addEventListener("click", async () => {
-        const baseUrl = limpiarBaseUrl(inputBase.value);
-        if (!baseUrl) {
-          mostrarEstado("Escribe la URL donde corre EVENTO.AI.", true);
-          return;
-        }
-
-        btnNuevo.disabled = true;
-        mostrarEstado("Creando borrador en EVENTO.AI...");
-
+      async function abrir() {
         try {
-          const res = await fetch(`${baseUrl}/api/events`, {
-            method: "POST",
-          });
-
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-          }
-
-          const data = await res.json();
-          if (!data || !data.admin_token) {
-            throw new Error("Respuesta sin admin_token");
-          }
-
-          inputToken.value = data.admin_token;
-          abrirIframe(baseUrl, data.admin_token);
-        } catch {
-          mostrarEstado(
-            "No pudimos conectar con la API. Revisa la URL base y que el servidor esté arriba.",
-            true,
-          );
-        } finally {
-          btnNuevo.disabled = false;
+          if (vista) await vista.remove();
+          vista = null;
+          vista = await deska.embed.attach(document.getElementById('app'), URL_APP);
+          decir('Abriendo EVENTO.AI. Si no aparece, usa «Abrir en el navegador».');
+        } catch (e) {
+          if (e && e.code === 'permission_denied') decir('Deska no deja mostrar la página aquí. Usa «Abrir en el navegador».', true);
+          else decir('No se pudo abrir EVENTO.AI aquí. Usa «Abrir en el navegador».', true);
         }
-      });
+      }
+
+      async function abrirNavegador() {
+        try {
+          await deska.openUrl(URL_APP);
+        } catch (e) {
+          const codigo = e && e.code;
+          if (codigo === 'not_focused' || codigo === 'declined') return;
+          if (codigo === 'rate_limited') decir('Espera un segundo y vuelve a intentarlo.');
+          else if (codigo === 'permission_denied') decir('Para abrir el navegador, permite el enlace cuando Deska lo pregunte.', true);
+          else decir('No se pudo abrir el navegador.', true);
+        }
+      }
+
+      if (!window.deska) {
+        decir('Este panel solo funciona dentro de Deska.', true);
+      } else {
+        const espera = setTimeout(() => decir('Este panel solo funciona dentro de Deska.', true), 8000);
+        document.getElementById('inicio').addEventListener('click', abrir);
+        document.getElementById('navegador').addEventListener('click', abrirNavegador);
+        await deska.ready();
+        clearTimeout(espera);
+        await abrir();
+      }
     </script>
   </body>
 </html>

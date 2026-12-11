@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -19,7 +20,8 @@ import { letra, letraGala } from "@/components/mesa/letra";
 import { leer, recordar } from "@/components/memoria";
 import { fechaLarga, horaCorta, lugar, mayuscula } from "@/components/evento/formato";
 import type { ChatResponse, Event, Guest, PanelResponse } from "@/lib/schema";
-import { cargarPanel, ErrorApi, pedirCambio } from "./api";
+import { cargarPanel, ErrorApi, ErrorLegible, pedirCambio } from "./api";
+import { publicar } from "@/components/crear/api";
 import { Bitacora } from "./bitacora";
 import { junta, MiEnlace, Respuesta, Resultado, Trabajando, VerInvitacion } from "./cambio";
 import { Palomita, Pensando } from "./iconos";
@@ -29,7 +31,17 @@ import { fotosNuevas, MesaPanel } from "./mesa-panel";
 import { mover, quieto } from "./movimiento";
 import { comoRecordar, Quienes } from "./quienes";
 import { pistaDeReparto, Reparto } from "./reparto";
-import { comoVan, enlacePublico, horasClaras, invitacion, noticia, porWhatsApp, titular } from "./textos";
+import {
+  comoVan,
+  ejemplosPara,
+  enlacePublico,
+  horasClaras,
+  invitacion,
+  noticia,
+  porWhatsApp,
+  titular,
+  verEjemplos,
+} from "./textos";
 import css from "./panel.module.css";
 
 const CADA = 5_000;
@@ -59,7 +71,7 @@ export function Panel({ token }: { token: string }) {
       const noexiste = error instanceof ErrorApi && error.codigo === "no_encontrado";
       if (noexiste) olvidarPanel(token);
       setFallo(
-        error instanceof ErrorApi
+        error instanceof ErrorLegible
           ? { noexiste, mensaje: error.message }
           : { noexiste: false, mensaje: "Revisa tu conexión. Tu evento sigue igual." },
       );
@@ -176,6 +188,8 @@ function Abierto({
   const [regresa] = useState(mesa.invitados !== guests);
   const [novedad, setNovedad] = useState<string | null>(null);
   const [seVe, setSeVe] = useState(true);
+  /** En reposo, los ejemplos no caben sin tapar «Compartir» y «Ver la invitación». */
+  const [apretado, setApretado] = useState(false);
 
   const pagina = useRef<HTMLElement>(null);
   const marco = useRef<HTMLDivElement>(null);
@@ -265,6 +279,36 @@ function Abierto({
     return () => observador.disconnect();
   }, []);
 
+  // La barra (o el pie del resultado) se queda pegada abajo: al bajar hasta algo, que quede arriba de
+  // ella. Y en reposo, si con los ejemplos ya no se ven enteros «Compartir» y «Ver la invitación», se
+  // esconden los ejemplos; vuelven al abrir el cuadro.
+  useLayoutEffect(() => {
+    const p = pagina.current!;
+    const h = hoja.current!;
+    const b = barra.current!;
+    const pie = h.querySelector<HTMLElement>(`.${base.pie}`);
+    const fila = b.querySelector<HTMLElement>(`.${css.ejemplos}`);
+    const arriba = (el: HTMLElement) => {
+      let y = 0;
+      for (let e: HTMLElement | null = el; e && e !== p; e = e.offsetParent as HTMLElement | null) y += e.offsetTop;
+      return y;
+    };
+    const medirBarra = () => {
+      p.style.setProperty("--barra", `${b.offsetHeight || pie?.offsetHeight || 0}px`);
+      if (modo !== "panel") return;
+      const clave = h.querySelector<HTMLElement>(`.${css.atajos}`) ?? h.querySelector<HTMLElement>(`.${css.compartir}`);
+      if (!clave) return setApretado(false);
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      // La barra sin la fila de ejemplos, más lo que mide esa fila: así no cambia al esconderla.
+      const conEjemplos = b.offsetHeight - (fila?.offsetHeight ?? 0) + 3.375 * rem;
+      setApretado(arriba(clave) + clave.offsetHeight > p.clientHeight - conEjemplos);
+    };
+    medirBarra();
+    const observador = new ResizeObserver(medirBarra);
+    for (const el of [p, h, b, pie]) if (el) observador.observe(el);
+    return () => observador.disconnect();
+  }, [modo]);
+
   useEffect(() => {
     recordar(llaveVisto(event.slug), JSON.stringify(loVisto(mesa)));
   }, [event.slug, mesa]);
@@ -342,8 +386,7 @@ function Abierto({
 
   function salir(destino: Vista = pendiente ?? { modo: "panel" }) {
     setAviso(null);
-    // Lo que el Anfitrión ya contestó no se queda escrito; un cambio a medias, sí.
-    if (vista.modo === "escribiendo" && vista.respuesta && texto.trim() === vista.pedido) setTexto("");
+    // Un cambio a medias se queda escrito; lo que el Anfitrión ya contestó se borró al contestar.
     if (texto.trim() === DIRECCION.trim()) setTexto("");
     campo.current?.blur();
     irA(destino);
@@ -375,7 +418,8 @@ function Abierto({
         setTexto("");
         setVista({ modo: "cambio", pedido, chat });
       } else {
-        // Solo contestó: la respuesta va en grande y la barra sigue abierta.
+        // Solo contestó: la respuesta queda arriba, la barra sigue abierta y el cuadro, vacío.
+        setTexto("");
         setVista({ modo: "escribiendo", respuesta: chat.reply, pedido, pendiente });
       }
     } catch (error) {
@@ -398,12 +442,26 @@ function Abierto({
   /** Solo si todavía pueden contestar. */
   const aQuien = publicado && event.rsvp_open ? comoRecordar(dichos) : null;
   const repartir = vista.modo === "escribiendo" && vista.repartir;
+  const respuesta = vista.modo === "escribiendo" && !!vista.respuesta;
+  const conEjemplos = verEjemplos(texto, { repartir: !!repartir, pendiente: !!pendiente, respuesta });
+
+  /** Escribe el ejemplo en el cuadro y deja el cursor al final, sin enviarlo. */
+  function usarEjemplo(ejemplo: string) {
+    if (modo === "panel") return escribir({ modo: "escribiendo" }, ejemplo);
+    flushSync(() => {
+      setAviso(null);
+      setTexto(ejemplo);
+    });
+    campo.current?.focus();
+    campo.current?.setSelectionRange(ejemplo.length, ejemplo.length);
+  }
   return (
     <main
       ref={pagina}
       className={`${base.pagina} ${letra.className} ${css.panel}`}
       data-ambiente={ambiente}
       data-modo={modo}
+      data-apretado={apretado || undefined}
     >
       <div ref={marco} className={css.marco}>
         <div className={css.evento}>
@@ -479,7 +537,7 @@ function Abierto({
                   )}
                 </>
               ) : (
-                <p className={css.dicho}>Tu página todavía no está publicada.</p>
+                <Terminar token={token} actualizar={actualizar} />
               )}
               <div className={gala && `${letraGala.variable} ${css.titulosGala}`}>
                 {publicado && (
@@ -497,7 +555,7 @@ function Abierto({
           {vista.modo === "escribiendo" &&
             (vista.respuesta ? (
               <>
-                <Respuesta texto={vista.respuesta} />
+                <Respuesta pedido={vista.pedido ?? ""} texto={vista.respuesta} />
                 {aQuien && (
                   <p className={css.trasRespuesta}>
                     <button
@@ -555,9 +613,11 @@ function Abierto({
               placeholder={
                 repartir
                   ? pistaDeReparto(dichos)
-                  : modo === "escribiendo"
-                    ? "Cámbialo a las 6"
-                    : "¿Qué quieres cambiar?"
+                  : modo !== "escribiendo"
+                    ? "¿Qué quieres cambiar?"
+                    : pendiente
+                      ? "Cámbialo a las 6"
+                      : undefined
               }
               value={texto}
               onChange={(e) => {
@@ -580,6 +640,16 @@ function Abierto({
           <p id="falta" role="alert" className={base.falta}>
             {aviso}
           </p>
+          {/* Se pliegan, sin brincar, mientras hay texto o junto a una respuesta. Al tocarlos, el campo no pierde el foco. */}
+          <div className={css.ejemplos} data-oculto={!conEjemplos || undefined} inert={!conEjemplos}>
+            <div onPointerDown={(e) => e.preventDefault()}>
+              {ejemplosPara(event.time).map((ejemplo) => (
+                <button key={ejemplo} type="button" onClick={() => usarEjemplo(ejemplo)}>
+                  {ejemplo}
+                </button>
+              ))}
+            </div>
+          </div>
           {/* Al tocarlos, el campo no pierde el foco y el teclado no brinca. */}
           <div className={css.botones} onPointerDown={(e) => e.preventDefault()}>
             <button type="button" className={base.contorno} onClick={() => salir()}>
@@ -599,6 +669,56 @@ function Abierto({
 }
 
 /** El número brinca cuando cambia. */
+/** Si publicar se cortó (señal, pestaña cerrada), aquí se termina sin volver a empezar. */
+function Terminar({ token, actualizar }: { token: string; actualizar: () => Promise<void> }) {
+  const router = useRouter();
+  const [estado, setEstado] = useState<{ trabajando: boolean; aviso: string | null }>({
+    trabajando: false,
+    aviso: null,
+  });
+
+  async function terminar() {
+    setEstado({ trabajando: true, aviso: null });
+    try {
+      const respuesta = await publicar(token, [], {
+        signal: new AbortController().signal,
+        alAvanzar: () => {},
+      });
+      if (respuesta.published) {
+        router.push(`/e/${encodeURIComponent(respuesta.slug)}`);
+        return;
+      }
+      const falta = respuesta.questions[0]?.text ?? "Falta un dato.";
+      setEstado({ trabajando: false, aviso: `${falta} Escríbelo abajo y vuelve a intentarlo.` });
+    } catch (error) {
+      setEstado({
+        trabajando: false,
+        aviso: error instanceof ErrorLegible ? error.message : "Se cortó la conexión. Inténtalo otra vez.",
+      });
+    }
+    void actualizar();
+  }
+
+  return (
+    <>
+      <p className={css.dicho}>Tu página todavía no está publicada.</p>
+      <button
+        type="button"
+        className={`${base.principal} ${css.compartir}`}
+        aria-disabled={estado.trabajando}
+        onClick={() => !estado.trabajando && void terminar()}
+      >
+        {estado.trabajando ? "Publicando…" : "Terminar y publicar"}
+      </button>
+      {estado.aviso && (
+        <p className={css.dicho} role="status">
+          {estado.aviso}
+        </p>
+      )}
+    </>
+  );
+}
+
 function Titular({ texto, clase }: { texto: string; clase: string }) {
   const [, inicio, numero, final] = /^(\D*)(\d+)(.*)$/.exec(texto) ?? [];
   const [primero] = useState(numero);

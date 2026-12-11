@@ -74,6 +74,31 @@ test("ejecutarConModelo cae a Gemini ante cualquier error del modelo principal",
   }
 });
 
+test("ejecutarConModelo espera solo el tiempo que se le pide", async () => {
+  const prevAnt = process.env.ANTHROPIC_API_KEY;
+  const prevGoo = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
+  process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-google-key";
+
+  try {
+    const vencio = await ejecutarConModelo(
+      "test",
+      async (cfg) => {
+        // Este temporizador mantiene viva la prueba mientras vence la señal.
+        await new Promise((listo) => setTimeout(listo, 100));
+        return cfg.abortSignal.aborted;
+      },
+      10,
+    );
+    assert.equal(vencio, true);
+  } finally {
+    if (prevAnt === undefined) delete process.env.ANTHROPIC_API_KEY;
+    else process.env.ANTHROPIC_API_KEY = prevAnt;
+    if (prevGoo === undefined) delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    else process.env.GOOGLE_GENERATIVE_AI_API_KEY = prevGoo;
+  }
+});
+
 test("ejecutarConModelo reintenta una vez cuando ocurre NoObjectGeneratedError", async () => {
   const prevAnt = process.env.ANTHROPIC_API_KEY;
   const prevGoo = process.env.GOOGLE_GENERATIVE_AI_API_KEY;

@@ -31,3 +31,16 @@ export function useGuardado(slug: string): Guardado | null {
   const texto = useRecuerdo(llave(slug));
   return useMemo(() => interpretar(texto), [texto]);
 }
+
+/** Al volver a abrir el formulario: qué había contestado antes. */
+export function yaTenias({ status, party_size }: Pick<Guardado, "status" | "party_size">): string {
+  const antes =
+    status === "si"
+      ? party_size > 1
+        ? `Ya tienes lugar para ${party_size}.`
+        : "Ya tienes tu lugar."
+      : status === "talvez"
+        ? "Dijiste que tal vez."
+        : "Dijiste que no puedes.";
+  return `${antes} Cambia lo que quieras.`;
+}

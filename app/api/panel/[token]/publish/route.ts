@@ -10,6 +10,7 @@ import {
   actualizarEvento,
   limpiarTitulo,
   obtenerEventoPorToken,
+  publicarEvento,
   registrarLog,
   verificarTopeLogsEvento,
   type CambiosEvento,
@@ -99,6 +100,14 @@ export async function POST(
         ? await actualizarEvento(panel.event.id, cambios)
         : panel.event;
 
+    // Si ya está publicado (doble toque o reintento), el enlace es el mismo y no se gasta IA.
+    if (panel.event.state === "publicado" && panel.event.design) {
+      return respuestaJson(
+        PublishResponse.parse({ published: true, slug: panel.event.slug }),
+        200,
+      );
+    }
+
     // `desdeExtractor: false`: acepta respuestas directas del usuario como "Mi casa" o "Casa".
     const { questions } = await verificarEvento(eventoConRespuestas, {
       desdeExtractor: false,
@@ -118,10 +127,11 @@ export async function POST(
       panel.event.id,
     );
 
-    const eventoPublicado = await actualizarEvento(panel.event.id, {
+    const slug = await publicarEvento(
+      panel.event.id,
+      eventoConRespuestas.title,
       design,
-      state: "publicado",
-    });
+    );
 
     // Solo escribimos "publicada" DESPUÉS de guardar `state: "publicado"` en Supabase.
     try {
@@ -137,7 +147,7 @@ export async function POST(
 
     const publicado = PublishResponse.parse({
       published: true,
-      slug: eventoPublicado.slug,
+      slug,
     });
 
     return respuestaJson(publicado, 200);

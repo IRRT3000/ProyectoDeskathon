@@ -131,7 +131,7 @@ function paso(
 
 export const bitacoraFalsa: AgentLog[] = [
   paso(1, 0, "extractor", "inicio", "Leyendo tu captura"),
-  paso(2, 6, "extractor", "fin", "Encontré una carne asada y 6 personas que ya contestaron"),
+  paso(2, 6, "extractor", "fin", "Encontré «Carne asada de fin de año»: van 7, 1 tal vez y 1 no puede"),
   paso(3, 7, "verificador", "inicio", "Revisando que no falte nada"),
   paso(4, 9, "verificador", "pregunta", "Falta la dirección: dijeron «el parque», pero no cuál"),
   paso(5, 24, "disenador", "inicio", "Eligiendo estilo, colores y textos"),

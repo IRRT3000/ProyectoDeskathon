@@ -1,6 +1,7 @@
 export const MAX_TEXTO_ENTRADA = 20_000;
 export const MAX_INVITADOS_EVENTO = 200;
-export const LIMITE_EVENTOS_HORA_IP = 30;
+// Alto a propósito: el jurado puede compartir un Wi-Fi. El gasto lo cuida el tope de 300 entre todos.
+export const LIMITE_EVENTOS_HORA_IP = 40;
 export const LIMITE_INICIOS_EVENTO = 40;
 const UNA_HORA_MS = 60 * 60 * 1000;
 
@@ -101,13 +102,11 @@ export class ControladorTopeIp {
   ): { permitido: boolean; total: number } {
     const corte = ahora - this.ventanaMs;
     const previos = (this.registros.get(ip) ?? []).filter((ts) => ts > corte);
-    // Escribe antes de contar
-    previos.push(ahora);
+    // Un intento rechazado no cuenta: si no, seguir intentando alarga el bloqueo.
+    const permitido = previos.length < this.limite;
+    if (permitido) previos.push(ahora);
     this.registros.set(ip, previos);
-    return {
-      permitido: previos.length <= this.limite,
-      total: previos.length,
-    };
+    return { permitido, total: previos.length };
   }
 
   limpiar(): void {
@@ -116,6 +115,9 @@ export class ControladorTopeIp {
 }
 
 export const topeEventosPorIp = new ControladorTopeIp(LIMITE_EVENTOS_HORA_IP);
+
+/** Respuestas por persona y por evento: frena que alguien llene la lista con nombres inventados. */
+export const topeRsvpPorIp = new ControladorTopeIp(20);
 
 /** Extrae únicamente `error.name` y código de error, sin exponer mensajes ni datos del usuario. */
 export function resumirErrorSeguro(error: unknown): {

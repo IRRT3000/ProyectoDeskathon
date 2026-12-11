@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "evento-ai",
+  "name": "EVENTO.AI",
+  "version": "0.1.0",
+  "description": "Sube la captura del chat y recibe la página de tu evento, con la lista de quién ya dijo que va.",
+  "author": "Ian y Ricardo",
+  "category": "productivity",
+  "permissions": ["open-url"],
+  "embeds": ["evento-ai-eight.vercel.app"],
+  "signedInEmbeds": true,
+  "sdk": 2,
+  "contributes": {
+    "panel": { "entry": "index.html", "scope": "workspace", "size": { "width": 420, "height": 760 } }
+  }
+}

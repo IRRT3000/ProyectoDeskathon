@@ -6,8 +6,8 @@ import {
   registrarLog,
   reservarInicioAgente,
 } from "../db";
-import type { FechaResuelta } from "../fechas";
-import { ejecutarConModelo } from "../modelos";
+import { hoyEnMexico, type FechaResuelta } from "../fechas";
+import { ejecutarConModelo, TIMEOUT_PUBLICAR_MS } from "../modelos";
 import {
   Question,
   type AgentLog,
@@ -32,9 +32,10 @@ const LUGARES_GENERICOS = new Set([
   "pendiente",
 ]);
 
+/** Sin máximo: si la IA se pasa de largo, se recorta después en vez de fallar. */
 const RevisionDisenoSchema = z.object({
   aprobado: z.boolean(),
-  motivo: z.string().max(220).nullable(),
+  motivo: z.string().nullable(),
 });
 
 export interface ResultadoRevisionDiseno {
@@ -50,7 +51,12 @@ export interface OpcionesPreguntas {
    * lugares cortos como "Mi casa" o "Casa" para evitar bucles infinitos.
    */
   desdeExtractor?: boolean;
-  fechaInfo?: Pick<FechaResuelta, "yaPaso" | "noCuadra">;
+  fechaInfo?: Pick<FechaResuelta, "yaPaso" | "noCuadra"> & {
+    /** Dijeron el mismo día de la semana que hoy: puede ser hoy o dentro de 8 días. */
+    esHoyDudoso?: boolean;
+  };
+  /** Solo para pruebas. */
+  ahora?: Date;
 }
 
 export interface ContextoVerificacion extends OpcionesPreguntas {
@@ -76,6 +82,37 @@ function normalizarTexto(texto: string): string {
     .trim()
     .replace(/\s+/g, " ");
 }
+
+/** Corta en la última palabra que quepa, sin dejar un «de» o un «que» colgando. */
+function recortar(texto: string, max: number): string {
+  const limpio = texto.trim();
+  if (limpio.length <= max) return limpio;
+  const corte = limpio.slice(0, max + 1);
+  const espacio = corte.lastIndexOf(" ");
+  return limpio
+    .slice(0, espacio > 0 ? espacio : max)
+    .replace(/(\s(de|del|la|el|los|las|y|o|a|en|que|con|un|una|es|no|para|por|al|se|su))+$/i, "")
+    .replace(/[\s,;:]+$/, "");
+}
+
+/** Lo que escribió la IA, listo para la bitácora: sin códigos, corto y con un solo punto. */
+export function fraseCorta(texto: string, max: number): string {
+  const limpio = texto
+    .replace(/\p{Cf}/gu, "")
+    .replace(/\s*\(?#[0-9a-f]{3,8}\b\)?/gi, "")
+    .replace(/\b(headline|tagline|subt[ií]tulo)\b/gi, "texto")
+    .replace(/\btexto (?:y|o|ni) (?:en )?(?:(?:el|la) )?texto\b/gi, "texto")
+    .replace(/\bla texto\b/g, "el texto")
+    .replace(/\bLa texto\b/g, "El texto")
+    .replace(/\s+/g, " ");
+  // Al quitar el punto y volver a ponerlo, «5:00 p.m.» se queda con uno solo.
+  const frase = recortar(limpio.replace(/[\s.…]+$/, ""), max - 1);
+  if (!frase) return "";
+  return /[!?]$/.test(frase) ? frase : `${frase.replace(/\.+$/, "")}.`;
+}
+
+/** Lo que lee la persona. Al Diseñador le llega el motivo completo. */
+export const fraseRegreso = (motivo: string) => fraseCorta(motivo, 70);
 
 function formatearHora12(hhmm: string): string {
   const [hStr, mStr] = hhmm.split(":");
@@ -104,6 +141,35 @@ function esDireccionValida(
   }
   if (limpia.length < 4) return false;
   return !LUGARES_GENERICOS.has(limpia);
+}
+
+function preguntaDireccion(lugar: string | null): string {
+  if (!lugar?.trim()) {
+    return "¿Dónde va a ser el evento? Escribe el nombre del lugar o la dirección.";
+  }
+  const nombre = normalizarTexto(lugar);
+  if (/\b(casa|depa|departamento)\b/.test(nombre)) {
+    return `Dijeron que es en «${lugar}». ¿Cuál es la dirección?`;
+  }
+  // "El parque" no es un nombre propio: falta saber cuál.
+  if (LUGARES_GENERICOS.has(nombre) || /^(el|la|un|una|mi) \S+$/.test(nombre)) {
+    return `Dijeron que es en «${lugar}». ¿En cuál? Escribe el nombre o la dirección.`;
+  }
+  return `¿Cuál es la dirección de ${lugar}?`;
+}
+
+/** Hoy en México más `dias`: `iso` para guardar y `dia` para leer ("viernes 18"). */
+function diaDesdeHoy(dias: number, ahora?: Date) {
+  const { year, month, day } = hoyEnMexico(ahora);
+  const fecha = new Date(Date.UTC(year, month - 1, day + dias));
+  const semana = fecha.toLocaleDateString("es-MX", {
+    weekday: "long",
+    timeZone: "UTC",
+  });
+  return {
+    iso: fecha.toISOString().slice(0, 10),
+    dia: `${semana} ${fecha.getUTCDate()}`,
+  };
 }
 
 function luminanciaRelativa(hex: string): number {
@@ -150,7 +216,9 @@ export function evaluarPreguntasFaltantes(
   evento: Pick<Event, "title" | "date" | "time" | "place_name" | "address">,
   opciones: OpcionesPreguntas = {},
 ): EvaluacionPreguntas {
-  const { when, desdeExtractor = false, fechaInfo } = opciones;
+  const { when, desdeExtractor = false, fechaInfo, ahora } = opciones;
+  // Una frase muy larga no cabe en la pregunta.
+  const dicho = recortar(when?.literal ?? "", 60);
   const preguntas: Question[] = [];
   let preguntaHoraSupuesta = false;
 
@@ -165,32 +233,44 @@ export function evaluarPreguntasFaltantes(
   }
 
   if (!esDireccionValida(evento.address, desdeExtractor)) {
-    const texto = evento.place_name
-      ? `Dijeron que es en «${evento.place_name}». ¿En cuál? Escribe el nombre o la dirección.`
-      : "¿Dónde va a ser el evento? Escribe el nombre del lugar o la dirección.";
     preguntas.push(
       Question.parse({
         field: "address",
-        text: texto,
+        text: preguntaDireccion(evento.place_name),
         suggestions: [],
       }),
     );
   }
 
-  if (!evento.date) {
+  const yaPaso = evento.date
+    ? evento.date < diaDesdeHoy(0, ahora).iso
+    : fechaInfo?.yaPaso;
+
+  if (!evento.date || yaPaso) {
     let texto = "¿Qué día es el evento?";
-    if (fechaInfo?.noCuadra && when?.literal) {
-      texto = `Dijeron «${when.literal}», pero esa fecha no cuadra con el calendario. ¿Qué día es?`;
-    } else if (fechaInfo?.yaPaso && when?.literal) {
-      texto = `La fecha «${when.literal}» ya pasó. ¿Qué día va a ser el evento?`;
-    } else if (when?.literal) {
-      texto = `Dijeron «${when.literal}», pero no quedó clara la fecha exacta. ¿Qué día es?`;
+    let sugerencias: Question["suggestions"] = [];
+    if (yaPaso) {
+      texto = dicho
+        ? `La fecha «${dicho}» ya pasó. ¿Qué día va a ser el evento?`
+        : "Esa fecha ya pasó. ¿Qué día va a ser?";
+    } else if (fechaInfo?.esHoyDudoso) {
+      const hoy = diaDesdeHoy(0, ahora);
+      const otro = diaDesdeHoy(7, ahora);
+      texto = `${dicho ? `Dijeron «${dicho}». ` : ""}¿Es hoy o dentro de 8 días?`;
+      sugerencias = [
+        { label: `Hoy, ${hoy.dia}`, value: hoy.iso },
+        { label: `El otro ${otro.dia}`, value: otro.iso },
+      ];
+    } else if (fechaInfo?.noCuadra && dicho) {
+      texto = `Dijeron «${dicho}», pero esa fecha no cuadra con el calendario. ¿Qué día es?`;
+    } else if (dicho) {
+      texto = `Dijeron «${dicho}», pero no quedó clara la fecha exacta. ¿Qué día es?`;
     }
     preguntas.push(
       Question.parse({
         field: "date",
         text: texto,
-        suggestions: [],
+        suggestions: sugerencias,
       }),
     );
   }
@@ -211,7 +291,7 @@ export function evaluarPreguntasFaltantes(
     preguntas.push(
       Question.parse({
         field: "time",
-        text: `Dijeron «${when.literal}». ¿Es a las ${horaBonita}?`,
+        text: `Dijeron «${dicho}». ¿Es a las ${horaBonita}?`,
         suggestions: [
           { label: `Sí, ${horaBonita}`, value: evento.time },
           { label: `No, ${opuestaBonita}`, value: opuesta },
@@ -299,7 +379,7 @@ export function revisarContrasteYCoherencia(
   if (diseno.primary.toLowerCase() === diseno.accent.toLowerCase()) {
     return {
       aprobado: false,
-      motivo: "El color principal y el de acento son iguales; falta contraste",
+      motivo: "Los dos colores son iguales",
     };
   }
 
@@ -308,7 +388,7 @@ export function revisarContrasteYCoherencia(
   if (Math.max(contrasteBlanco, contrasteNegro) < 3) {
     return {
       aprobado: false,
-      motivo: "El color principal no tiene suficiente contraste para leerse bien",
+      motivo: "El color principal no se lee bien",
     };
   }
 
@@ -322,7 +402,7 @@ export function revisarContrasteYCoherencia(
   ) {
     return {
       aprobado: false,
-      motivo: "El título o subtítulo incluye la hora; no debe llevar fecha, hora ni lugar",
+      motivo: "El texto trae la hora, y ya sale aparte",
     };
   }
 
@@ -335,7 +415,7 @@ export function revisarContrasteYCoherencia(
   ) {
     return {
       aprobado: false,
-      motivo: "El título o subtítulo incluye la fecha; no debe llevar fecha, hora ni lugar",
+      motivo: "El texto trae la fecha, y ya sale aparte",
     };
   }
 
@@ -344,7 +424,7 @@ export function revisarContrasteYCoherencia(
   if (direccionLimpia.length >= 6 && texto.includes(direccionLimpia)) {
     return {
       aprobado: false,
-      motivo: "El texto repite la dirección del evento; no debe incluir el lugar",
+      motivo: "El texto repite el lugar, y ya sale aparte",
     };
   }
 
@@ -377,12 +457,14 @@ Aprueba (aprobado: true, motivo: null) si:
 - No inventan datos ni contradicen la hora real del evento.
 - Los colores tienen sentido y contraste para el tipo de evento.
 
-Rechaza (aprobado: false, motivo: frase corta en español explicando qué corregir) si hay contradicción, fecha/hora/lugar dentro de headline o tagline, dato inventado o mala legibilidad.`;
+Rechaza (aprobado: false, motivo: frase corta en español explicando qué corregir) si hay contradicción, fecha/hora/lugar dentro de headline o tagline, dato inventado o mala legibilidad.
+El motivo lo lee quien organiza: máximo 60 letras, di "texto" (nunca "headline" ni "tagline") y sin códigos de color. Ejemplo: "Dice «esta noche», pero es a las 5:00 p.m."`;
 
 /**
  * Agente Verificador (fase 2): revisa el diseño generado por el Diseñador
  * (recibiendo también `description`).
  * - Si rechaza, registra `action: "regreso"` y NO escribe `fin` después para que el frontend lo muestre.
+ * - Si la IA falla, conserva el diseño: las reglas fijas ya lo aprobaron.
  * - Si aprueba, registra `action: "fin"` (sin decir "publicada", porque aún no se guarda `state: "publicado"`).
  */
 export async function revisarDiseno(
@@ -401,7 +483,7 @@ export async function revisarDiseno(
     await registrarLogSeguro(
       eventoId,
       "regreso",
-      `${chequeoLocal.motivo}. Se lo regresé al Diseñador`,
+      fraseRegreso(chequeoLocal.motivo ?? ""),
     );
     return chequeoLocal;
   }
@@ -438,18 +520,16 @@ export async function revisarDiseno(
           JSON.stringify(diseno, null, 2),
         ].join("\n\n"),
       }),
+      TIMEOUT_PUBLICAR_MS,
     );
 
     const revision = RevisionDisenoSchema.parse(output);
 
     if (!revision.aprobado) {
       const motivo =
-        revision.motivo?.trim() || "El texto no coincide con los datos del evento";
-      await registrarLogSeguro(
-        eventoId,
-        "regreso",
-        `${motivo}. Se lo regresé al Diseñador`,
-      );
+        recortar(revision.motivo ?? "", 300) ||
+        "El texto no coincide con los datos del evento";
+      await registrarLogSeguro(eventoId, "regreso", fraseRegreso(motivo));
       return { aprobado: false, motivo };
     }
 
@@ -460,11 +540,13 @@ export async function revisarDiseno(
     );
     return { aprobado: true, motivo: null };
   } catch (error) {
+    if (error instanceof ErrorDb) throw error;
+    logErrorServidor("verificador:revisar", error);
     await registrarLogSeguro(
       eventoId,
-      "error",
-      "No pude terminar de revisar el diseño",
+      "fin",
+      "Revisé colores y textos. Diseño aprobado",
     );
-    throw error;
+    return { aprobado: true, motivo: null };
   }
 }

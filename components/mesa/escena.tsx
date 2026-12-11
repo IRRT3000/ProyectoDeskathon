@@ -198,7 +198,7 @@ export function Escena({
           );
         })}
         {resto > 0 && (
-          <span className={css.ficha} style={{ left: enX(fichas.length ? 0.1 : 0.28), top: enY(fichas.length ? 0.2 : 2.86) }}>
+          <span className={`${css.ficha} ${css.resto}`} style={{ left: enX(fichas.length ? 0.1 : 0.28), top: enY(fichas.length ? 0.2 : 2.86) }}>
             <span>y {resto} más</span>
           </span>
         )}

@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { esLaMisma } from "@/components/evento/reparto";
 import type { z } from "zod";
 import {
   AgentLog,
@@ -25,6 +26,9 @@ import {
   logErrorServidor,
   sanitizarTexto,
 } from "./seguridad";
+
+/** Entre todos. Por persona hay otro tope, más bajo, en `lib/seguridad.ts`. */
+const LIMITE_EVENTOS_HORA = 300;
 
 export const MENSAJE_CUPO_LLENO =
   "Ya no caben tantas personas. Si ya habías dicho que sí, escribe tu nombre como sales en el grupo y las mismas personas.";
@@ -169,23 +173,27 @@ export function generarSlug(titulo: string | null): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 50);
+    .slice(0, 50)
+    .replace(/-$/, "");
 
   const sufijo = randomBytes(6).toString("hex");
   return `${base || "evento"}-${sufijo}`;
 }
 
-/** Tope de seguridad: máx. 30 eventos nuevos por hora (`specs/seguridad.md`). */
+function haceUnaHora(): string {
+  return new Date(Date.now() - 60 * 60 * 1000).toISOString();
+}
+
+/** Tope de seguridad: máx. 300 eventos nuevos por hora (`specs/seguridad.md`). */
 export async function verificarTopeEventosPorHora(
-  limite = 30,
+  limite = LIMITE_EVENTOS_HORA,
 ): Promise<void> {
   const supabase = getSupabase();
-  const haceUnaHora = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
   const { count, error } = await supabase
     .from("events")
     .select("id", { count: "exact", head: true })
-    .gte("created_at", haceUnaHora);
+    .gte("created_at", haceUnaHora());
 
   if (error) {
     logErrorServidor("db:tope-eventos", error);
@@ -203,7 +211,7 @@ export async function verificarTopeEventosPorHora(
 
 /**
  * Escribe la fila `inicio` en `agent_log` ANTES de contar y cuenta ANTES de llamar a la IA.
- * Si el evento supera los 40 inicios, lanza `ErrorDb("demasiadas_solicitudes", ..., 429)`.
+ * Si el evento supera los 40 inicios en la última hora, lanza `ErrorDb("demasiadas_solicitudes", ..., 429)`.
  */
 export async function reservarInicioAgente(
   eventoId: string,
@@ -218,7 +226,8 @@ export async function reservarInicioAgente(
     .from("agent_log")
     .select("id", { count: "exact", head: true })
     .eq("event_id", eventoId)
-    .eq("action", "inicio");
+    .eq("action", "inicio")
+    .gte("created_at", haceUnaHora());
 
   if (error) {
     logErrorServidor("db:tope-inicios", error);
@@ -236,7 +245,7 @@ export async function reservarInicioAgente(
   return log;
 }
 
-/** Tope de seguridad de lectura rápida: máx. 40 filas `inicio` por evento en `agent_log`. */
+/** Tope de seguridad de lectura rápida: máx. 40 filas `inicio` por evento en la última hora. */
 export async function verificarTopeLogsEvento(
   eventoId: string,
   limite = LIMITE_INICIOS_EVENTO,
@@ -247,7 +256,8 @@ export async function verificarTopeLogsEvento(
     .from("agent_log")
     .select("id", { count: "exact", head: true })
     .eq("event_id", eventoId)
-    .eq("action", "inicio");
+    .eq("action", "inicio")
+    .gte("created_at", haceUnaHora());
 
   if (error) {
     logErrorServidor("db:tope-logs", error);
@@ -291,16 +301,15 @@ export async function crearBorradorVacio(): Promise<BorradorCreado> {
 
   const evento = EventRow.parse(data);
 
-  // Escribe la fila antes de contar: si superó 30 eventos/hora, elimina el borrador excedente y responde 429.
-  const haceUnaHora = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  // Escribe la fila antes de contar: si superó el tope de eventos por hora, elimina el borrador excedente y responde 429.
   const { count, error: countError } = await supabase
     .from("events")
     .select("id", { count: "exact", head: true })
-    .gte("created_at", haceUnaHora);
+    .gte("created_at", haceUnaHora());
 
   if (countError) {
     logErrorServidor("db:tope-eventos", countError);
-  } else if ((count ?? 0) > 30) {
+  } else if ((count ?? 0) > LIMITE_EVENTOS_HORA) {
     await supabase.from("events").delete().eq("id", evento.id);
     throw new ErrorDb(
       "demasiadas_solicitudes",
@@ -413,7 +422,9 @@ export async function reemplazarInvitadosDelChat(
     party_size: number;
     source: "chat";
     rsvp_token: null;
+    created_at: string;
   }> = [];
+  const ahora = Date.now();
 
   for (const invitado of invitados) {
     if (filas.length >= MAX_INVITADOS_EVENTO) break;
@@ -430,6 +441,8 @@ export async function reemplazarInvitadosDelChat(
       party_size: Math.min(20, Math.max(1, Math.round(invitado.party_size))),
       source: "chat",
       rsvp_token: null,
+      // Un milisegundo entre cada quien, para que la lista salga siempre en el orden del chat.
+      created_at: new Date(ahora + filas.length).toISOString(),
     });
   }
 
@@ -587,7 +600,7 @@ export async function obtenerEventoPorToken(
 
   return PanelResponse.parse({
     event: evento,
-    guests: guestsRes.data ?? [],
+    guests: soloValidos(guestsRes.data, Guest),
     logs: logsRes.data ?? [],
   });
 }
@@ -635,6 +648,51 @@ export async function actualizarEvento(
 }
 
 /**
+ * Publica un borrador y le pone el enlace con el nombre del evento. Devuelve el `slug`.
+ * Si ya estaba publicado no cambia nada: ese enlace ya se compartió.
+ */
+export async function publicarEvento(
+  eventoId: string,
+  titulo: string | null,
+  design: Event["design"],
+): Promise<string> {
+  const supabase = getSupabase();
+
+  const { data, error } = await supabase
+    .from("events")
+    .update({ design, state: "publicado", slug: generarSlug(titulo) })
+    .eq("id", eventoId)
+    .eq("state", "borrador")
+    .select("slug")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`No se pudo publicar el evento: ${error.message}`);
+  }
+  if (data) return data.slug;
+
+  const { data: actual, error: errorActual } = await supabase
+    .from("events")
+    .select("slug")
+    .eq("id", eventoId)
+    .single();
+
+  if (errorActual) {
+    throw new Error(`No se pudo leer el enlace: ${errorActual.message}`);
+  }
+  return actual.slug;
+}
+
+/** Una fila mala (de antes de una validación) no debe tumbar el panel ni las respuestas. */
+function soloValidos<T>(filas: unknown[] | null, esquema: z.ZodType<T>): T[] {
+  return (filas ?? []).flatMap((fila) => {
+    const leida = esquema.safeParse(fila);
+    if (!leida.success) logErrorServidor("db:fila-invalida", leida.error);
+    return leida.success ? [leida.data] : [];
+  });
+}
+
+/**
  * Inserta un invitado en la tabla `guests` calculando `name_key` automáticamente.
  */
 export async function guardarInvitado(
@@ -645,7 +703,7 @@ export async function guardarInvitado(
 ): Promise<GuestRow> {
   const supabase = getSupabase();
   const nombreLimpio = limpiarNombre(nombre);
-  if (!nombreLimpio) {
+  if (!nombreLimpio || !toNameKey(nombreLimpio)) {
     throw new ErrorDb("datos_invalidos", "Escribe un nombre válido.", 400);
   }
   const partySize = Math.min(20, Math.max(1, Math.round(opciones.partySize ?? 1)));
@@ -704,14 +762,22 @@ export function evaluarRsvp(
   }
 
   const clave = toNameKey(nombreLimpio);
+  // «^» o «´» pasan como nombre pero su clave queda vacía, y esa fila rompería el panel.
+  if (!clave) {
+    throw new ErrorDb("datos_invalidos", "Escribe un nombre válido.", 400);
+  }
   const porToken = solicitud.rsvp_token
     ? (invitadosActuales.find((g) => g.rsvp_token === solicitud.rsvp_token) ??
       null)
     : null;
+  const delChat = invitadosActuales.filter((g) => g.source === "chat");
+  // «Mariana» en el chat y «Mariana López» en la página son la misma, si no hay otra Mariana.
+  const parecidos = delChat.filter((g) => esLaMisma(g.name, nombreLimpio));
+  // El mismo nombre exacto es la misma persona aunque confirme desde otro celular o navegador.
   const porChat =
     porToken ??
-    invitadosActuales.find((g) => g.source === "chat" && g.name_key === clave) ??
-    null;
+    invitadosActuales.find((g) => g.name_key === clave) ??
+    (parecidos.length === 1 ? parecidos[0] : null);
 
   if (!porChat && invitadosActuales.length >= MAX_INVITADOS_EVENTO) {
     throw new ErrorDb("cupo_lleno", MENSAJE_CUPO_LLENO, 403);
@@ -727,7 +793,9 @@ export function evaluarRsvp(
 
   if (evento.capacity !== null && solicitud.status === "si") {
     const restantes = evento.capacity - ocupadosOtros;
-    if (solicitud.party_size > restantes) {
+    // Si el organizador bajó el cupo, quien ya había dicho que sí conserva sus lugares.
+    const yaTenia = porChat?.status === "si" ? porChat.party_size : 0;
+    if (solicitud.party_size > Math.max(restantes, yaTenia)) {
       throw new ErrorDb("cupo_lleno", MENSAJE_CUPO_LLENO, 403);
     }
   }
@@ -772,7 +840,7 @@ export async function guardarRsvp(
     throw new Error(`No se pudieron leer los invitados: ${guestsError.message}`);
   }
 
-  const invitadosActuales = (guestsData ?? []).map((g) => GuestRow.parse(g));
+  const invitadosActuales = soloValidos(guestsData, GuestRow);
   const { existente, attendingDespues } = evaluarRsvp(
     evento,
     invitadosActuales,

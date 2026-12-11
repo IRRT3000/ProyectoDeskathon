@@ -1,11 +1,11 @@
 /** Único archivo que habla con la API para contestar una invitación. */
-import { CON_EJEMPLOS, ErrorApi, pedir } from "@/components/api";
+import { CON_EJEMPLOS, ErrorApi, ErrorLegible, pedir } from "@/components/api";
 import type { PublicEvent, RsvpRequest, RsvpResponse } from "@/lib/schema";
 import { useConsulta } from "./al-dia";
 import * as ejemplos from "./falsos";
 import type { Guardado } from "./guardado";
 
-export { ErrorApi };
+export { ErrorApi, ErrorLegible };
 
 export const responder: (
   evento: { slug: string; full: boolean; attending: number },

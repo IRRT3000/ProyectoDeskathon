@@ -9,6 +9,8 @@ const PRUEBAS: Record<string, PublicEvent> = {
   "prueba-larga": {
     ...eventoPublicoFalso,
     title: "Fiesta sorpresa de cumpleaños número treinta de Maximiliano",
+    description:
+      "Celebramos los 30 de Maximiliano en secreto. Llega puntual para la sorpresa y trae ganas de bailar.",
     date: "2027-09-22",
     time: "00:30",
     end_time: "04:00",

@@ -20,6 +20,8 @@ export const MODELO_PRINCIPAL: string =
 export const MODELO_RESPALDO: string =
   process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 export const TIMEOUT_MODELO_MS = 40_000;
+/** Al publicar hay hasta 4 llamadas seguidas: cada una espera menos. */
+export const TIMEOUT_PUBLICAR_MS = 20_000;
 export const MAX_RETRIES_MODELO = 1;
 
 export interface ConfiguracionLlamadaModelo {
@@ -92,12 +94,14 @@ export function nombreModeloActivo(): string {
   return MODELO_RESPALDO;
 }
 
-function crearConfiguracionAnthropic(): ConfiguracionLlamadaModelo {
+function crearConfiguracionAnthropic(
+  timeoutMs: number,
+): ConfiguracionLlamadaModelo {
   return {
     model: anthropic(MODELO_PRINCIPAL),
     nombreModelo: MODELO_PRINCIPAL,
     maxRetries: MAX_RETRIES_MODELO,
-    abortSignal: AbortSignal.timeout(TIMEOUT_MODELO_MS),
+    abortSignal: AbortSignal.timeout(timeoutMs),
     providerOptions: {
       anthropic: {
         effort: "low",
@@ -106,12 +110,14 @@ function crearConfiguracionAnthropic(): ConfiguracionLlamadaModelo {
   };
 }
 
-function crearConfiguracionGemini(): ConfiguracionLlamadaModelo {
+function crearConfiguracionGemini(
+  timeoutMs: number,
+): ConfiguracionLlamadaModelo {
   return {
     model: google(MODELO_RESPALDO),
     nombreModelo: MODELO_RESPALDO,
     maxRetries: MAX_RETRIES_MODELO,
-    abortSignal: AbortSignal.timeout(TIMEOUT_MODELO_MS),
+    abortSignal: AbortSignal.timeout(timeoutMs),
     providerOptions: {
       google: {
         thinkingConfig: {
@@ -144,14 +150,19 @@ async function ejecutarConReintentoObjeto<T>(
  * - Si hay `ANTHROPIC_API_KEY`, usa `anthropic("claude-sonnet-5-5")` con `effort: "low"`.
  * - Si NO hay `ANTHROPIC_API_KEY`, usa `google("gemini-3.5-flash-lite")` con `thinkingLevel: "minimal"` directo sin lanzar errores.
  * - Si el principal falla con CUALQUIER error (429, 5xx, timeout, etc.), cae al respaldo Gemini.
- * - Si hay `NoObjectGeneratedError`, reintenta una vez con una señal nueva de 40s.
+ * - Si hay `NoObjectGeneratedError`, reintenta una vez con una señal nueva.
+ * - `timeoutMs` es lo que espera cada intento (40 s si no se indica).
  * - Nunca usa `temperature`.
  */
 export async function ejecutarConModelo<T>(
   nombreAgente: string,
   ejecutar: (config: ConfiguracionLlamadaModelo) => Promise<T>,
+  timeoutMs: number = TIMEOUT_MODELO_MS,
 ): Promise<T> {
   cargarEnvLocalSiFalta();
+
+  const configAnthropic = () => crearConfiguracionAnthropic(timeoutMs);
+  const configGemini = () => crearConfiguracionGemini(timeoutMs);
 
   const hayAnthropic = tieneLlave(process.env.ANTHROPIC_API_KEY);
   const hayGoogle = tieneLlave(process.env.GOOGLE_GENERATIVE_AI_API_KEY);
@@ -163,21 +174,15 @@ export async function ejecutarConModelo<T>(
   }
 
   if (!hayAnthropic) {
-    return await ejecutarConReintentoObjeto(crearConfiguracionGemini, ejecutar);
+    return await ejecutarConReintentoObjeto(configGemini, ejecutar);
   }
 
   try {
-    return await ejecutarConReintentoObjeto(
-      crearConfiguracionAnthropic,
-      ejecutar,
-    );
+    return await ejecutarConReintentoObjeto(configAnthropic, ejecutar);
   } catch (error) {
     if (hayGoogle) {
       logErrorServidor(`${nombreAgente}:fallback`, error);
-      return await ejecutarConReintentoObjeto(
-        crearConfiguracionGemini,
-        ejecutar,
-      );
+      return await ejecutarConReintentoObjeto(configGemini, ejecutar);
     }
     throw error;
   }

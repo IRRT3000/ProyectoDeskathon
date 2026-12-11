@@ -6,6 +6,7 @@ import {
 } from "@/lib/api-utils";
 import { ErrorDb, guardarRsvp } from "@/lib/db";
 import { RsvpRequest, RsvpResponse } from "@/lib/schema";
+import { extraerIpSolicitud, topeRsvpPorIp } from "@/lib/seguridad";
 
 export async function OPTIONS() {
   return respuestaOptions();
@@ -22,6 +23,16 @@ export async function POST(
 ) {
   try {
     const { slug } = await params;
+    const { permitido } = topeRsvpPorIp.registrarYVerificar(
+      `${extraerIpSolicitud(request)}:${slug}`,
+    );
+    if (!permitido) {
+      return respuestaError(
+        "demasiadas_solicitudes",
+        "Llegaron demasiadas respuestas desde aquí. Inténtalo en un rato.",
+        429,
+      );
+    }
 
     let rawBody: unknown;
     try {

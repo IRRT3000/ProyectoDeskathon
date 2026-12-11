@@ -1,4 +1,5 @@
 import { fechaLarga, horaCorta, lugar, plano } from "@/components/evento/formato";
+import { construirEnlaceEvento, reemplazarLocalhostEnTexto } from "@/lib/url";
 import { corto } from "@/components/mesa/acomodo";
 import { countGuests, type ChatResponse, type Event, type Guest } from "@/lib/schema";
 
@@ -131,12 +132,16 @@ export function direccionDeAntes(
 ): { direccion: string; yaLoDijo: boolean } | null {
   const nuevo = cambios.find((c) => c.label === "Lugar");
   if (!nuevo || !address || cambios.some((c) => c.label === "Dirección")) return null;
+  // El Anfitrión guardó el lugar nuevo como dirección mientras le dan la buena, y ya la pidió.
+  if (plano(address.trim()) === plano(nuevo.after.trim())) return { direccion: address, yaLoDijo: true };
   // La dirección ya es la de ese lugar.
-  const ya = plano(address).startsWith(plano(nuevo.after).replace(/^(?:el|la|los|las) /, ""));
+  const ya =plano(address).startsWith(plano(nuevo.after).replace(/^(?:el|la|los|las) /, ""));
   if (ya) return null;
   // Si el Anfitrión ya aclaró que no la cambió, no se repite; el botón para escribirla sí sale.
+  // Si la está pidiendo, el mapa ya no lleva a la de antes: la pantalla tarda un momento en saberlo.
   const yaLoDijo =
-    plano(reply).includes(plano(address)) || /direccion[^.]*\b(?:sigue|igual|misma|no cambi)/.test(plano(reply));
+    plano(reply).includes(plano(address)) ||
+    /cual es la direccion|direccion[^.]*\b(?:sigue|igual|misma|no cambi)/.test(plano(reply));
   return { direccion: address, yaLoDijo };
 }
 
@@ -156,8 +161,28 @@ export const horasClaras = (texto: string) =>
     )
     .replace(/(\d)\s?([ap])(?:m|\.\s?m)(?!\p{L})\.?/giu, (_, n: string, cual: string) => `${n} ${cual.toLowerCase()}.m.`);
 
-/** La dirección pública. Nunca sale de la dirección de la pantalla: ahí va la llave del panel. */
-export const enlacePublico = (origen: string, slug: string) => `${origen}/e/${slug}`;
+/** La dirección pública. Nunca sale de la dirección de la pantalla ni usa localhost. */
+export const enlacePublico = (origen: string, slug: string) =>
+  construirEnlaceEvento(slug, origen);
 
 export const porWhatsApp = (texto: string, enlace: string) =>
-  `https://wa.me/?text=${encodeURIComponent(`${texto}\n${enlace}`)}`;
+  `https://wa.me/?text=${encodeURIComponent(`${reemplazarLocalhostEnTexto(texto)}\n${reemplazarLocalhostEnTexto(enlace)}`)}`;
+
+/** Ideas para tocar debajo del cuadro: al tocar una, se escribe tal cual. */
+export const EJEMPLOS = ["Cámbialo a las 7", "Agrega dónde estacionarse"] as const;
+
+/** Los ejemplos para este evento: si ya es a las 7 en punto, sugiere una hora después. */
+export function ejemplosPara(hora: string | null | undefined): readonly string[] {
+  const [h, m] = (hora ?? "").split(":").map(Number);
+  if (h % 12 !== 7 || m !== 0) return EJEMPLOS;
+  return ["Cámbialo a las 8", EJEMPLOS[1]];
+}
+
+/**
+ * Se ven con el cuadro vacío, y no al repartir, cuando falta la dirección ni junto a la
+ * respuesta a una pregunta: ahí no sirven.
+ */
+export const verEjemplos = (
+  texto: string,
+  { repartir = false, pendiente = false, respuesta = false } = {},
+) => !texto.trim() && !repartir && !pendiente && !respuesta;

@@ -33,7 +33,7 @@ export interface ResultadoEdicion {
   cambios: CambiosEditables;
 }
 
-const CAMPOS_OBLIGATORIOS_PUBLICADO = new Set<keyof CambiosEditables>([
+export const CAMPOS_OBLIGATORIOS_PUBLICADO = new Set<keyof CambiosEditables>([
   "title",
   "date",
   "time",

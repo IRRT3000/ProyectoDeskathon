@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { ambienteDe } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
@@ -12,7 +20,7 @@ import { esRecien, useLlave } from "@/components/panel/llave";
 import { enlacePublico, invitacion, porWhatsApp } from "@/components/panel/textos";
 import type { GuestStatus, PublicEvent, RsvpRequest } from "@/lib/schema";
 import { useDatos, type Dato as UnDato, type Datos } from "./al-dia";
-import { cuantosVan, ErrorApi, responder, useAlDia } from "./api";
+import { cuantosVan, ErrorApi, ErrorLegible, responder, useAlDia } from "./api";
 import { enlaceCalendario } from "./calendario";
 import { Formulario } from "./formulario";
 import { guardar, useGuardado } from "./guardado";
@@ -70,6 +78,9 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
   // Si se cerró o se llenó mientras la veía, el botón que iba a tocar ya no está: el foco va al título.
   const [alAbrir] = useState({ cerrado, lleno: evento.full });
   const hoja = useRef<HTMLDivElement>(null);
+  /** Título, fecha, lugar y cuántos van: lo que debe verse sin bajar. */
+  const cabeza = useRef<HTMLDivElement>(null);
+  const barra = useRef<HTMLDivElement>(null);
   const estaba = useRef(sinLugar);
   useEffect(() => {
     if (estaba.current === sinLugar) return;
@@ -115,7 +126,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
         });
       } else {
         setAviso(
-          error instanceof ErrorApi
+          error instanceof ErrorLegible
             ? error.message
             : "No se pudo enviar. Revisa tu conexión e inténtalo otra vez.",
         );
@@ -139,6 +150,8 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
     });
   const formulario = contestando && (
     <Formulario
+      evento={evento}
+      tenia={guardado}
       motivo={guardado ? "cambiar" : evento.full ? "confirmar" : "nuevo"}
       inicial={{
         ...guardado,
@@ -155,6 +168,8 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
   // La mesa es la misma en todas las vistas: por eso tu silla puede moverse de una a otra.
   let mesa: Pick<ComponentProps<typeof Escena>, "gente" | "tu" | "celebrar">;
   let contenido: ReactNode;
+  /** La invitación sin contestar: la mesa cede lo que haga falta para que lo importante quepa arriba de la barra. */
+  let invitar = false;
   if (guardado) {
     const { status } = guardado;
     mesa =
@@ -220,7 +235,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
         )}
         {!llave && status === "si" && (
           <>
-            <div className={base.pie}>
+            <div className={css.barra}>
               <Calendario slug={slug} evento={evento} clase={base.principal} />
             </div>
             <Llegar address={evento.address} mapa={mapa} pegado />
@@ -228,7 +243,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
           </>
         )}
         {!llave && !cerrado && (
-          <div className={status === "si" ? css.cambiar : base.pie}>
+          <div className={status === "si" ? css.cambiar : css.barra}>
             <button
               type="button"
               className={status === "si" ? base.enlace : base.principal}
@@ -263,7 +278,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
             : `${personas(van)} y es el máximo. Pregúntale a quien te invitó si se libera un lugar.`}
         </p>
         <Cuando titulo={evento.title} datos={cuando} />
-        <div className={base.pie}>
+        <div className={css.barra}>
           <a
             className={base.principal}
             href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`}
@@ -289,6 +304,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
     );
   } else {
     mesa = { gente: van, tu: sinLugar ? undefined : "libre" };
+    invitar = !llave && !formulario;
     contenido = formulario ?? (
       <>
         {novedad ? (
@@ -297,7 +313,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
             <Cuando titulo={evento.title} datos={cuando} />
           </>
         ) : (
-          <>
+          <div ref={cabeza}>
             <h1
               ref={movido ? enfocar : undefined}
               tabIndex={-1}
@@ -308,7 +324,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
             <FechaYHora datos={cuando} />
             <Donde datos={cuando} />
             {van > 0 && <Van cuantos={van} />}
-          </>
+          </div>
         )}
         {llave ? (
           <>
@@ -323,18 +339,18 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
           </>
         ) : (
           <>
-            <div className={base.pie}>
+            <div ref={barra} className={css.barra}>
               <button type="button" className={base.principal} onClick={() => contestar("si")}>
                 Apartar mi lugar
               </button>
-            </div>
-            <div className={css.otros}>
-              <button type="button" className={base.contorno} onClick={() => contestar("talvez")}>
-                Tal vez
-              </button>
-              <button type="button" className={base.contorno} onClick={() => contestar("no")}>
-                No puedo
-              </button>
+              <div className={css.otros}>
+                <button type="button" className={base.enlace} onClick={() => contestar("talvez")}>
+                  Tal vez
+                </button>
+                <button type="button" className={base.enlace} onClick={() => contestar("no")}>
+                  No puedo
+                </button>
+              </div>
             </div>
           </>
         )}
@@ -348,13 +364,24 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
     );
   }
 
+  useCabe(invitar, hoja, cabeza, barra);
+
   return (
-    <main className={`${base.pagina} ${letra.className}`} data-ambiente={fiesta.ambiente}>
+    <main
+      className={`${base.pagina} ${letra.className} ${invitar ? css.cabe : ""}`}
+      data-ambiente={fiesta.ambiente}
+    >
       <Escena
         {...fiesta}
         {...mesa}
         entrada="camara"
-        alto={llave ? "100svh - 22rem" : "100svh - 19rem"}
+        alto={
+          invitar
+            ? "100svh - var(--encima) - var(--escena-aire)"
+            : llave
+              ? "100svh - 22rem"
+              : "100svh - 19rem"
+        }
         etiqueta={describir(mesa.gente as number, mesa.tu)}
       />
       <div ref={hoja} className={base.hoja}>
@@ -374,6 +401,66 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
       </div>
     </main>
   );
+}
+
+/**
+ * Mide lo que va debajo de la mesa (la cabeza de la hoja y la barra) y se lo descuenta a la escena.
+ * Si la escena ya está en su mínimo y aún no cabe, el título baja de tamaño.
+ */
+function useCabe(
+  activo: boolean,
+  hoja: RefObject<HTMLDivElement | null>,
+  cabeza: RefObject<HTMLDivElement | null>,
+  barra: RefObject<HTMLDivElement | null>,
+) {
+  useLayoutEffect(() => {
+    const papel = hoja.current;
+    const caja = cabeza.current;
+    const pie = barra.current;
+    const escena = papel?.previousElementSibling;
+    const pagina = papel?.parentElement;
+    const titulo = caja?.querySelector("h1");
+    if (!activo || !papel || !caja || !pie || !pagina || !titulo || !(escena instanceof HTMLElement)) return;
+    let vivo = true;
+    const acomodar = () => {
+      if (!vivo) return;
+      titulo.style.fontSize = "";
+      let tam = parseFloat(getComputedStyle(titulo).fontSize);
+      // La barra lleva margen arriba y un degradado que sube sobre lo de atrás: se cuentan para que no tapen el conteo.
+      const aire = () =>
+        parseFloat(getComputedStyle(pie).marginTop) + (parseFloat(getComputedStyle(pie, "::before").height) || 0);
+      const sobra = () => {
+        const encima =
+          caja.getBoundingClientRect().bottom - papel.getBoundingClientRect().top + pie.offsetHeight + aire();
+        pagina.style.setProperty("--encima", `${Math.ceil(encima)}px`);
+        return escena.offsetHeight + encima > window.innerHeight + 1;
+      };
+      while (sobra() && tam > 26) {
+        tam -= 1;
+        titulo.style.fontSize = `${tam}px`;
+      }
+    };
+    acomodar();
+    // Al siguiente cuadro: si se acomoda dentro del aviso de tamaño, el navegador se queja de un ciclo.
+    let cuadro = 0;
+    const pedir = () => {
+      cancelAnimationFrame(cuadro);
+      cuadro = requestAnimationFrame(acomodar);
+    };
+    const observador = new ResizeObserver(pedir);
+    observador.observe(caja);
+    observador.observe(pie);
+    window.addEventListener("resize", pedir);
+    void document.fonts?.ready.then(pedir);
+    return () => {
+      vivo = false;
+      cancelAnimationFrame(cuadro);
+      observador.disconnect();
+      window.removeEventListener("resize", pedir);
+      pagina.style.removeProperty("--encima");
+      titulo.style.fontSize = "";
+    };
+  }, [activo, hoja, cabeza, barra]);
 }
 
 function describir(gente: number, tu: ComponentProps<typeof Escena>["tu"]): string {
@@ -443,7 +530,7 @@ function Organiza({
   );
   return (
     <>
-      <div className={base.pie}>{sinLugar ? panel(base.principal) : compartir(base.principal)}</div>
+      <div className={css.barra}>{sinLugar ? panel(base.principal) : compartir(base.principal)}</div>
       <div className={css.organiza}>
         {sinLugar ? compartir(base.contorno) : panel(base.contorno)}
         {children}

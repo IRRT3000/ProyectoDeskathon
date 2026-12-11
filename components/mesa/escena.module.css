@@ -1,9 +1,14 @@
 /* --k son los pixeles por metro de la mesa. Todo lo demás se mide con eso. */
 .escena {
   --sale: cubic-bezier(0.23, 1, 0.32, 1);
-  --k: clamp(4.25rem, (var(--alto)) / var(--ver), min(100cqw, 27rem) / 2.24);
+  /* Quien la usa puede bajar el alto mínimo y dejar piso de más abajo, para que «Tu lugar» no quede en la orilla. */
+  --k: clamp(
+    calc(var(--escena-min, 4.25rem * var(--ver)) / var(--ver)),
+    (var(--alto)) / var(--ver),
+    min(100cqw, 27rem) / 2.24
+  );
   position: relative;
-  height: calc(var(--k) * var(--ver));
+  height: calc(var(--k) * var(--ver) + var(--escena-aire, 0px));
   overflow: clip;
   background: var(--piso);
 }
@@ -91,7 +96,14 @@
 
 .mia {
   z-index: 31;
+  /* «Tu lugar» se lee entero aunque la mesa se haga chica. */
+  max-width: none;
   background: #ffc145;
+}
+
+/* «y N más» tampoco se corta: si no, no se sabe cuántos faltan. */
+.resto {
+  max-width: none;
 }
 
 /* De día, las ondas de la hoja suben 11 px y taparían las letras. */

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { esGenerico } from "@/components/evento/formato";
+import { seQuitaron } from "@/components/evento/reparto";
 import { enfocar } from "@/components/mesa/enfocar";
 import base from "@/components/mesa/hoja.module.css";
 import type { ChatResponse, Event } from "@/lib/schema";
@@ -10,6 +11,12 @@ import css from "./panel.module.css";
 import globo from "./quienes.module.css";
 
 const ES_HORA = /^\d{1,2}:\d{2} [ap]\.m\.$/;
+
+/** En «Qué llevar» solo se tacha lo que se quitó: lo que sigue en la lista no se ve como borrado. */
+function deAntes({ label, before, after }: ChatResponse["changes"][number]): string | null {
+  if (!before || label !== "Qué llevar") return before;
+  return seQuitaron(before, after).join(", ") || null;
+}
 
 /** Para que "5:00" no quede en un renglón y "p.m." en otro. */
 export const junta = (texto: string) => texto.replace(/ (?=[ap]\.m\.)/g, " ");
@@ -31,15 +38,16 @@ export function Trabajando({ pedido, tarda }: { pedido: string; tarda: boolean }
   );
 }
 
-export const Respuesta = ({ texto }: { texto: string }) => (
-  <h1
-    ref={enfocar}
-    tabIndex={-1}
-    className={css.respuesta}
-    data-larga={texto.length > 140 || undefined}
-  >
-    {junta(texto)}
-  </h1>
+/** Lo que preguntó, citado en chico, y la respuesta como plática: no es un regaño. */
+export const Respuesta = ({ pedido, texto }: { pedido: string; texto: string }) => (
+  <>
+    <h1 ref={enfocar} tabIndex={-1} className={css.cita}>
+      «{pedido}»
+    </h1>
+    <p role="status" className={css.respuesta}>
+      {junta(texto)}
+    </p>
+  </>
 );
 
 /** Lo nuevo junto a lo anterior, y el aviso listo para el grupo. */
@@ -62,9 +70,13 @@ export function Resultado({
   /** Abre la barra para escribir la dirección que falta. */
   alDarDireccion: () => void;
 }) {
-  const [primero, ...otros] = changes.filter((c) => c.before !== c.after);
+  const [primero, ...otros] = changes
+    .filter((c) => c.before !== c.after)
+    .map((c) => ({ ...c, before: deAntes(c) }));
   // El cupo y "Casa del organizador" no salen en la invitación.
-  const noSeVe = changes.every((c) => c.label === "Cupo" || (c.label === "Lugar" && esGenerico(c.after)));
+  const noSeVe = changes.every(
+    (c) => c.label === "Cupo" || (c.label === "Lugar" && esGenerico(c.after) && evento.address !== c.after),
+  );
   const sigue = direccionDeAntes({ changes, reply }, evento);
   const volver = (clase: string) => (
     <button type="button" className={clase} onClick={alVolver}>
@@ -73,9 +85,9 @@ export function Resultado({
   );
   return (
     <>
-      <p className={css.pedido}>«{pedido}»</p>
       {primero ? (
         <>
+          <p className={css.pedido}>«{pedido}»</p>
           {primero.label !== "Hora" && (
             <p className={css.que} aria-hidden>
               {primero.label}
@@ -95,7 +107,7 @@ export function Resultado({
           </div>
         </>
       ) : (
-        <Respuesta texto={reply} />
+        <Respuesta pedido={pedido} texto={reply} />
       )}
       {otros.map(({ label, before, after }) => (
         <div key={label} className={css.tambien}>

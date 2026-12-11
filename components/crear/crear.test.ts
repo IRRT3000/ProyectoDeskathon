@@ -12,7 +12,7 @@ test("cada agente sale una vez, con lo último que hizo", () => {
   assert.deepEqual(pasos(bitacoraFalsa.slice(0, 3)), [
     {
       agente: "Extractor",
-      detalle: "Encontré una carne asada y 6 personas que ya contestaron",
+      detalle: "Encontré «Carne asada de fin de año»: van 7, 1 tal vez y 1 no puede",
       listo: true,
     },
     { agente: "Verificador", detalle: "Revisando que no falte nada", listo: false },

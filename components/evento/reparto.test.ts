@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { esLaMisma, leerCosa, leToca } from "./reparto";
+import { esLaMisma, leerCosa, leToca, seQuitaron } from "./reparto";
 
 const cosas = ["Una silla", "Hielo (Beto)", "Tortillas de maíz (Karla)", "Refresco (2 litros)", "Carbón (Beto y Mariana)"];
 
@@ -33,4 +33,12 @@ test("un detalle entre paréntesis no es una persona", () => {
   assert.deepEqual(leerCosa("Hielo (beto)"), { cosa: "Hielo (beto)", de: [] });
   assert.deepEqual(leerCosa("Hielo (beto)", ["Beto"]), { cosa: "Hielo", de: ["beto"] });
   assert.deepEqual(leerCosa("Pan (Beto, Karla y Memo)").de, ["Beto", "Karla", "Memo"]);
+});
+
+test("en «Qué llevar» solo se tacha lo que de verdad se quitó", () => {
+  assert.deepEqual(seQuitaron("Una silla", "Una silla, Hielo (Beto), Tortillas (Karla)"), []);
+  assert.deepEqual(seQuitaron("Una silla, Hielo", "Una silla, Hielo (Beto)"), []);
+  assert.deepEqual(seQuitaron("Una silla, Hielo, Carbón", "Hielo (Beto)"), ["Una silla", "Carbón"]);
+  assert.deepEqual(seQuitaron("Pan (Beto, Karla), Hielo", "Hielo"), ["Pan (Beto, Karla)"]);
+  assert.deepEqual(seQuitaron("una silla", "Una silla"), []);
 });
