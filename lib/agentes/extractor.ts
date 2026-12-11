@@ -1,4 +1,5 @@
 import { generateText, Output, type UserContent } from "ai";
+import { z } from "zod";
 import {
   ErrorDb,
   limpiarNombre,
@@ -7,7 +8,13 @@ import {
   reservarInicioAgente,
 } from "../db";
 import { ejecutarConModelo, MODELO_PRINCIPAL } from "../modelos";
-import { Extraction, type AgentLog } from "../schema";
+import {
+  Extraction,
+  Guest,
+  countGuests,
+  toNameKey,
+  type AgentLog,
+} from "../schema";
 import {
   MAX_INVITADOS_EVENTO,
   detectarImagenValida,
@@ -17,6 +24,27 @@ import {
 
 /** Reexportado desde `lib/modelos.ts` (único lugar donde se define el modelo). */
 export const MODELO_EXTRACTOR = MODELO_PRINCIPAL;
+
+/**
+ * Lo que se le pide a la IA: igual que `Extraction`, pero sin máximos. Si se pasa de largo,
+ * `limpiarExtraccion` recorta en lugar de perder toda la lectura.
+ */
+const ExtraccionIA = Extraction.extend({
+  title: z.string().nullable(),
+  description: z.string().nullable(),
+  place_name: z.string().nullable(),
+  address: z.string().nullable(),
+  bring_items: z.array(z.string()),
+  capacity: z.number().nullable(),
+  guests: z.array(
+    z.object({
+      name: z.string(),
+      status: Guest.shape.status,
+      party_size: z.number(),
+    }),
+  ),
+});
+type ExtraccionIA = z.infer<typeof ExtraccionIA>;
 
 export interface EntradaExtractor {
   texto?: string;
@@ -40,7 +68,7 @@ Reglas estrictas:
 1. NUNCA inventes datos. Si un dato no aparece o es ambiguo, devuelve null (o [] en listas). Si el texto o la imagen NO habla de ningún evento o plan, devuelve todo en null y listas vacías [].
 2. Idioma: español de México natural y limpio.
 3. Título (title): nombre corto y claro del evento (máx. 80 caracteres). Combina el tema y el motivo si están en el chat (por ejemplo, "algo para cerrar el año" + "carne asada" -> "Carne asada de fin de año"). Si no se entiende qué evento es, null.
-4. Descripción (description): solo si el chat da una descripción explícita del evento que no quepa en el título, lugar o qué llevar. Si es un chat corto normal sin descripción, devuelve null.
+4. Descripción (description): solo si el chat da algo más que los invitados deban saber y que no quepa en el título, lugar o qué llevar (por ejemplo cómo ir vestido o cómo llegar). Escríbela en una o dos frases, como la diría alguien del grupo, sin inventar. Los invitados la van a leer: no copies teléfonos, quejas, chismes ni secretos ("no le digan a mi mamá"). Si no hay nada que agregar, null.
 5. Cuándo (when):
    - Si proponen varias fechas u horas y luego cambian o acuerdan otra, extrae únicamente la propuesta final acordada.
    - literal: copia exacta de cómo se mencionó la fecha/hora ganadora (por ejemplo: "el sábado 19 a las 5").
@@ -54,7 +82,7 @@ Reglas estrictas:
 6. Lugar (place_name y address):
    - place_name: cómo le llaman al lugar en el chat (por ejemplo "El parque", "Casa de Beto"). Si no mencionan lugar, null.
    - address: dirección real o nombre propio completo que Google Maps pueda ubicar (calle, número, colonia, o nombre único de un lugar). Un lugar genérico como "el parque", "mi casa" o "la oficina" NO es una dirección: en ese caso address DEBE ser null.
-7. Qué llevar (bring_items): lista corta de cosas que pidieron llevar (por ejemplo ["Una silla"]). Si no pidieron nada, [].
+7. Qué llevar (bring_items): lista corta de cosas que le pidieron llevar a todo el grupo (por ejemplo ["Una silla"]). Solo cosas: "vestir de negro" va en la descripción. No incluyas lo que una persona ofreció llevar ("yo llevo el hielo") ni nombres de personas. Si no pidieron nada, [].
 8. Cupo (capacity): número entero positivo solo si mencionan un límite máximo de personas; si no, null.
 9. Invitados (guests):
    - Incluye a cada persona que respondió si va, no va o tal vez va.
@@ -79,14 +107,22 @@ export function detectarMediaTypeImagen(
 function textoOpcional(valor: unknown, max: number): string | null {
   if (typeof valor !== "string") return null;
   const limpio = valor.trim();
-  return limpio.length > 0 ? limpio.slice(0, max) : null;
+  return limpio.length > 0 ? recortar(limpio, max) : null;
+}
+
+/** Corta en una palabra completa. */
+function recortar(texto: string, max: number): string {
+  if (texto.length <= max) return texto;
+  const corto = texto.slice(0, max);
+  const espacio = corto.lastIndexOf(" ");
+  return (espacio > max / 2 ? corto.slice(0, espacio) : corto).trim();
 }
 
 /**
  * Limpia la salida cruda de la IA antes de validar con Zod:
  * acota `party_size` entre 1 y 20, limpia nombres/títulos y limita a máx. 200 invitados.
  */
-export function limpiarExtraccion(cruda: Extraction): Extraction {
+export function limpiarExtraccion(cruda: ExtraccionIA): Extraction {
   const guestsLimpios = cruda.guests
     .map((g) => ({
       name: limpiarNombre(g.name),
@@ -96,13 +132,22 @@ export function limpiarExtraccion(cruda: Extraction): Extraction {
     .filter((g) => g.name.length > 0)
     .slice(0, MAX_INVITADOS_EVENTO);
 
+  // Un nombre solo sale en la invitación si quien organiza lo reparte, no porque venga en el chat.
+  const nombres = new Set(guestsLimpios.map((g) => toNameKey(g.name)));
   const bringLimpios = cruda.bring_items
-    .map((item) => item.trim().slice(0, 80))
+    .map((item) =>
+      item.trim().replace(/\s*\(([^()]*)\)$/, (_, dentro: string) =>
+        dentro.split(/,| y | e /).some((n) => nombres.has(toNameKey(n)))
+          ? ""
+          : `, ${dentro.trim()}`,
+      ),
+    )
+    .map((item) => recortar(item, 80))
     .filter((item) => item.length > 0)
     .slice(0, 12);
 
   const capacityLimpia =
-    cruda.capacity !== null && Number.isFinite(cruda.capacity) && cruda.capacity > 0
+    cruda.capacity !== null && Number.isFinite(cruda.capacity) && cruda.capacity >= 1
       ? Math.round(cruda.capacity)
       : null;
 
@@ -134,15 +179,20 @@ export function tienePlanValido(extraccion: Extraction): boolean {
   );
 }
 
+/** "Encontré «Carne asada»: van 7, 1 tal vez y 1 no puede". Cuenta personas, no mensajes. */
 export function resumirExtraccion(resultado: Extraction): string {
-  const titulo = resultado.title ? `«${resultado.title}»` : "un evento";
-  const n = resultado.guests.length;
-  if (n === 0) {
-    return `Extracción completada: encontré ${titulo}`;
-  }
-  const personas =
-    n === 1 ? "1 persona que ya contestó" : `${n} personas que ya contestaron`;
-  return `Extracción completada: encontré ${titulo} y ${personas}`;
+  const plan = resultado.title ? `Encontré «${resultado.title}»` : "Encontré un plan";
+  const { attending, maybe, declined } = countGuests(
+    resultado.guests.map((g) => ({ ...g, source: "chat" as const })),
+  );
+  const partes = [
+    attending > 0 && `${attending === 1 ? "va" : "van"} ${attending}`,
+    maybe > 0 && `${maybe} tal vez`,
+    declined > 0 && `${declined} no ${declined === 1 ? "puede" : "pueden"}`,
+  ].filter(Boolean);
+  if (partes.length === 0) return plan;
+  const ultima = partes.pop();
+  return `${plan}: ${partes.length > 0 ? `${partes.join(", ")} y ` : ""}${ultima}`;
 }
 
 async function registrarLogSeguro(
@@ -221,7 +271,7 @@ export async function extraerEvento(
         maxRetries: cfg.maxRetries,
         abortSignal: cfg.abortSignal,
         output: Output.object({
-          schema: Extraction,
+          schema: ExtraccionIA,
           name: "Extraction",
           description:
             "Datos estructurados de un evento y sus invitados extraídos de un chat o mensaje.",

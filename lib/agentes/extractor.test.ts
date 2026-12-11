@@ -6,6 +6,7 @@ import {
   detectarMediaTypeImagen,
   extraerEvento,
   limpiarExtraccion,
+  resumirExtraccion,
   tienePlanValido,
 } from "./extractor";
 
@@ -71,4 +72,41 @@ test("tienePlanValido devuelve false cuando no se encontró ningún plan", () =>
     false,
   );
   assert.equal(tienePlanValido(extraccionEsperada), true);
+});
+
+test("limpiarExtraccion recorta lo que se pasa de largo en lugar de fallar", () => {
+  const limpia = limpiarExtraccion({
+    ...extraccionEsperada,
+    title: "fiesta ".repeat(30),
+    description: "palabra ".repeat(200),
+    bring_items: Array.from({ length: 15 }, (_, i) => `Cosa ${i} ${"larga ".repeat(30)}`),
+    capacity: 0.3,
+  });
+  assert.ok(limpia.title && limpia.title.length <= 80);
+  assert.ok(limpia.description && limpia.description.length <= 600);
+  assert.equal(limpia.bring_items.length, 12);
+  assert.ok(limpia.bring_items.every((c) => c.length <= 80));
+  assert.equal(limpia.capacity, null);
+});
+
+test("limpiarExtraccion no publica nombres de invitados, pero sí los detalles", () => {
+  const { bring_items } = limpiarExtraccion({
+    ...extraccionEsperada,
+    guests: [{ name: "Beto", status: "si", party_size: 1 }],
+    bring_items: ["Hielo (Beto)", "Refresco (Karla y beto)", "Silla (plegable)"],
+  });
+  assert.deepEqual(bring_items, ["Hielo", "Refresco", "Silla, plegable"]);
+});
+
+test("resumirExtraccion cuenta personas y se lee natural", () => {
+  const con = (guests: typeof extraccionEsperada.guests, title: string | null = "Posada") =>
+    resumirExtraccion({ ...extraccionEsperada, title, guests });
+  const quien = (status: "si" | "no" | "talvez", party_size = 1) => ({ name: "X", status, party_size });
+  assert.equal(
+    con([quien("si", 2), quien("si", 5), quien("talvez"), quien("no")]),
+    "Encontré «Posada»: van 7, 1 tal vez y 1 no puede",
+  );
+  assert.equal(con([quien("si")]), "Encontré «Posada»: va 1");
+  assert.equal(con([quien("no"), quien("no")], null), "Encontré un plan: 2 no pueden");
+  assert.equal(con([]), "Encontré «Posada»");
 });

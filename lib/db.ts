@@ -169,10 +169,15 @@ export function generarSlug(titulo: string | null): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 50);
+    .slice(0, 50)
+    .replace(/-$/, "");
 
   const sufijo = randomBytes(6).toString("hex");
   return `${base || "evento"}-${sufijo}`;
+}
+
+function haceUnaHora(): string {
+  return new Date(Date.now() - 60 * 60 * 1000).toISOString();
 }
 
 /** Tope de seguridad: máx. 30 eventos nuevos por hora (`specs/seguridad.md`). */
@@ -180,12 +185,11 @@ export async function verificarTopeEventosPorHora(
   limite = 30,
 ): Promise<void> {
   const supabase = getSupabase();
-  const haceUnaHora = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
   const { count, error } = await supabase
     .from("events")
     .select("id", { count: "exact", head: true })
-    .gte("created_at", haceUnaHora);
+    .gte("created_at", haceUnaHora());
 
   if (error) {
     logErrorServidor("db:tope-eventos", error);
@@ -203,7 +207,7 @@ export async function verificarTopeEventosPorHora(
 
 /**
  * Escribe la fila `inicio` en `agent_log` ANTES de contar y cuenta ANTES de llamar a la IA.
- * Si el evento supera los 40 inicios, lanza `ErrorDb("demasiadas_solicitudes", ..., 429)`.
+ * Si el evento supera los 40 inicios en la última hora, lanza `ErrorDb("demasiadas_solicitudes", ..., 429)`.
  */
 export async function reservarInicioAgente(
   eventoId: string,
@@ -218,7 +222,8 @@ export async function reservarInicioAgente(
     .from("agent_log")
     .select("id", { count: "exact", head: true })
     .eq("event_id", eventoId)
-    .eq("action", "inicio");
+    .eq("action", "inicio")
+    .gte("created_at", haceUnaHora());
 
   if (error) {
     logErrorServidor("db:tope-inicios", error);
@@ -236,7 +241,7 @@ export async function reservarInicioAgente(
   return log;
 }
 
-/** Tope de seguridad de lectura rápida: máx. 40 filas `inicio` por evento en `agent_log`. */
+/** Tope de seguridad de lectura rápida: máx. 40 filas `inicio` por evento en la última hora. */
 export async function verificarTopeLogsEvento(
   eventoId: string,
   limite = LIMITE_INICIOS_EVENTO,
@@ -247,7 +252,8 @@ export async function verificarTopeLogsEvento(
     .from("agent_log")
     .select("id", { count: "exact", head: true })
     .eq("event_id", eventoId)
-    .eq("action", "inicio");
+    .eq("action", "inicio")
+    .gte("created_at", haceUnaHora());
 
   if (error) {
     logErrorServidor("db:tope-logs", error);
@@ -292,11 +298,10 @@ export async function crearBorradorVacio(): Promise<BorradorCreado> {
   const evento = EventRow.parse(data);
 
   // Escribe la fila antes de contar: si superó 30 eventos/hora, elimina el borrador excedente y responde 429.
-  const haceUnaHora = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const { count, error: countError } = await supabase
     .from("events")
     .select("id", { count: "exact", head: true })
-    .gte("created_at", haceUnaHora);
+    .gte("created_at", haceUnaHora());
 
   if (countError) {
     logErrorServidor("db:tope-eventos", countError);
@@ -413,7 +418,9 @@ export async function reemplazarInvitadosDelChat(
     party_size: number;
     source: "chat";
     rsvp_token: null;
+    created_at: string;
   }> = [];
+  const ahora = Date.now();
 
   for (const invitado of invitados) {
     if (filas.length >= MAX_INVITADOS_EVENTO) break;
@@ -430,6 +437,8 @@ export async function reemplazarInvitadosDelChat(
       party_size: Math.min(20, Math.max(1, Math.round(invitado.party_size))),
       source: "chat",
       rsvp_token: null,
+      // Un milisegundo entre cada quien, para que la lista salga siempre en el orden del chat.
+      created_at: new Date(ahora + filas.length).toISOString(),
     });
   }
 
@@ -635,6 +644,42 @@ export async function actualizarEvento(
 }
 
 /**
+ * Publica un borrador y le pone el enlace con el nombre del evento. Devuelve el `slug`.
+ * Si ya estaba publicado no cambia nada: ese enlace ya se compartió.
+ */
+export async function publicarEvento(
+  eventoId: string,
+  titulo: string | null,
+  design: Event["design"],
+): Promise<string> {
+  const supabase = getSupabase();
+
+  const { data, error } = await supabase
+    .from("events")
+    .update({ design, state: "publicado", slug: generarSlug(titulo) })
+    .eq("id", eventoId)
+    .eq("state", "borrador")
+    .select("slug")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`No se pudo publicar el evento: ${error.message}`);
+  }
+  if (data) return data.slug;
+
+  const { data: actual, error: errorActual } = await supabase
+    .from("events")
+    .select("slug")
+    .eq("id", eventoId)
+    .single();
+
+  if (errorActual) {
+    throw new Error(`No se pudo leer el enlace: ${errorActual.message}`);
+  }
+  return actual.slug;
+}
+
+/**
  * Inserta un invitado en la tabla `guests` calculando `name_key` automáticamente.
  */
 export async function guardarInvitado(
@@ -727,7 +772,9 @@ export function evaluarRsvp(
 
   if (evento.capacity !== null && solicitud.status === "si") {
     const restantes = evento.capacity - ocupadosOtros;
-    if (solicitud.party_size > restantes) {
+    // Si el organizador bajó el cupo, quien ya había dicho que sí conserva sus lugares.
+    const yaTenia = porChat?.status === "si" ? porChat.party_size : 0;
+    if (solicitud.party_size > Math.max(restantes, yaTenia)) {
       throw new ErrorDb("cupo_lleno", MENSAJE_CUPO_LLENO, 403);
     }
   }

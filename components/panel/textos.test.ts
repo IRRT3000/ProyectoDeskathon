@@ -100,3 +100,13 @@ test("si cambia el lugar y no la dirección, se avisa", () => {
   assert.equal(a("Terraza de Pau", "Listo.", "Dirección"), null);
   assert.equal(a("El parque"), null);
 });
+
+test("si el lugar nuevo quedó como dirección, sale el botón sin la frase del mapa", () => {
+  const changes = [{ label: "Lugar", before: "Parque Metropolitano", after: "Terraza de Pau" }];
+  const reply = "Listo, ahora es en la Terraza de Pau. ¿Cuál es la dirección nueva?";
+  const a = (address: string) => direccionDeAntes({ changes, reply }, { address });
+  assert.deepEqual(a("Terraza de Pau"), { direccion: "Terraza de Pau", yaLoDijo: true });
+  // Mientras la pantalla todavía tiene el evento de antes.
+  assert.equal(a("Parque Metropolitano, Zapopan")?.yaLoDijo, true);
+  assert.equal(a("Terraza de Pau, Calle Roble 45"), null);
+});

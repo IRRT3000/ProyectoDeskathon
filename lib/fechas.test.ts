@@ -157,3 +157,31 @@ test("formatearFechaUsuario formatea '2026-12-20' como 'domingo 20 de diciembre'
   assert.equal(formatearFechaUsuario("2026-12-19"), "sábado 19 de diciembre");
   assert.equal(formatearFechaUsuario(null), null);
 });
+
+test("resolverFecha pregunta si dicen solo el día de la semana y es el mismo de hoy", () => {
+  const sabado = new Date("2026-12-12T10:00:00-06:00");
+  const when = {
+    literal: "el sábado a las 5",
+    weekday: "sabado" as const,
+    next_week: false,
+    days_from_today: null,
+    day: null,
+    month: null,
+    year: null,
+    time: "17:00",
+    end_time: null,
+    time_assumed: true,
+  };
+  assert.deepEqual(resolverFecha(when, sabado), {
+    date: null,
+    yaPaso: false,
+    noCuadra: false,
+    esHoyDudoso: true,
+  });
+  // Con más pistas no hay duda.
+  assert.equal(resolverFecha({ ...when, literal: "hoy sábado" }, sabado).date, "2026-12-12");
+  assert.equal(resolverFecha({ ...when, days_from_today: 0 }, sabado).date, "2026-12-12");
+  assert.equal(resolverFecha({ ...when, day: 12 }, sabado).date, "2026-12-12");
+  assert.equal(resolverFecha({ ...when, next_week: true }, sabado).date, "2026-12-19");
+  assert.equal(resolverFecha({ ...when, weekday: "domingo" }, sabado).date, "2026-12-13");
+});

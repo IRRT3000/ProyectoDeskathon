@@ -106,6 +106,8 @@ export interface FechaResuelta {
   date: string | null;
   yaPaso: boolean;
   noCuadra: boolean;
+  /** Dijeron solo el día de la semana y es el mismo de hoy: puede ser hoy o en 8 días. */
+  esHoyDudoso?: boolean;
 }
 
 /**
@@ -185,6 +187,13 @@ export function resolverFecha(
   if (when.weekday !== null) {
     const hoyIso = diaSemanaIso(hoy);
     const objetivoIso = DIA_SEMANA_ISO[when.weekday];
+    if (
+      !when.next_week &&
+      objetivoIso === hoyIso &&
+      !/\bhoy\b/i.test(when.literal)
+    ) {
+      return { date: null, yaPaso: false, noCuadra: false, esHoyDudoso: true };
+    }
     const diff = when.next_week
       ? 8 - hoyIso + (objetivoIso - 1)
       : (objetivoIso - hoyIso + 7) % 7;

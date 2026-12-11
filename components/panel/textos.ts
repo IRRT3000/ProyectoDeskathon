@@ -131,12 +131,16 @@ export function direccionDeAntes(
 ): { direccion: string; yaLoDijo: boolean } | null {
   const nuevo = cambios.find((c) => c.label === "Lugar");
   if (!nuevo || !address || cambios.some((c) => c.label === "Dirección")) return null;
+  // El Anfitrión guardó el lugar nuevo como dirección mientras le dan la buena, y ya la pidió.
+  if (plano(address.trim()) === plano(nuevo.after.trim())) return { direccion: address, yaLoDijo: true };
   // La dirección ya es la de ese lugar.
-  const ya = plano(address).startsWith(plano(nuevo.after).replace(/^(?:el|la|los|las) /, ""));
+  const ya =plano(address).startsWith(plano(nuevo.after).replace(/^(?:el|la|los|las) /, ""));
   if (ya) return null;
   // Si el Anfitrión ya aclaró que no la cambió, no se repite; el botón para escribirla sí sale.
+  // Si la está pidiendo, el mapa ya no lleva a la de antes: la pantalla tarda un momento en saberlo.
   const yaLoDijo =
-    plano(reply).includes(plano(address)) || /direccion[^.]*\b(?:sigue|igual|misma|no cambi)/.test(plano(reply));
+    plano(reply).includes(plano(address)) ||
+    /cual es la direccion|direccion[^.]*\b(?:sigue|igual|misma|no cambi)/.test(plano(reply));
   return { direccion: address, yaLoDijo };
 }
 

@@ -64,7 +64,9 @@ export function Resultado({
 }) {
   const [primero, ...otros] = changes.filter((c) => c.before !== c.after);
   // El cupo y "Casa del organizador" no salen en la invitación.
-  const noSeVe = changes.every((c) => c.label === "Cupo" || (c.label === "Lugar" && esGenerico(c.after)));
+  const noSeVe = changes.every(
+    (c) => c.label === "Cupo" || (c.label === "Lugar" && esGenerico(c.after) && evento.address !== c.after),
+  );
   const sigue = direccionDeAntes({ changes, reply }, evento);
   const volver = (clase: string) => (
     <button type="button" className={clase} onClick={alVolver}>

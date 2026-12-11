@@ -179,3 +179,31 @@ test("normalizarSupabaseUrl quita espacios, comillas, barras al final y /rest/v1
     "https://ejemplo.supabase.co",
   );
 });
+
+test("con el cupo por debajo, quien ya dijo que sí confirma sus lugares y nadie pide más", () => {
+  const evento = { rsvp_open: true, capacity: 3 }; // Ya van 5.
+  const pedir = (name: string, party_size: number) =>
+    evaluarRsvp(evento, INVITADOS_BASE, { name, status: "si", party_size, rsvp_token: null });
+  assert.equal(pedir("Mariana", 2).attendingDespues, 5);
+  assert.equal(pedir("Mariana", 1).attendingDespues, 4);
+  assert.throws(() => pedir("Mariana", 3), ErrorDb);
+  assert.throws(() => pedir("Beto", 1), ErrorDb);
+
+  const talvez = INVITADOS_BASE.map((g) =>
+    g.name === "Mariana" ? { ...g, status: "talvez" as const } : g,
+  );
+  assert.throws(
+    () =>
+      evaluarRsvp(evento, talvez, {
+        name: "Mariana",
+        status: "si",
+        party_size: 2,
+        rsvp_token: null,
+      }),
+    ErrorDb,
+  );
+});
+
+test("generarSlug no deja doble guion al recortar un título largo", () => {
+  assert.doesNotMatch(generarSlug(`${"a".repeat(49)} fiesta`), /--/);
+});

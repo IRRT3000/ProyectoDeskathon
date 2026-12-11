@@ -8,15 +8,19 @@ import {
 } from "../datos-falsos";
 import {
   evaluarPreguntasFaltantes,
+  fraseRegreso,
   generarPreguntasFaltantes,
   revisarContrasteYCoherencia,
 } from "./verificador";
+
+/** Viernes 11 de diciembre de 2026 en México, aunque en UTC ya sea sábado. */
+const ahora = new Date("2026-12-12T02:00:00Z");
 
 test("generarPreguntasFaltantes detecta dirección faltante y hora supuesta", () => {
   const preguntas = generarPreguntasFaltantes(
     borradorFalso,
     extraccionEsperada.when,
-    { desdeExtractor: true },
+    { desdeExtractor: true, ahora },
   );
 
   assert.equal(preguntas.length, 2);
@@ -54,21 +58,73 @@ test("bucle de pregunta: acepta 'Mi casa' y 'Casa' cuando ya respondió el usuar
 
   const desdeExtractor = generarPreguntasFaltantes(borradorMiCasa, null, {
     desdeExtractor: true,
+    ahora,
   });
   assert.equal(desdeExtractor.length, 1);
   assert.equal(desdeExtractor[0].field, "address");
 
   const desdeUsuario = generarPreguntasFaltantes(borradorMiCasa, null, {
     desdeExtractor: false,
+    ahora,
   });
   assert.deepEqual(desdeUsuario, []);
 
   const casaSimple = generarPreguntasFaltantes(
     { ...eventoFalso, address: "Casa" },
     null,
-    { desdeExtractor: false },
+    { desdeExtractor: false, ahora },
   );
   assert.deepEqual(casaSimple, []);
+});
+
+test("la pregunta de la dirección cambia si el lugar tiene nombre propio", () => {
+  const pregunta = (place_name: string) =>
+    generarPreguntasFaltantes({ ...borradorFalso, place_name }, null, { ahora })[0].text;
+  assert.equal(pregunta("Salón Los Arcos"), "¿Cuál es la dirección de Salón Los Arcos?");
+  assert.equal(pregunta("Mi casa"), "Dijeron que es en «Mi casa». ¿Cuál es la dirección?");
+  assert.match(pregunta("El parque"), /¿En cuál\?/);
+});
+
+test("una fecha que ya pasó se vuelve a preguntar; la de hoy no", () => {
+  const preguntas = (date: string) => generarPreguntasFaltantes({ ...eventoFalso, date }, null, { ahora });
+  assert.deepEqual(
+    preguntas("2026-12-10").map((q) => [q.field, q.text]),
+    [["date", "Esa fecha ya pasó. ¿Qué día va a ser?"]],
+  );
+  assert.deepEqual(preguntas("2026-12-11"), []);
+});
+
+test("«el viernes» dicho en viernes: pregunta si es hoy o dentro de 8 días", () => {
+  const when = { ...extraccionEsperada.when!, literal: "el viernes", time_assumed: false };
+  const [pregunta] = generarPreguntasFaltantes({ ...eventoFalso, date: null }, when, {
+    fechaInfo: { yaPaso: false, noCuadra: false, esHoyDudoso: true },
+    ahora,
+  });
+  assert.equal(pregunta.text, "Dijeron «el viernes». ¿Es hoy o dentro de 8 días?");
+  assert.deepEqual(pregunta.suggestions, [
+    { label: "Hoy, viernes 11", value: "2026-12-11" },
+    { label: "El otro viernes 18", value: "2026-12-18" },
+  ]);
+});
+
+test("una frase de fecha muy larga no rompe las preguntas", () => {
+  const when = { ...extraccionEsperada.when!, literal: "el sábado que sigue ".repeat(12) };
+  const preguntas = generarPreguntasFaltantes({ ...eventoFalso, date: null }, when, { ahora });
+  assert.deepEqual(preguntas.map((q) => q.field), ["date", "time"]);
+});
+
+test("fraseRegreso es corta, sin palabras raras y con un solo punto", () => {
+  assert.equal(fraseRegreso("Quita la música.."), "Quita la música.");
+  assert.equal(
+    fraseRegreso("La tagline dice «esta noche», pero es a las 5:00 p.m."),
+    "El texto dice «esta noche», pero es a las 5:00 p.m.",
+  );
+  assert.equal(
+    fraseRegreso("El headline y el tagline no van con el color (#FFC247)"),
+    "El texto no van con el color.",
+  );
+  const larga = fraseRegreso("El texto inventa que habrá alberca ".repeat(6));
+  assert.ok(larga.length <= 70 && /[^.]\.$/.test(larga));
 });
 
 test("revisarContrasteYCoherencia rechaza colores iguales, horario contradictorio y fecha/hora/lugar en headline", () => {

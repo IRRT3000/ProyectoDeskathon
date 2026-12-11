@@ -10,6 +10,7 @@ import {
   actualizarEvento,
   limpiarTitulo,
   obtenerEventoPorToken,
+  publicarEvento,
   registrarLog,
   verificarTopeLogsEvento,
   type CambiosEvento,
@@ -42,6 +43,14 @@ export async function POST(
         "no_encontrado",
         "No encontramos este evento.",
         404,
+      );
+    }
+
+    // Si ya está publicado (doble toque o reintento), el enlace es el mismo y no se gasta IA.
+    if (panel.event.state === "publicado" && panel.event.design) {
+      return respuestaJson(
+        PublishResponse.parse({ published: true, slug: panel.event.slug }),
+        200,
       );
     }
 
@@ -118,10 +127,11 @@ export async function POST(
       panel.event.id,
     );
 
-    const eventoPublicado = await actualizarEvento(panel.event.id, {
+    const slug = await publicarEvento(
+      panel.event.id,
+      eventoConRespuestas.title,
       design,
-      state: "publicado",
-    });
+    );
 
     // Solo escribimos "publicada" DESPUÉS de guardar `state: "publicado"` en Supabase.
     try {
@@ -137,7 +147,7 @@ export async function POST(
 
     const publicado = PublishResponse.parse({
       published: true,
-      slug: eventoPublicado.slug,
+      slug,
     });
 
     return respuestaJson(publicado, 200);
