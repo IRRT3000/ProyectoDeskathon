@@ -13,10 +13,16 @@ Lo que nadie más tiene y el diseño debe enseñar: **un chat desordenado se con
 
 ## Cómo diseñamos
 
-1. **Dirección.** Se comparan opciones en el lienzo de Claude, fuera del código. Se elige una.
-2. **Pantalla.** Cada pantalla nueva se dibuja ahí antes de programarse, con los datos de `lib/datos-falsos.ts`.
-3. **Cambios.** Ian pide cambios sobre el dibujo las veces que haga falta. No se toca el código.
-4. **Aprobado.** Con el "aprobado" de Ian, la spec de la tarea enlaza el dibujo y se programa igual.
+Ian escribe `/diseno` y lo que quiere diseñar. El equipo sigue siempre este orden:
+
+1. **Referencias.** El agente `referencias` busca y mira productos y objetos reales.
+2. **Grill-me.** Claude le hace preguntas a Ian, por rondas y con una recomendación en cada una.
+3. **Plan.** Una página con lo que se decidió. Sin el "aprobado" de Ian no se dibuja.
+4. **Dibujo.** El agente `disenador` lo hace en el lienzo, fuera del código y con `lib/datos-falsos.ts`.
+5. **Crítica.** El agente `critico-diseno`, que no dibujó nada, busca defectos, y se corrigen.
+6. **Aprobado.** Ian pide los cambios que quiera. Cuando aprueba, la spec enlaza el dibujo y se programa con `/tarea`.
+
+Un cambio pequeño se hace directo en el dibujo, sin pasar por todo esto.
 
 ## Reglas contra el diseño genérico
 
