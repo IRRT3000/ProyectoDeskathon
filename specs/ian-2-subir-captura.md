@@ -1,6 +1,6 @@
 # ian-2: Subir la captura
 
-**Estado:** Aprobada
+**Estado:** Terminada
 **Responsable:** Ian
 
 ## Qué hace
