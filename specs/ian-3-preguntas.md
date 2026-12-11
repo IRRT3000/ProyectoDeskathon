@@ -1,6 +1,6 @@
 # ian-3: Contestar lo que falta y publicar
 
-**Estado:** Aprobada
+**Estado:** Terminada
 **Responsable:** Ian
 
 ## Qué hace

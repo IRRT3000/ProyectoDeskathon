@@ -24,7 +24,7 @@ Carpetas: páginas de `app` y `components`. Usa los datos de `lib/datos-falsos.t
 - [x] **0. Elegir el diseño** de toda la app. Listo cuando: la dirección está escrita en [specs/diseno.md](specs/diseno.md).
 - [x] **1. Página del evento** (`/e/...`), estilo fiesta. Listo cuando: se ve bien en el celular con la carne asada falsa.
 - [x] **2. Pantalla para subir la captura o escribir texto.** Listo cuando: se puede elegir una imagen y ver cómo trabajan los agentes (con la bitácora falsa).
-- [ ] **3. Pantalla de preguntas.** Listo cuando: se puede contestar la dirección y la hora.
+- [x] **3. Pantalla de preguntas.** Listo cuando: se puede contestar la dirección y la hora.
 
 **Viernes**
 - [ ] **4. Botón y formulario para confirmar asistencia**
