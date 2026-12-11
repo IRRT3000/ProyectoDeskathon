@@ -30,7 +30,7 @@ Dibujos en el [lienzo](https://claude.ai/artifact/CwnQf36HPbWTR5rdcE2pH2): 4 Pá
 
 ## Decisión
 
-Por ahora **todos** los eventos usan la mesa, diga lo que diga `design.template`. Así no dependemos de que Ricardo cambie nada. El cartel se queda guardado y vuelve en ian-6.
+Por ahora **todos** los eventos usan la mesa, diga lo que diga `design.template`. Así no dependemos de que Ricardo cambie nada. El cartel ya no existe: [mesa-3d.md](mesa-3d.md) cambió después cómo se ve y los textos de esta pantalla.
 
 ## No incluye
 

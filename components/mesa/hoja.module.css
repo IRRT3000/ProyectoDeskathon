@@ -1,0 +1,244 @@
+/* Lo que comparten todas las pantallas: los colores de cada ambiente, la hoja y los botones.
+   Lo que se toca tiene canto y se hunde; lo que solo se lee es papel plano. */
+.pagina {
+  --piso: #cf704c;
+  --hoja: #fff8ea;
+  --tinta: #2a1410;
+  --suave: #6b4636;
+  --boton: #b3261e;
+  --canto: #7a1511;
+  --sobre-boton: #fff;
+  --linea: #e0cba9;
+  --borde: #8a6753;
+  --aviso: #b3261e;
+  position: relative;
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  background: var(--hoja);
+  color: var(--tinta);
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-variant-numeric: lining-nums;
+  overflow-wrap: break-word;
+}
+
+.pagina[data-ambiente="noche"] {
+  --piso: #2c203f;
+  --hoja: #22184a;
+  --tinta: #fff3df;
+  --suave: #cfc3f0;
+  --boton: #ffc145;
+  --canto: #b97c12;
+  --sobre-boton: #2a1410;
+  --linea: #43357a;
+  --borde: #9787cf;
+  --aviso: #ffb3c1;
+  color-scheme: dark;
+}
+
+.pagina[data-ambiente="gala"] {
+  --piso: #563828;
+  --hoja: #fbf6ec;
+  --tinta: #33201a;
+  --suave: #72564a;
+  --boton: #33201a;
+  --canto: #120907;
+  --sobre-boton: #fbf1df;
+  --linea: #ddc9a6;
+  --borde: #8f7560;
+  --aviso: #a3241c;
+}
+
+.pagina :focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+
+.pagina :is(h1, h2, p):focus {
+  outline: none;
+}
+
+.hoja {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  background: var(--hoja);
+  padding-top: 1.25rem;
+}
+
+/* La orilla de la hoja: ondas como de mantel, o un filo dorado. */
+.pagina:not([data-ambiente="noche"], [data-ambiente="gala"]) .hoja::before {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 1px);
+  left: 0;
+  height: 11px;
+  background: radial-gradient(circle at 12px 12px, var(--hoja) 11.5px, #0000 12px) 50% 0 / 24px
+    12px repeat-x;
+  content: "";
+}
+
+.pagina[data-ambiente="gala"] .hoja::before {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: #c79a4b;
+  content: "";
+}
+
+.columna {
+  width: 100%;
+  max-width: 27rem;
+  margin-inline: auto;
+  padding-inline: 1.375rem;
+}
+
+.titulo,
+.tituloLargo {
+  font-size: clamp(2rem, min(12cqw, 6.2svh), 3.125rem);
+  font-weight: 900;
+  letter-spacing: -0.018em;
+  line-height: 0.96;
+  text-wrap: balance;
+}
+
+.tituloLargo {
+  font-size: 2rem;
+  line-height: 1.02;
+}
+
+.principal,
+.contorno {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  border-radius: 0.75rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.principal {
+  min-height: 3.625rem;
+  padding-inline: 1rem;
+  background: var(--boton);
+  color: var(--sobre-boton);
+  font-size: 1.3125rem;
+  font-weight: 800;
+  box-shadow: 0 5px 0 var(--canto);
+  transition:
+    transform 0.16s cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.principal:active {
+  box-shadow: 0 1px 0 var(--canto);
+  transform: translateY(4px);
+  transition-duration: 0.06s;
+}
+
+.principal[aria-disabled="true"],
+.contorno[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.contorno {
+  min-height: 3.125rem;
+  padding-inline: 0.875rem;
+  border: 2px solid var(--borde);
+  font-size: 1.125rem;
+  font-weight: 800;
+  transition: transform 0.12s;
+}
+
+.contorno:active {
+  transform: scale(0.97);
+}
+
+/* El botón principal siempre queda a la vista, aunque la hoja sea larga. */
+.pie {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  margin-inline: -1.375rem;
+  padding: 0.75rem 1.375rem calc(1.1875rem + env(safe-area-inset-bottom));
+  background: var(--hoja);
+}
+
+/* Al pasar con el teclado, lo elegido no queda detrás del pie. */
+.hoja :is(input, button, a) {
+  scroll-margin-bottom: 7rem;
+}
+
+.campo {
+  display: block;
+  width: 100%;
+  min-height: 3.25rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 2px solid var(--borde);
+  border-radius: 0.75rem;
+  background: transparent;
+}
+
+.campo::placeholder {
+  color: var(--suave);
+  opacity: 1;
+}
+
+.campo[aria-invalid="true"] {
+  border-color: var(--aviso);
+}
+
+/* Opciones de una sola respuesta. */
+.pastilla {
+  position: relative;
+  display: flex;
+  min-height: 3rem;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0.75rem;
+  border: 2px solid var(--borde);
+  border-radius: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pastilla input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pastilla:has(:checked) {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  color: var(--hoja);
+}
+
+.pastilla:has(:focus-visible) {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+
+.falta:not(:empty) {
+  margin-top: 0.5rem;
+  color: var(--aviso);
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .principal,
+  .contorno {
+    transition: none;
+  }
+}

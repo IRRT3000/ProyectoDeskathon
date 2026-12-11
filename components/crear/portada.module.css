@@ -1,0 +1,61 @@
+.caja {
+  position: relative;
+}
+
+.chat {
+  position: absolute;
+  z-index: 45;
+  top: 2.25rem;
+  left: 50%;
+  display: flex;
+  width: min(100%, 27rem);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5em;
+  /* En pantallas bajas el chat se encoge junto con la mesa. */
+  font-size: clamp(0.75rem, var(--k) * 0.104, 1.0625rem);
+  padding-inline: 0.875rem;
+  translate: -50% 0;
+}
+
+.chat p {
+  position: relative;
+  max-width: 16em;
+  padding: 0.4em 0.7em 0.45em;
+  border-radius: 0.25em 0.85em 0.85em;
+  background: #fff;
+  color: #1d1d1d;
+  line-height: 1.2;
+  box-shadow: 0 3px 10px #3b120a4d;
+}
+
+.chat b {
+  display: block;
+  font-size: 0.88em;
+  font-weight: 800;
+}
+
+.chat .mio {
+  align-self: flex-end;
+  border-radius: 0.85em 0.25em 0.85em 0.85em;
+  background: #d6f5ce;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat p {
+    animation: llegar 0.3s cubic-bezier(0.23, 1, 0.32, 1) var(--espera, 0s) both;
+  }
+}
+
+@keyframes llegar {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+}

@@ -1,6 +1,7 @@
 import { enfocar } from "@/components/mesa/enfocar";
-import { sentados } from "@/components/mesa/gente";
-import { Mesa } from "@/components/mesa/mesa";
+import { Escena } from "@/components/mesa/escena";
+import { enPalabras, sentados } from "@/components/mesa/gente";
+import base from "@/components/mesa/hoja.module.css";
 import type { Avance } from "./api";
 import { Plato } from "./iconos";
 import { pasos } from "./pasos";
@@ -22,26 +23,21 @@ export function Trabajando({
   const renglones = pasos(avance.bitacora);
   return (
     <>
-      <div className={css.columna}>
-        <div className={css.margen}>
-          <h1 ref={enfocar} tabIndex={-1} className={css.titulo}>
+      <Escena
+        ambiente="dia"
+        gente={gente}
+        entrada="sentarse"
+        alto="100svh - 22rem"
+        etiqueta={
+          gente.length ? `Ya están sentados: ${enPalabras(gente)}` : "La mesa, todavía sin nadie"
+        }
+      />
+      <div className={base.hoja}>
+        <div className={base.columna}>
+          <h1 ref={enfocar} tabIndex={-1} className={base.tituloLargo}>
             {titulo}
           </h1>
           <p className={css.entrada}>{entrada}</p>
-        </div>
-        <Mesa
-          key={gente.length ? "llena" : "vacia"}
-          personas={gente}
-          lugares={gente.length ? undefined : 7}
-          centro={null}
-          alto={330}
-          letra={18}
-          id="trabajando"
-          entrada
-        />
-      </div>
-      <div className={css.hoja}>
-        <div className={`${css.columna} ${css.margen}`}>
           <ul role="status" className={css.pasos}>
             {renglones.map((paso) => (
               <li key={paso.agente}>
@@ -60,7 +56,7 @@ export function Trabajando({
             )}
           </ul>
           {alCancelar && (
-            <button type="button" className={css.contorno} onClick={alCancelar}>
+            <button type="button" className={base.contorno} onClick={alCancelar}>
               Cancelar
             </button>
           )}

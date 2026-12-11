@@ -26,7 +26,7 @@ La mesa también es el panel. Cada respuesta cambia algo que se ve en la mesa, y
 6. **Invitado: ya no hay lugar, o ya no se puede confirmar.**
 7. **Imagen del enlace en WhatsApp.** La mesa y la silla "Tu lugar", sin más texto.
 
-En la página del evento todo sigue a la vista, como está dibujada. Dos ajustes: el botón dice "Enviar respuesta", porque sirve para las tres opciones, y "¿Cuántos van?" se quita si la persona toca "Tal vez" o "No puedo".
+**Cambió con [mesa-3d.md](mesa-3d.md):** el formulario se abre al tocar "Apartar mi lugar", "Tal vez" o "No puedo", y el botón dice lo que se va a enviar. Antes era así: en la página del evento todo sigue a la vista, como está dibujada. Dos ajustes: el botón dice "Enviar respuesta", porque sirve para las tres opciones, y "¿Cuántos van?" se quita si la persona toca "Tal vez" o "No puedo".
 
 ## Listo cuando
 
@@ -52,4 +52,4 @@ Deshacer un cambio, pedirle a alguien que confirme, acomodar lugares a mano ni h
 
 ## Dudas
 
-La carne asada de ejemplo usa el estilo "fiesta", que es Cartel. Para que salga con Mesa debe decir "casual" en `lib/datos-falsos.ts`, que es carpeta de Ricardo, y su agente Diseñador debe elegir "casual" para reuniones como esa. Hay que avisarle.
+El estilo ya no elige entre Cartel y Mesa, sino el ambiente de la mesa. La tabla está en [mesa-3d.md](mesa-3d.md), y le sirve al agente Diseñador de Ricardo.

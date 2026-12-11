@@ -17,7 +17,7 @@ Lee `specs/diseno.md`, el plan aprobado y `lib/datos-falsos.ts`. Después dibuja
 
 1. **Se entiende.** ¿Alguien nuevo sabe qué es y qué tocar en 3 segundos?
 2. **Es verdad.** Personas dibujadas, fechas y textos coinciden con los datos. En las páginas públicas no hay nombres de invitados.
-3. **Aguanta.** Nombres de 60 letras, 0 y 20 personas, colores casi iguales, celular de 375 × 667.
+3. **Aguanta.** Nombres de 60 letras, 0 y 20 personas, los tres ambientes (día, noche y velas), celular de 375 × 667.
 4. **Se puede usar.** Contraste calculado con un script, botones de 44 px, acción principal a la vista.
 5. **No es genérico.** Pasa la lista de `specs/diseno.md` punto por punto.
 

@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bitacoraFalsa, intakeFalso, invitadosDelChat } from "@/lib/datos-falsos";
 import { countGuests } from "@/lib/schema";
-import { sentados } from "@/components/mesa/gente";
-import { mesa } from "@/components/mesa/kit.mjs";
+import { enPalabras, sentados } from "@/components/mesa/gente";
 import { leerPlan, type Avance } from "./api";
 import { medidas } from "./imagen";
 import { pasos } from "./pasos";
@@ -24,16 +23,13 @@ test("cada agente sale una vez, con lo último que hizo", () => {
 });
 
 test("se sientan los que dijeron que sí, con sus acompañantes", () => {
-  const gente = sentados(invitadosDelChat);
-  assert.equal(gente.length, countGuests(invitadosDelChat).attending);
-  assert.ok(!gente.some((p) => p.nombre === "Sofi" || p.nombre === "Luis"));
-});
-
-test("un nombre con código no entra crudo al dibujo", () => {
-  const svg = mesa({
-    personas: sentados([{ name: "<img src=x onerror=alert(1)>", status: "si", party_size: 1 }]),
-  });
-  assert.ok(!svg.includes("<img"));
+  const familias = sentados(invitadosDelChat);
+  assert.equal(
+    familias.reduce((n, f) => n + f.cuantos, 0),
+    countGuests(invitadosDelChat).attending,
+  );
+  assert.ok(!familias.some((f) => f.nombre === "Sofi" || f.nombre === "Luis"));
+  assert.match(enPalabras(familias), /^Beto; Mariana, 2 personas;/);
 });
 
 test("la imagen se reduce sin deformarse y nunca se agranda", () => {

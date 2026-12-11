@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { test } from "node:test";
+import { acomodar, ambienteDe, MAXIMO, type Familia } from "./acomodo";
+import medidas from "./medidas.json";
+
+const de = (...cuantos: number[]): Familia[] =>
+  cuantos.map((n, i) => ({ nombre: `Familia${i}`, cuantos: n }));
+
+test("el ambiente sale del tipo de fiesta", () => {
+  const ver = (template: "fiesta" | "elegante" | "casual", emoji: string) => {
+    const { ambiente, pastel } = ambienteDe({ template, emoji });
+    return pastel ? `${ambiente} con pastel` : ambiente;
+  };
+  assert.equal(ver("fiesta", "🔥"), "dia");
+  assert.equal(ver("casual", "⚽"), "dia");
+  assert.equal(ver("fiesta", "🎂"), "noche con pastel");
+  assert.equal(ver("casual", "🎂"), "noche con pastel");
+  assert.equal(ver("fiesta", "⭐"), "noche");
+  assert.equal(ver("elegante", "🎂"), "gala");
+});
+
+test("nadie comparte silla, nadie se repite y no se pierde a nadie", () => {
+  const casos: Familia[][] = [
+    [],
+    [{ cuantos: 0 }],
+    [{ cuantos: 1 }],
+    [{ cuantos: 14 }],
+    de(1, 2, 1, 3),
+    de(4, 3, 3),
+    de(20),
+    de(15, 2),
+    de(4, 4, 4),
+    de(3, 3, 3, 3),
+    de(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+  ];
+  for (const familias of casos) {
+    const { asientos, fichas, resto, filas } = acomodar(familias);
+    const total = familias.reduce((n, f) => n + f.cuantos, 0);
+    assert.equal(asientos.length, Math.min(total, MAXIMO));
+    // Lo que dice la mesa suma justo a todos: las fichas si hay nombres, la gente si no.
+    const dice = fichas.length ? fichas.reduce((n, f) => n + f.cuantos, 0) : asientos.length;
+    assert.equal(dice + resto, total);
+    assert.equal(new Set(asientos.map((a) => `${a.lado}${a.fila}`)).size, asientos.length);
+    assert.equal(new Set(asientos.map((a) => a.personaje)).size, asientos.length);
+    assert.ok(filas <= MAXIMO / 2);
+  }
+});
+
+test("cada familia queda junta cuando cabe, y la mesa no se alarga de más", () => {
+  const { asientos, fichas, filas } = acomodar(de(1, 2, 1, 3));
+  assert.equal(filas, 4);
+  for (const i of [0, 1, 2, 3]) {
+    assert.equal(new Set(asientos.filter((a) => a.familia === i).map((a) => a.lado)).size, 1);
+  }
+  assert.deepEqual(
+    fichas.map((f) => [f.nombre, f.cuantos]),
+    [
+      ["Familia0", 1],
+      ["Familia1", 2],
+      ["Familia2", 1],
+      ["Familia3", 3],
+    ],
+  );
+});
+
+test("la ficha dice solo el primer nombre, si no se confunde con otro", () => {
+  const nombres = (...n: string[]) =>
+    acomodar(n.map((nombre) => ({ nombre, cuantos: 1 }))).fichas.map((f) => f.nombre);
+  assert.deepEqual(nombres("María  Fernanda", "Beto López"), ["María", "Beto"]);
+  assert.deepEqual(nombres("Ana Ruiz", "Ana López"), ["Ana Ruiz", "Ana López"]);
+  assert.deepEqual(nombres("Tía Lupita", "Don Beto Ruiz", "El Güero", "La prima de Luis", "Mi"), [
+    "Tía Lupita",
+    "Don Beto",
+    "El Güero",
+    "La prima de Luis",
+    "Mi",
+  ]);
+});
+
+test("existe la foto de cada pieza que se puede pedir", () => {
+  const { asientos } = acomodar([{ cuantos: MAXIMO }]);
+  assert.equal(asientos.length, MAXIMO);
+  for (const [ambiente, piezas] of Object.entries(medidas.piezas)) {
+    for (const pieza of [...Object.keys(piezas), "fondo", "silla-giro"]) {
+      assert.ok(existsSync(`public/mesa/${ambiente}/${pieza}.webp`), `${ambiente}/${pieza}`);
+    }
+    for (const personaje of ["nino", "colitas", ...asientos.map((a) => a.personaje)]) {
+      for (const lado of ["izq", "der"]) assert.ok(`p-${personaje}-${lado}` in piezas);
+    }
+  }
+  assert.ok(existsSync("public/mesa/noche/fondo-posada.webp"));
+});

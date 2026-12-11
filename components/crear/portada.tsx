@@ -1,95 +1,175 @@
-import { COLOR, juego, mantel, plato, type Persona } from "@/components/mesa/kit.mjs";
-import css from "./crear.module.css";
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { Familia } from "@/components/mesa/acomodo";
+import { Escena } from "@/components/mesa/escena";
+import css from "./portada.module.css";
 
 /** El chat ficticio de pruebas/: cada respuesta se vuelve gente sentada. */
-const MENSAJES: { nombre: string; texto: string; color: string; gente: Persona[] }[] = [
-  {
-    nombre: "Beto",
-    texto: "yo jalo",
-    color: "#B83A0A",
-    gente: [{ variante: "chino", camisa: "#D9531E" }],
-  },
+const MENSAJES: { nombre: string; texto: string; color: string; personajes: string[] }[] = [
+  { nombre: "Beto", texto: "yo jalo", color: "#a83a0c", personajes: ["chino"] },
   {
     nombre: "Mariana",
     texto: "Siii, vamos mi novio y yo",
-    color: "#B8124F",
-    gente: [
-      { variante: "chongo", camisa: "#D81B60" },
-      { variante: "corto", camisa: "#D81B60", piel: 1 },
-    ],
+    color: "#b8124f",
+    personajes: ["chongo", "corto"],
   },
-  {
-    nombre: "Chuy",
-    texto: "puestísimo",
-    color: "#0B6E63",
-    gente: [{ variante: "gorra", camisa: "#0F8A7C" }],
-  },
+  { nombre: "Chuy", texto: "puestísimo", color: "#0b6e63", personajes: ["gorra"] },
   {
     nombre: "Karla",
     texto: "Voy con los niños, somos 3",
-    color: "#2450C8",
-    gente: [
-      { variante: "colitas", camisa: "#2450C8", piel: 1 },
-      { variante: "largo", camisa: "#2450C8" },
-      { variante: "nino", camisa: "#2450C8", piel: 1 },
-    ],
+    color: "#2450c8",
+    personajes: ["largo", "colitas", "nino"],
   },
 ];
+const FAMILIAS: Familia[] = MENSAJES.map(({ nombre, personajes }) => ({
+  nombre,
+  cuantos: personajes.length,
+  personajes,
+}));
 
-const ESCALA = 0.69;
-const SILLA_X = 261;
-const ORILLA = SILLA_X + 30 * ESCALA;
-const PASO = 40;
+/** Cada vez más seguidos, como cuando todos contestan. */
+const LLEGADA = ["0.26s", "0.47s", "0.64s", "0.78s"];
 
-function dibujar() {
-  const piezas = juego("portada");
-  let y = 92;
-  let sillas = "";
-  let gente = "";
-  let platos = "";
-  let lazos = "";
-  let globos = "";
-  for (const m of MENSAJES) {
-    const centros = m.gente.map((_, i) => y + PASO * (i + 0.5));
-    const medio = y + (PASO * m.gente.length) / 2;
-    centros.forEach((c, i) => {
-      const lugar = `transform="translate(${SILLA_X} ${c}) scale(${ESCALA})"`;
-      sillas += `<g ${lugar}>${piezas.silla({ x: 0, y: 0, giro: 90 })}</g>`;
-      gente += `<g ${lugar}>${piezas.persona({ x: 0, y: 0, giro: 90 }, m.gente[i])}</g>`;
-      platos += `<use href="#portada-plato" x="${ORILLA + 22}" y="${c}"/>`;
-    });
-    // El lazo sale del mensaje y abraza a las personas que salieron de él.
-    const [a, b] = [centros[0] - 13, centros[centros.length - 1] + 13];
-    lazos += `<path d="M40,${medio}H223M230,${a}Q223,${a} 223,${a + 7}V${b - 7}Q223,${b} 230,${b}" fill="none" stroke="${m.color}" stroke-width="3"/>`;
-    const ancho = Math.max(m.nombre.length * 7.6, m.texto.length * 5.7) + 22;
-    globos += `<rect x="22" y="${medio - 21.5}" width="${ancho}" height="43" fill="#fff"/><text x="32" y="${medio - 5}" font-weight="800" fill="${m.color}">${m.nombre}</text><text x="32" y="${medio + 12.5}">${m.texto}</text>`;
-    y += PASO * m.gente.length + 5;
-  }
-  const fin = y - 1;
-  const hoja = `<rect x="20" y="13" width="206" height="${fin - 6}" fill="${COLOR.sombraPiso}"/><rect x="14" y="6" width="206" height="${fin - 6}" fill="#DCE7F0"/><rect x="14" y="6" width="206" height="28" fill="#fff"/><text x="26" y="25.500" font-size="15.500" font-weight="800">Los de siempre</text><rect x="64" y="39" width="148" height="43" fill="#CDEFD3"/><text x="74" y="55.500">Mejor el sábado 19 a</text><text x="74" y="73">las 5, en el parque</text>`;
-  // El mantel sigue de largo para llegar a la orilla en pantallas anchas.
-  const tabla = `<g transform="translate(${ORILLA} 84)">${mantel(COLOR.hule, COLOR.flor, { ancho: 1600, alto: fin - 80, id: "portada-hule" })}</g>`;
-  const defs = `${piezas.defs}<defs><g id="portada-plato">${plato("vacio", { radio: 14 })}</g></defs>`;
-  return {
-    alto: fin + 10,
-    dibujo: defs + hoja + sillas + tabla + platos + gente + lazos + globos,
-  };
+const SALE = "cubic-bezier(.23,1,.32,1)";
+const VUELA = "cubic-bezier(.6,0,.2,1)";
+
+/**
+ * El momento de la app: los mensajes del chat vuelan a la mesa y se vuelven personas.
+ * `yaVisto`: quien regresa al inicio encuentra la mesa puesta.
+ */
+export function Portada({ yaVisto }: { yaVisto: boolean }) {
+  const caja = useRef<HTMLDivElement>(null);
+  const [sentados, setSentados] = useState(yaVisto);
+
+  useEffect(() => {
+    if (sentados || !caja.current) return;
+    return volar(caja.current, () => setSentados(true));
+  }, [sentados]);
+
+  return (
+    <div ref={caja} className={css.caja}>
+      <Escena
+        ambiente="dia"
+        gente={FAMILIAS}
+        tu="libre"
+        entrada={sentados ? undefined : "oculta"}
+        alto="82svh - 11.5rem"
+        etiqueta="Los mensajes de un chat se convierten en personas sentadas a una mesa: Beto, Mariana con su novio, Chuy y Karla con sus dos niños. Queda una silla libre para ti."
+      >
+        {!sentados && (
+          <div className={css.chat} aria-hidden>
+            <p className={css.mio}>Mejor el sábado 19 a las 5, en el parque</p>
+            {MENSAJES.map((m, i) => (
+              <p key={m.nombre} style={{ "--espera": LLEGADA[i] } as CSSProperties}>
+                <b style={{ color: m.color }}>{m.nombre}</b>
+                {m.texto}
+              </p>
+            ))}
+          </div>
+        )}
+      </Escena>
+    </div>
+  );
 }
 
-const { alto, dibujo } = dibujar();
+/** Mueve los globos. Devuelve cómo detenerlo y dejar todo como estaba. */
+function volar(caja: HTMLElement, alTerminar: () => void): () => void {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const reloj = setTimeout(alTerminar);
+    return () => clearTimeout(reloj);
+  }
+  let vivo = true;
+  const animaciones: Animation[] = [];
+  const mover = (e: Element, cuadros: Keyframe[], opciones: KeyframeAnimationOptions) =>
+    animaciones.push(e.animate(cuadros, { easing: SALE, fill: "both", ...opciones }));
+  const esperar = (ms: number) => new Promise((listo) => setTimeout(listo, ms));
+  const buscar = <T extends Element>(selector: string) => [...caja.querySelectorAll<T>(selector)];
 
-export function Portada() {
-  return (
-    <svg
-      className={css.portada}
-      viewBox={`0 0 375 ${alto}`}
-      role="img"
-      aria-label="Un chat de grupo y, junto a cada mensaje, las personas que salieron de él ya sentadas a la mesa: Beto, 1; Mariana, 2; Chuy, 1; Karla, 3"
-      fontSize={14.5}
-      fill={COLOR.tinta}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      dangerouslySetInnerHTML={{ __html: dibujo }}
-    />
-  );
+  async function correr() {
+    const [plan, ...globos] = buscar<HTMLElement>(`.${css.chat} > p`);
+    // Los globos dan tiempo de que bajen las fotos.
+    await Promise.all([
+      esperar(1900),
+      Promise.race([
+        Promise.allSettled(buscar<HTMLImageElement>("img").map((f) => f.decode())),
+        esperar(6000),
+      ]),
+    ]);
+    if (!vivo) return;
+    mover(plan, [{ opacity: 1 }, { opacity: 0, transform: "translateY(-14px)" }], {
+      duration: 240,
+      easing: "ease-in",
+    });
+
+    for (const [i, globo] of globos.entries()) {
+      const [ficha] = buscar<HTMLElement>(`[data-ficha="${i}"]`);
+      const [de, a] = [globo.getBoundingClientRect(), ficha.getBoundingClientRect()];
+      const x = a.x + a.width / 2 - de.x - de.width / 2;
+      const y = a.y + a.height / 2 - de.y - de.height / 2;
+      const meta = `translate(${x}px, ${y}px) scale(${a.width / de.width})`;
+      globo.style.zIndex = "1";
+      mover(
+        globo,
+        [
+          { transform: "none", opacity: 1 },
+          {
+            transform: `translate(${x * 0.06}px, -12px) scale(1.05)`,
+            opacity: 1,
+            offset: 0.22,
+            easing: VUELA,
+          },
+          { transform: meta, opacity: 1, offset: 0.9 },
+          { transform: meta, opacity: 0 },
+        ],
+        { duration: 680 },
+      );
+      buscar<HTMLElement>(`[data-familia="${i}"]`).forEach((e) => {
+        const lugar = Number(e.dataset.lugar);
+        const lado = Number(e.dataset.lado);
+        if (e.dataset.pieza === "persona") {
+          mover(
+            e,
+            [
+              {
+                opacity: 0,
+                transform: `translate(${lado * 74}px, -10px) rotate(${lado * 3}deg)`,
+              },
+              { opacity: 1, offset: 0.3 },
+              { opacity: 1, transform: `translateX(${lado * -5}px)`, offset: 0.7 },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: 520, delay: 430 + lugar * 110 },
+          );
+        } else {
+          mover(
+            e,
+            [
+              { opacity: 0, transform: "translateY(-22px) scale(.7)" },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: 260, delay: 690 + lugar * 110 },
+          );
+        }
+      });
+      mover(
+        ficha,
+        [
+          { opacity: 1, scale: 1.18 },
+          { opacity: 1, scale: 1 },
+        ],
+        // "forwards": antes de que llegue su mensaje, la ficha sigue oculta.
+        { duration: 240, delay: 610, fill: "forwards" },
+      );
+      await esperar([620, 560, 480, 1300][i]);
+      if (!vivo) return;
+    }
+    alTerminar();
+  }
+  void correr();
+
+  return () => {
+    vivo = false;
+    animaciones.forEach((a) => a.cancel());
+  };
 }

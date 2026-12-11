@@ -1,62 +1,50 @@
 import { useState, type FormEvent } from "react";
-import { enfocar } from "@/components/mesa/enfocar";
-import { opcion, type Centro } from "@/components/mesa/kit.mjs";
+import base from "@/components/mesa/hoja.module.css";
 import type { GuestStatus, RsvpRequest } from "@/lib/schema";
 import css from "./pagina-mesa.module.css";
 
 type Respuesta = Omit<RsvpRequest, "rsvp_token">;
 
-const OPCIONES: { status: GuestStatus; dibujo: "voy" | "talvez" | "nopuedo"; texto: string }[] = [
-  { status: "si", dibujo: "voy", texto: "Voy" },
-  { status: "talvez", dibujo: "talvez", texto: "Tal vez" },
-  { status: "no", dibujo: "nopuedo", texto: "No puedo" },
+const OPCIONES: { status: GuestStatus; texto: string; titulo: string; boton: string }[] = [
+  { status: "si", texto: "Voy", titulo: "Aparta tu lugar", boton: "Apartar mi lugar" },
+  { status: "talvez", texto: "Tal vez", titulo: "Tal vez vas", boton: "Avisar que tal vez" },
+  { status: "no", texto: "No puedo", titulo: "No puedes ir", boton: "Avisar que no puedo" },
 ];
 const MAXIMO = 20;
 
+// Fuera del componente para que React no la repita en cada letra.
+const llegar = (titulo: HTMLHeadingElement | null) => {
+  titulo?.focus({ preventScroll: true });
+  titulo?.scrollIntoView({ block: "center" });
+};
+
 export function Formulario({
-  titulo,
-  enfocarTitulo,
-  primary,
-  centro,
   inicial,
   enviando,
   aviso,
   alEnviar,
   alCancelar,
 }: {
-  titulo: string;
-  /** true cuando la persona llegó aquí tocando un botón, no al abrir la página. */
-  enfocarTitulo: boolean;
-  primary: string;
-  centro: Centro;
-  inicial?: Partial<Respuesta>;
+  inicial: Partial<Respuesta> & Pick<Respuesta, "status">;
   enviando: boolean;
   aviso: string | null;
   alEnviar: (respuesta: Respuesta) => void;
-  alCancelar?: () => void;
+  alCancelar: () => void;
 }) {
-  const [status, setStatus] = useState<GuestStatus | null>(inicial?.status ?? null);
-  const [name, setName] = useState(inicial?.name ?? "");
-  const [cuantos, setCuantos] = useState(inicial?.party_size ?? 1);
+  const [status, setStatus] = useState(inicial.status);
+  const [name, setName] = useState(inicial.name ?? "");
+  const [cuantos, setCuantos] = useState(inicial.party_size ?? 1);
   const [intento, setIntento] = useState(false);
 
   const sinNombre = !name.trim();
-  const falta = !status
-    ? sinNombre
-      ? "Falta tu respuesta y tu nombre."
-      : "Falta decir si vas."
-    : sinNombre
-      ? "Falta tu nombre."
-      : null;
+  const { titulo, boton } = OPCIONES.find((o) => o.status === status)!;
 
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (enviando) return;
-    if (!status || sinNombre) {
+    if (sinNombre) {
       setIntento(true);
-      e.currentTarget
-        .querySelector<HTMLInputElement>(status ? "#nombre" : "input[type=radio]")
-        ?.focus();
+      e.currentTarget.querySelector<HTMLInputElement>("#nombre")?.focus();
       return;
     }
     // Los acompañantes solo cuentan si la persona va.
@@ -64,27 +52,18 @@ export function Formulario({
   }
 
   return (
-    <form onSubmit={enviar} noValidate className={css.formulario}>
-      <h2 ref={enfocarTitulo ? enfocar : undefined} tabIndex={-1}>
+    <form onSubmit={enviar} noValidate>
+      <h1 ref={llegar} tabIndex={-1} className={base.tituloLargo}>
         {titulo}
-      </h2>
-      <div
-        role="radiogroup"
-        aria-label="¿Vas a ir?"
-        className={css.respuestas}
-        data-falta={intento && !status}
-      >
+      </h1>
+      <div role="radiogroup" aria-label="¿Vas a ir?" className={css.respuestas}>
         {OPCIONES.map((o) => (
-          <label key={o.status}>
+          <label key={o.status} className={base.pastilla}>
             <input
               type="radio"
               name="respuesta"
               checked={status === o.status}
               onChange={() => setStatus(o.status)}
-            />
-            <span
-              className={css.disco}
-              dangerouslySetInnerHTML={{ __html: opcion(o.dibujo, primary, 76, { centro }) }}
             />
             {o.texto}
           </label>
@@ -96,7 +75,7 @@ export function Formulario({
       </label>
       <input
         id="nombre"
-        className={css.campo}
+        className={base.campo}
         autoComplete="name"
         maxLength={60}
         value={name}
@@ -129,19 +108,25 @@ export function Formulario({
         </div>
       )}
 
-      <div className={css.botones}>
-        <button type="submit" className={css.principal} aria-disabled={enviando}>
-          {enviando ? "Enviando…" : "Enviar respuesta"}
-        </button>
-        {alCancelar && (
-          <button type="button" className={css.contorno} onClick={alCancelar}>
-            Dejarla como estaba
-          </button>
-        )}
-      </div>
-      <p role="alert" className={css.falta}>
-        {intento && falta ? falta : aviso}
+      <p role="alert" className={base.falta}>
+        {intento && sinNombre ? "Falta tu nombre." : aviso}
       </p>
+      <div className={base.pie}>
+        <button type="submit" className={base.principal} aria-disabled={enviando}>
+          {enviando ? "Enviando…" : boton}
+        </button>
+      </div>
+      {/* Ya enviada, la respuesta se guarda aunque se cierre el formulario: hay que esperar. */}
+      <button
+        type="button"
+        className={base.contorno}
+        aria-disabled={enviando}
+        onClick={() => {
+          if (!enviando) alCancelar();
+        }}
+      >
+        Regresar
+      </button>
     </form>
   );
 }
