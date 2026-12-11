@@ -5,6 +5,8 @@ export type Persona = {
   piel?: number;
   nombre?: string;
   grupo?: number;
+  /** false: plato vacío, porque solo lo dijo en el chat. */
+  servido?: boolean;
 };
 export type Centro = "asador" | "pastel" | "botana";
 type Punto = { x: number; y: number; giro?: number };
@@ -34,6 +36,9 @@ export type OpcionesMesa = {
   lugares?: number;
   tuLugar?: "libre" | "ocupado" | "ninguno";
   tu?: Persona;
+  letreroLibre?: string;
+  platoLibre?: boolean;
+  platosLibres?: boolean;
   primary?: string;
   accent?: string;
   centro?: Centro | null;

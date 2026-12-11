@@ -190,6 +190,7 @@ const CENTRO = {
     `<g ${t(19, -8)}>${tazon(16, "#3C4644", "#252D2C", disco(11.5, "#86B04A") + trazo("M-6,-2q4,-6 9,-2M-4,4q4,3 8,-1", "#B4D071", 2.4) + trazo("M-2,1h0M5,3h0", "#C3261C", 2.8))}</g>` +
     `<g ${t(45, 10)}>${tazon(15, "#FFF", "#D7E4E0", trazo(puntos([...aro(6, 7), [0, 0]]), "#E9B872", 6.5) + trazo(puntos(aro(4, 4, 30)), "#C98A3C", 1.8))}</g>`,
 };
+const CARTA = { asador: ["taco", "corte"], pastel: ["rebanada"], botana: ["botana"] };
 const MEDIO = { asador: 66, pastel: 36, botana: 62 };
 // silueta de cada centro, para que no pise platos: circulos [x, y, r] o medio rectangulo [ancho, alto]
 const SILUETA = { asador: { caja: [67, 25] }, pastel: { discos: [[0, 0, 34.5]] }, botana: { discos: [[-28, 1, 25], [19, -8, 16], [45, 10, 15]] } };
@@ -289,23 +290,29 @@ function sentar(gente, k, cabecera, alFinal) {
  * lugares   cuantas sillas hay; las que sobran salen vacias (cargando, error). Por omision, una por persona.
  * tuLugar   'libre' | 'ocupado' | 'ninguno'      centro  'asador' | 'pastel' | 'botana' | null
  * tu        { variante, camisa } cuando esta ocupado
+ * letreroLibre  lo que dice la silla separada: "Tu lugar", o en el panel el nombre de quien dijo "tal vez" ("3 tal vez" si son varios)
+ * platoLibre    false = la silla separada no tiene plato en la mesa: nadie le aparto lugar
+ * platosLibres  false = las sillas vacias no llevan plato (panel sin invitados: ahi un plato vacio quiere decir "lo dijo en el chat")
+ * Cada persona puede llevar `servido: false`: su plato sale vacio (lo dijo en el chat, no ha confirmado).
+ * Si no caben todos, se dibuja primero a quien ya confirmo.
  */
-export function mesa({ personas = 0, lugares, tuLugar = "ninguno", tu = { variante: "corto" }, primary = COLOR.hule, accent = COLOR.flor, centro: medio = "botana", ancho = 375, alto = 220, letra = 16, etiqueta, id } = {}) {
+export function mesa({ personas = 0, lugares, tuLugar = "ninguno", tu = { variante: "corto" }, letreroLibre = "Tu lugar", platoLibre = true, platosLibres = true, primary = COLOR.hule, accent = COLOR.flor, centro: medio = "botana", ancho = 375, alto = 220, letra = 16, etiqueta, id } = {}) {
   primary = color(primary, COLOR.hule); accent = color(accent, COLOR.flor);
   if (medio && !CENTRO[medio]) medio = "botana";
-  id ??= huella(JSON.stringify([personas, lugares, tuLugar, tu, primary, accent, medio, ancho, alto, letra]));
+  id ??= huella(JSON.stringify([personas, lugares, tuLugar, tu, primary, accent, medio, ancho, alto, letra, letreroLibre, platoLibre, ...(platosLibres ? [] : [0])]));
   let gente = agrupar(typeof personas === "number" ? Array.from({ length: personas }, (_, i) => ({ variante: i })) : personas);
+  if (gente.length > MAX && gente.every(Boolean)) gente = [...gente.filter((p) => p.servido !== false), ...gente.filter((p) => p.servido === false)];
   const todos = [...new Set(gente.filter(Boolean).map((p) => p.g))], van = gente.filter(Boolean).length;
   const n = Math.min(gente.length, MAX), resto = gente.length - n;
   const total = Math.min(MAX, Math.max(n, lugares ?? (tuLugar === "ninguno" || !n ? 2 : 0)));
-  const cabecera = total % 2 === 1, k = Math.floor(total / 2), tengo = tuLugar !== "ninguno";
+  const cabecera = total % 2 === 1, k = Math.floor(total / 2), tengo = tuLugar !== "ninguno", conPlato = tuLugar === "ocupado" || (tengo && platoLibre);
 
   // tamanos, en unidades del dibujo
   const chica = k <= 2 ? 0.74 : 1, D = k ? FONDO : 104;
   const W = Math.max(k * PASO + 16, (medio ? MEDIO[medio] ?? 62 : 40) * 2 * chica + 18 + (cabecera || resto ? 46 : 0) + (tengo ? 46 : 0));
   const nombres = todos.map((g) => (g.nombre ?? "").trim().replace(/\s+/g, " "));
   const punta = cabecera && gente[0]?.nombre ? versiones(gente[0].nombre, gente[0].g.total, nombres) : null;
-  const izq = cabecera ? Math.max(72, Math.min(100, punta ? medir(punta[Math.min(1, punta.length - 1)]) * letra + 14 : 0)) : 8, der = tuLugar === "libre" ? 96 : tengo ? 76 : 14;
+  const izq = cabecera ? Math.max(72, Math.min(100, punta ? medir(punta[Math.min(1, punta.length - 1)]) * letra + 14 : 0)) : tuLugar === "libre" && letreroLibre !== "Tu lugar" ? 13 : 8, der = tuLugar === "libre" ? (letreroLibre === "Tu lugar" ? 96 : 110) : tengo ? 76 : 14;
   const hayNombres = gente.some((p) => p?.nombre);
   if (hayNombres && n === total && gente.slice(0, n).every(Boolean)) gente = sentar(gente.slice(0, n), k, cabecera, !tengo || cabecera);
   const margen = hayNombres && k ? letra * 1.35 : 0;
@@ -326,11 +333,11 @@ export function mesa({ personas = 0, lugares, tuLugar = "ninguno", tu = { varian
   if (tengo) o.push(j.silla(mio));
   o.push(mantel(primary, accent, { ancho: W, alto: D, id: id + "h" }));
   // platos: uno por tipo de comida en defs
-  const carta = { asador: ["taco", "corte"], pastel: ["rebanada"], botana: ["botana"] }[medio] ?? ["vacio"];
+  const carta = CARTA[medio] ?? ["vacio"];
   o.push(`<defs>${[...new Set(["vacio", ...carta])].map((c) => `<g id="${id}p${c}">${plato(c, { sombra: false })}</g>`).join("")}<g id="${id}o">${platoSombra(PLATO)}</g>${medio ? `<g id="${id}v">${vaso("#A3123A")}</g><g id="${id}w">${vaso("#F0D9AE")}</g><g id="${id}l"><circle cx="2.400" cy="3" r="8" ${SOMBRA}/>${LIMON}</g>` : ""}</defs>`);
   const usa = (q, x, y, g = 0) => o.push(`<use href="#${id}${q}" ${t(x, y, g)}/>`);
   const servidos = sitios.map((q) => [q.px, q.py, PLATO]);
-  if (tengo) servidos.push([W - 25, D / 2, PLATO]);
+  if (conPlato) servidos.push([W - 25, D / 2, PLATO]);
   if (resto) servidos.push([29, D / 2, 20]);
   if (medio) {
     // el centro va lo mas grande y lo mas en medio que se pueda sin tocar ningun plato
@@ -349,8 +356,8 @@ export function mesa({ personas = 0, lugares, tuLugar = "ninguno", tu = { varian
   }
   // la sombra no gira con el plato: siempre cae abajo a la derecha
   const sirve = (c, x, y, g) => { usa("o", x, y); usa("p" + c, x, y, g); };
-  sitios.forEach((q, i) => sirve(gente[i] && i < n && medio ? carta[i % carta.length] : "vacio", q.px, q.py, q.lado === "arriba" ? 180 : 0));
-  if (tengo) sirve(tuLugar === "ocupado" ? carta[0] : "vacio", W - 25, D / 2);
+  sitios.forEach((q, i) => (platosLibres || gente[i]) && sirve(gente[i] && gente[i].servido !== false && i < n && medio ? carta[i % carta.length] : "vacio", q.px, q.py, q.lado === "arriba" ? 180 : 0));
+  if (conPlato) sirve(tuLugar === "ocupado" ? carta[0] : "vacio", W - 25, D / 2);
   if (resto) en(29, D / 2, plato("+" + resto, { radio: 20 }));
   gente.slice(0, n).forEach((p, i) => p && o.push(`<g class="mesa-persona" style="--i:${i}">${j.persona(sitios[i], p)}</g>`));
   if (tuLugar === "ocupado") o.push(j.persona(mio, tu));
@@ -371,20 +378,31 @@ export function mesa({ personas = 0, lugares, tuLugar = "ninguno", tu = { varian
   }
   for (const [lado, y] of [["arriba", -SILLA - 39 - f * 0.2], ["abajo", D + SILLA + 42 + f * 0.85]])
     if (lados[lado].length) acomodarLetreros(lados[lado].sort((p, q) => p.x - q.x), f, 4 - ox, vw - ox - 4).forEach((q) => textos.push(rotulo(q.x, y, q.txt)));
-  if (tengo) textos.push(rotulo(mio.x + 4, mio.y + (tuLugar === "libre" ? 46 : 42) + f * 0.8, tuLugar === "libre" ? "Tu lugar" : "Tú"));
+  if (tengo) textos.push(rotulo(mio.x + 4, mio.y + (tuLugar === "libre" ? 46 : 42) + f * 0.8, tuLugar === "libre" ? letreroLibre : "Tú"));
   if (textos.length) o.push(`<g font-family="${LETRA}" font-size="${r1(f)}" font-weight="800" fill="${COLOR.tinta}">${textos.join("")}</g>`);
 
   const lista = todos.filter((g) => g.nombre).map((g) => g.nombre + (g.total > 1 ? ` (${g.total})` : ""));
   const quien = van ? `con ${van} ${van === 1 ? "persona" : "personas"}` : "vacía";
-  etiqueta ??= `Mesa vista desde arriba, ${quien}${tuLugar === "libre" ? " y una silla libre para ti" : tengo ? " y tú en tu lugar" : ""}${lista.length ? ": " + lista.join(", ") : ""}`;
+  etiqueta ??= `Mesa vista desde arriba, ${quien}${tuLugar === "libre" ? (letreroLibre === "Tu lugar" ? " y una silla libre para ti" : ` y una silla separada: ${letreroLibre}`) : tengo ? " y tú en tu lugar" : ""}${lista.length ? ": " + lista.join(", ") : ""}`;
   return lienzo(`<g ${t(ox, oy)}>${o.join("")}</g>`, { ancho, alto, vista: `0 0 ${r1(vw)} ${r1(vh)}`, etiqueta });
 }
 
-/** Dibujo redondo para contestar: 'voy' | 'talvez' | 'nopuedo', con el mantel del evento. */
-export function opcion(tipo, primary = COLOR.hule, lado = 84, id = "op" + tipo) {
+/**
+ * Cuadrito que explica la mesa en la lista del panel: 'confirmo' (plato servido), 'chat' (plato vacio) o 'talvez' (silla separada).
+ * Es cuadrado porque se lee; no se toca.
+ */
+export function muestra(tipo, primary = COLOR.hule, { lado = 48, centro: medio = "botana", id = "mu" + tipo } = {}) {
+  primary = color(primary, COLOR.hule);
+  const j = juego(id), comida = tipo === "confirmo" ? (CARTA[medio] ?? CARTA.botana)[0] : "vacio";
+  return lienzo(tipo === "talvez" ? j.defs + `<g transform="translate(22 22) scale(.66)">${j.silla({ x: 0, y: 0, giro: -76 })}</g>` : `<g transform="translate(23 23)">${plato(comida)}</g>`,
+    { ancho: lado, alto: lado, vista: "0 0 48 48", estilo: `display:block;flex:none;background:${tipo === "talvez" ? COLOR.piso : primary}` });
+}
+
+/** Dibujo redondo para contestar: 'voy' | 'talvez' | 'nopuedo', con el mantel del evento. Solo en 'voy' hay plato: es el unico que tiene lugar apartado. */
+export function opcion(tipo, primary = COLOR.hule, lado = 84, { centro: medio = "botana", id = "op" + tipo } = {}) {
   primary = color(primary, COLOR.hule);
   const j = juego(id), q = { voy: { x: 42, y: 51 }, talvez: { x: 47, y: 56, giro: -28 }, nopuedo: { x: 42, y: 34 } }[tipo], c = paleta(primary, primary).costura;
   const borde = `<path d="M0,0h84v25h-84z" fill="${primary}"/><path d="M0,25h84v4h-84z" fill="#FFF"/>` + trazo("M2,21.500H82", c, 1.4, ' stroke-dasharray="4 4.500"');
-  return lienzo(j.defs + `<g transform="translate(4.2 2) scale(.9)">` + j.silla(q) + "</g>" + borde + (tipo === "nopuedo" ? "" : `<g ${t(42, 9, 0, 0.72)}>${plato("vacio", { radio: 18.5 })}</g>`) +
+  return lienzo(j.defs + `<g transform="translate(4.2 2) scale(.9)">` + j.silla(q) + "</g>" + borde + (tipo === "voy" ? `<g ${t(42, 9, 0, 0.72)}>${plato((CARTA[medio] ?? CARTA.botana)[0], { radio: 18.5 })}</g>` : "") +
     (tipo === "voy" ? `<g transform="translate(4.2 2) scale(.9)">${j.persona(q, { variante: "corto", camisa: "#12897B" })}</g>` : ""), { ancho: lado, alto: lado, vista: "0 0 84 84", estilo: `display:block;border-radius:50%;background:${COLOR.piso}` });
 }
