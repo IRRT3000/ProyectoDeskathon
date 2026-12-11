@@ -19,7 +19,7 @@ Lo que se descartó, y por qué, está en la página de la mañana. Lo del backe
 
 ## Dibujo
 
-Mini demo (privada): PENDIENTE. La mesa, los colores y el orden no cambian.
+Mini demo: [vuelta 3, nada sin explicar](https://claude.ai/artifact/9jgJmecJYmY7awACRVeQYp) (privada). La mesa, los colores y el orden no cambian.
 
 ## Listo cuando
 
