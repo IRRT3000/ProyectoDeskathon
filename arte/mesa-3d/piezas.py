@@ -382,3 +382,15 @@ def flor(color="#F4E3D3", r=0.05):
 
 def foco():
     return [bola((0, 0, 0), .035, mat("#FFD58A", .3, emite=18), (1, 1, 1.15)), torno([(0.001, .07), (.014, .07), (.014, .035), (.001, .035)], mat("#20201F", .5))]
+
+
+def ponche():
+    """Olla de barro con ponche y fruta, para las fiestas que no son cumpleanos."""
+    b = mat("#A8512E", .55, bump=.35, escala=50); r = random.Random(6)
+    o = [torno([(0.001, 0), (.11, 0), (.165, .05), (.175, .10), (.155, .15), (.17, .17), (.16, .175), (.142, .15), (.142, .12), (0.001, .12)], b), torno([(0.001, .148), (.146, .148), (.146, .14)], mat("#8E2A1C", .08, coat=1))]
+    for s in (-1, 1): o.append(tubo([(s * .165, -.04, .12), (s * .215, -.03, .13), (s * .215, .03, .13), (s * .165, .04, .12)], .014, b))
+    for i in range(22):
+        a, q = r.uniform(0, TAU), .125 * math.sqrt(r.random())
+        o.append(bola((q * math.cos(a), q * math.sin(a), .149), r.uniform(.012, .021), mat(r.choice(["#F0A43A", "#E9C46A", "#C8442E", "#F3D9A0", "#D97A2B"]), .3, coat=.5), (1, 1, .5), (0, 0, a), 14))
+    o.append(tubo([(.03, .02, .15), (.12, .09, .2), (.2, .15, .25)], .008, mat("#7A4A28", .6)))
+    return o

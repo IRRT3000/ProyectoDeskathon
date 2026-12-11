@@ -45,8 +45,8 @@ Se revisan antes de enseñar cualquier dibujo. Si una falla, se corrige.
 - [ ] Contraste de 4.5:1 en texto normal y 3:1 en texto de 24 px o más.
 - [ ] Botones y campos de 44 px de alto o más. Letra de 16 px en los campos.
 - [ ] Están dibujados también los momentos feos: cargando, vacío, error y texto largo.
-- [ ] La página del evento aguanta cualquier par de colores que mande el agente Diseñador (`primary`, `accent`).
-- [ ] Una animación con propósito por pantalla como máximo, y ninguna si el celular pide menos movimiento.
+- [ ] La página del evento se lee igual de bien en los tres ambientes.
+- [ ] Un momento animado por pantalla como máximo. Si el celular pide menos movimiento, aparece la escena final.
 
 ## En qué nos basamos
 
@@ -64,34 +64,29 @@ Están en el lienzo [Diseño de EVENTO.AI](https://claude.ai/artifact/CwnQf36HPb
 | Dirección | Idea | Lo más difícil |
 |---|---|---|
 | **Mesa** | Cada persona que dijo que sí ya tiene su silla en la mesa | Que el dibujo sirva con 3, 8 o 20 personas y con fiestas sin carne asada |
-| **Cartel** | El chat se convierte en un póster con letras enormes | Que los títulos largos quepan. Ya está programado para la página del evento |
+| **Cartel** | El chat se convierte en un póster con letras enormes | Que los títulos largos quepan. Se programó y se quitó al elegir la mesa en 3D |
 | **Globo** | El mensaje que cerró el plan crece hasta ser el evento | Que el globo crezca con textos de otro largo |
 
 ## Dirección elegida: Mesa
 
-**Idea.** El evento es una mesa con mantel de hule vista desde arriba. Cada persona que dijo que sí está sentada. Siempre queda una silla libre para quien abre el enlace: "Tu lugar".
+**Idea.** El evento es una mesa puesta, en 3D, vista desde arriba. Cada persona que dijo que sí está sentada y voltea a verte. Siempre queda una silla libre para quien abre el enlace: "Tu lugar". El detalle está en [mesa-3d.md](mesa-3d.md).
 
-| Color | Uso |
-|---|---|
-| `#9AD3C6` verde agua | Piso: fondo de la app y de la mesa |
-| `#12332E` tinta | Texto, bordes de campos y opción elegida |
-| `#FFFFFF` | Sillas, platos, orilla del mantel y hojas de texto |
-| `#B8124F` rosa mexicano | Botón principal de la app |
-| `#FFC72C` amarillo hule | Mantel mientras el evento no tiene colores propios |
-| `primary` y `accent` del evento | Mantel y botón / flores. El texto del botón va en blanco o tinta, el que más contraste |
+**Ambiente.** El tipo de fiesta cambia la luz, la comida y los colores de la página. La app, antes de que haya evento, usa el de día. Los colores están en [components/mesa/hoja.module.css](../components/mesa/hoja.module.css); no salen de `primary` ni `accent`.
 
-**Letra.** Alegreya Sans: 900 en títulos, 800 en fecha, nombres y botones, 400 y 500 en texto.
+| | Día | Noche | Velas |
+|---|---|---|---|
+| Hoja de texto | `#FFF8EA` | `#22184A` | `#FBF6EC` |
+| Texto | `#2A1410` | `#FFF3DF` | `#33201A` |
+| Botón principal | `#B3261E` | `#FFC145` | `#33201A` |
 
-**Esquinas.** Lo que se toca es redondo como plato; lo que se lee o se escribe es cuadrado como mantel.
+**Letra.** Alegreya Sans: 900 en títulos, 800 en fecha, nombres y botones, 400 y 500 en texto. En las fiestas elegantes el título va en Alegreya 700.
 
-**Cuántos caben.** Se dibujan hasta 10 personas. Si van más, un plato dice cuántas faltan ("+4"). Si van pocas, la mesa se hace corta.
+**Esquinas.** Lo que se toca, 12 px. Lo que solo se lee, como las fichas con nombres, 4 px. El botón principal tiene canto y se hunde al tocarlo.
 
-**Qué hay al centro.** Sale del `emoji` del evento: 🔥 asador, 🎂 pastel, cualquier otro botana. El contrato no cambia.
+**Cuántos caben.** Hasta 10 personas sentadas. Si van más, una ficha dice cuántas faltan ("y 4 más").
 
-**Animación.** Solo una: al confirmar, la silla libre se acerca a la mesa.
+**Animación.** Un momento principal por pantalla, la respuesta de los botones y la luz, que se mueve muy despacio. Nada más.
 
-**Cartel** se queda como el estilo "fiesta" de la página del evento, que ya está programado. Mesa es la app y el estilo "casual". La carne asada del video usa Mesa.
-
-**Dibujos.** Todas las pantallas están en la página "Mesa (elegida)" del lienzo. Las piezas (silla, personas, mantel, centro de mesa) están en [components/mesa/kit.mjs](../components/mesa/kit.mjs).
+**Piezas.** Las fotos están en `public/mesa` y se hacen con [arte/mesa-3d](../arte/mesa-3d). Las acomoda [components/mesa/escena.tsx](../components/mesa/escena.tsx).
 
 También están aprobados el panel y las respuestas del invitado: [mesa-respuestas-y-panel.md](mesa-respuestas-y-panel.md).

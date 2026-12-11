@@ -24,6 +24,23 @@ const PRUEBAS: Record<string, PublicEvent> = {
     attending: 0,
     design: { ...eventoPublicoFalso.design, primary: "#14532D", accent: "#F9A8D4", emoji: "⭐" },
   },
+  // Los otros dos ambientes.
+  "prueba-boda": {
+    ...eventoPublicoFalso,
+    title: "Ana y Luis se casan",
+    time: "19:00",
+    place_name: "Hacienda Los Arcos",
+    address: "Hacienda Los Arcos, Tlaquepaque, Jalisco",
+    attending: 10,
+    design: { ...eventoPublicoFalso.design, template: "elegante", emoji: "💍" },
+  },
+  "prueba-cumple": {
+    ...eventoPublicoFalso,
+    title: "Los 30 de Dani",
+    time: "20:30",
+    attending: 3,
+    design: { ...eventoPublicoFalso.design, emoji: "🎂" },
+  },
   "prueba-llena": { ...eventoPublicoFalso, attending: 20, full: true },
   "prueba-cerrada": { ...eventoPublicoFalso, rsvp_open: false },
 };

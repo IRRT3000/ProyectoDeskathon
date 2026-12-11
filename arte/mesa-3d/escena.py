@@ -7,6 +7,7 @@ from piezas import mat, grupo
 
 args = sys.argv[sys.argv.index("--") + 1:]
 MODO, AMB = args[0], args[1]; MUESTRAS = int(args[2]) if len(args) > 2 else 48
+POSADA = MODO.endswith("-posada"); MODO = MODO.replace("-posada", "")   # la noche sin pastel
 SAL = os.path.join(AQUI, "sal", AMB); os.makedirs(SAL, exist_ok=True)
 
 ELEV, GIRO = math.radians(52), math.radians(5)   # altura de la camara y giro de la mesa en pantalla
@@ -184,7 +185,8 @@ def servir(x, y, giro, i, vacio=False):
         if AMB == "dia":
             if i % 2: c = P.carne(1.15, i); c[0].location = (-.015, .015, .012); c[0].rotation_euler = (0, 0, .5); cosas.append(c[0]); cosas.append(grupo(P.limon(), (.06, -.045, .016), 0, .9)); cosas.append(grupo([P.elote((0, 0, .03), .4)], (-.02, -.06, 0), 0, .75))
             else: cosas += [grupo(P.taco(), (-.035, .03, .014), .5, .85), grupo(P.taco(), (.04, -.03, .016), -.5, .85)]
-        elif AMB == "noche": cosas.append(P.rebanada()[0])
+        elif AMB == "noche" and not POSADA: cosas.append(P.rebanada()[0])
+        elif AMB == "noche": cosas += [grupo(P.taco(), (-.035, .03, .014), .5, .85), grupo(P.taco(), (.04, -.03, .016), -.5, .85)]
         else: cosas += [grupo(P.plato("#FFFDF6", "#C79A4B", .095), (0, 0, .012)), grupo(P.flor("#E9C9B8", .03), (0, 0, .024)), ]
     if AMB == "gala": cosas += P.cubiertos()
     return en_mesa(cosas, x, y, giro)
@@ -198,7 +200,7 @@ def centro():
         o.append(en_mesa(P.molcajete(), 0.02, 0.80)); o.append(en_mesa(P.totopos(), -0.02, 1.92)); o.append(en_mesa(P.molcajete(), 0.03, 2.35))
         for x, y in ((.12, .68), (-.11, .9), (.13, .93), (-.13, 1.74), (.15, 1.76), (-.12, 2.15), (.14, 2.2)): o.append(en_mesa(P.limon(r.random() > .3), x, y, r.random() * 6, 1.1))
     elif AMB == "noche":
-        o.append(en_mesa(P.pastel(), 0.0, 1.25, 0, 1.18)); o.append(en_mesa(P.totopos(.1), 0.02, .74)); o.append(en_mesa(P.totopos(.1), 0.0, 1.82))
+        o.append(en_mesa(P.ponche() if POSADA else P.pastel(), 0.0, 1.25, .4, 1.18)); o.append(en_mesa(P.totopos(.1), 0.02, .74)); o.append(en_mesa(P.totopos(.1), 0.0, 1.82))
         for i in range(120): c = r.choice(["#FFC42E", "#EE4B7F", "#37B7C9", "#FFFFFF", "#7B5BE0"]); o.append(P.caja((r.uniform(-.42, .42), r.uniform(.08, 3), ALTO_MESA + .004), (.014, .014, .002), mat(c, .5), 0, (0, 0, r.random() * 3)))
     else:
         o.append(en_mesa(P.guirnalda(LARGO - .5), 0, LARGO / 2))
@@ -229,11 +231,11 @@ def atrapar(o): o.is_shadow_catcher = True; o.visible_shadow = False; o.visible_
 
 if MODO == "fondo":
     piso(); mesa(tela_mantel()); centro()
-    x, y = pantalla((0, 1.12, 0)); foto("fondo", 0.10, 1.12, 3.2, 4.7)
+    x, y = pantalla((0, 1.12, 0)); foto("fondo-posada" if POSADA else "fondo", 0.10, 1.12, 5.2, 4.7)
     for l in ("izq", "der"): datos["sitios"][l] = [pantalla(sitio(l, i)[0]) for i in range(6)]
     datos["platos"] = {l: [pantalla((s * .285, sitio(l, i)[0][1], ALTO_MESA)) for i in range(6)] for l, s in (("izq", -1), ("der", 1))}
     datos["libre"] = pantalla(sitio("libre", 0)[0]); datos["tu"] = pantalla(sitio("tu", 0)[0]); datos["plato_tu"] = pantalla((0, .2, ALTO_MESA))
-    datos["centro"] = pantalla((0, 1.3, ALTO_MESA + .1)); datos["cam"] = [0.10, 1.12, 3.2, 4.7]
+    datos["centro"] = pantalla((0, 1.3, ALTO_MESA + .1)); datos["cam"] = [0.10, 1.12, 5.2, 4.7]
     json.dump(datos, open(os.path.join(SAL, "datos.json"), "w"), indent=1)
 
 if MODO in ("gente", "prueba"):
@@ -249,9 +251,10 @@ if MODO == "cosas":
     for i, l in enumerate(("izq", "der")):
         pos, g = sitio(l, 1); sx = -1 if l == "izq" else 1
         def f(): servir(sx * .285, pos[1], g, i); en_mesa(bebida(i), sx * .20, pos[1] + .2)
-        _, os_ = nuevo(f); pieza(f"plato-{l}", (sx * .285, pos[1], ALTO_MESA), .7, .7); borrar(os_)
-    for nom, vacio in (("plato-tu-vacio", True), ("plato-tu", False)):
+        _, os_ = nuevo(f); pieza(f"plato-{l}" + "-posada" * POSADA, (sx * .285, pos[1], ALTO_MESA), .7, .7); borrar(os_)
+    for nom, vacio in (("plato-tu" + "-posada" * POSADA, False),) if POSADA else (("plato-tu-vacio", True), ("plato-tu", False)):
         _, os_ = nuevo(lambda: (servir(0, .2, 0, 1, vacio), None if vacio else en_mesa(bebida(0), .2, .3))); pieza(nom, (0, .2, ALTO_MESA), .7, .7); borrar(os_)
+    if POSADA: json.dump(datos["piezas"], open(os.path.join(SAL, "posada.json"), "w")); sys.exit()
     a, ga = sitio("libre", 0); b, gb = sitio("tu", 0); N = 12
     for j in range(N):
         t = j / (N - 1); e = t * t * (3 - 2 * t)

@@ -21,18 +21,18 @@ export function Icono({ nombre }: { nombre: keyof typeof TRAZOS }) {
 export function Plato({ listo }: { listo: boolean }) {
   return (
     <svg aria-hidden width="28" height="28" viewBox="0 0 28 28" fill="none">
-      <circle cx="15" cy="15.5" r="12" fill="#12332E" fillOpacity=".22" />
+      <circle cx="15" cy="15.5" r="12" fill="#2A1410" fillOpacity=".22" />
       <circle
         cx="13"
         cy="13"
         r="12"
-        fill={listo ? "#12332E" : "#FFFFFF"}
-        stroke="#12332E"
+        fill={listo ? "#2A1410" : "#FFF8EA"}
+        stroke="#2A1410"
         strokeWidth="2"
       />
       <path
         d={listo ? "M8 13.5l3.5 3.5L18 10" : "M8 13h0M13 13h0M18 13h0"}
-        stroke={listo ? "#FFFFFF" : "#12332E"}
+        stroke={listo ? "#FFFFFF" : "#2A1410"}
         strokeWidth={listo ? 2.6 : 3.2}
         strokeLinecap="round"
         strokeLinejoin="round"

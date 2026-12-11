@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { fechaLarga, horaCorta } from "@/components/evento/formato";
 import { enfocar } from "@/components/mesa/enfocar";
-import { sentados } from "@/components/mesa/gente";
-import { Mesa } from "@/components/mesa/mesa";
+import { Escena } from "@/components/mesa/escena";
+import { enPalabras, sentados } from "@/components/mesa/gente";
+import base from "@/components/mesa/hoja.module.css";
 import { countGuests, type Answer, type Question, type QuestionField } from "@/lib/schema";
 import type { Borrador } from "./api";
 import { pasos } from "./pasos";
@@ -67,30 +68,28 @@ export function Preguntas({
     alPublicar(respuestas);
   }
 
+  const gente = sentados(guests);
+
   return (
     <>
-      <div className={css.columna}>
-        <div className={css.margen}>
-          <h1 ref={aviso ? undefined : enfocar} tabIndex={-1} className={css.titulo}>
+      <Escena
+        ambiente="dia"
+        gente={gente}
+        alto="38svh"
+        etiqueta={gente.length ? `Ya están sentados: ${enPalabras(gente)}` : "La mesa, sin nadie"}
+      />
+      <div className={base.hoja}>
+        <form className={base.columna} onSubmit={enviar} noValidate>
+          <h1 ref={aviso ? undefined : enfocar} tabIndex={-1} className={base.tituloLargo}>
             {event.title ?? "Ya casi está tu evento"}
           </h1>
           <p className={css.resumen}>
             {cuando && `${cuando[0].toUpperCase()}${cuando.slice(1)}`.replace(/\.?$/, ". ")}
             {attending === 1 ? "Ya va 1" : `Ya van ${attending}`}
             {acompanados ? ", con acompañantes." : "."}
+            {talvez && ` Tal vez: ${talvez}.`}
+            {no && ` No puede: ${no}.`}
           </p>
-        </div>
-        <Mesa personas={sentados(guests)} centro="botana" alto={270} letra={17} id="preguntas" />
-        {(talvez || no) && (
-          <p className={css.ausentes}>
-            {talvez && `Tal vez: ${talvez}. `}
-            {no && `No puede: ${no}.`}
-          </p>
-        )}
-      </div>
-
-      <div className={css.hoja}>
-        <form className={`${css.columna} ${css.margen}`} onSubmit={enviar} noValidate>
           <div className={css.renglones}>
             {pasos(borrador.bitacora).map((paso) => (
               <p key={paso.agente}>
@@ -109,15 +108,15 @@ export function Preguntas({
             />
           ))}
 
-          <div className={css.publicar}>
-            <button type="submit" className={css.principal}>
+          <div className={`${base.pie} ${css.publicar}`}>
+            <button type="submit" className={base.principal}>
               Publicar evento
             </button>
             <p
               ref={aviso ? enfocarAviso : undefined}
               tabIndex={-1}
               role="alert"
-              className={css.falta}
+              className={base.falta}
             >
               {intento && faltan.length ? avisoDeFalta(faltan) : aviso}
             </p>
@@ -151,7 +150,7 @@ function Pregunta({
       {conOpciones && (
         <div role="radiogroup" aria-labelledby={id} className={css.opciones}>
           {opciones.map((o) => (
-            <label key={o.value} className={css.pastilla}>
+            <label key={o.value} className={base.pastilla}>
               <input
                 type="radio"
                 name={id}
@@ -166,7 +165,7 @@ function Pregunta({
       {(!conOpciones || valor.opcion === OTRA) && (
         <input
           id={`${id}-campo`}
-          className={css.campo}
+          className={base.campo}
           type={tipo}
           placeholder={ejemplo}
           maxLength={tipo === "text" ? (field === "title" ? 80 : 240) : undefined}
