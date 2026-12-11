@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { bitacoraFalsa, intakeFalso, invitadosDelChat } from "@/lib/datos-falsos";
+import { countGuests } from "@/lib/schema";
+import { sentados } from "@/components/mesa/gente";
+import { mesa } from "@/components/mesa/kit.mjs";
+import { leerPlan, type Avance } from "./api";
+import { medidas } from "./imagen";
+import { pasos } from "./pasos";
+
+test("cada agente sale una vez, con lo último que hizo", () => {
+  assert.deepEqual(pasos(bitacoraFalsa.slice(0, 3)), [
+    {
+      agente: "Extractor",
+      detalle: "Encontré una carne asada y 6 personas que ya contestaron",
+      listo: true,
+    },
+    { agente: "Verificador", detalle: "Revisando que no falte nada", listo: false },
+  ]);
+  // Un regreso significa que todavía falta trabajo.
+  assert.equal(pasos(bitacoraFalsa.slice(0, 7)).at(1)?.listo, false);
+  assert.equal(pasos([...bitacoraFalsa].reverse()).every((p) => p.listo), true);
+});
+
+test("se sientan los que dijeron que sí, con sus acompañantes", () => {
+  const gente = sentados(invitadosDelChat);
+  assert.equal(gente.length, countGuests(invitadosDelChat).attending);
+  assert.ok(!gente.some((p) => p.nombre === "Sofi" || p.nombre === "Luis"));
+});
+
+test("un nombre con código no entra crudo al dibujo", () => {
+  const svg = mesa({
+    personas: sentados([{ name: "<img src=x onerror=alert(1)>", status: "si", party_size: 1 }]),
+  });
+  assert.ok(!svg.includes("<img"));
+});
+
+test("la imagen se reduce sin deformarse y nunca se agranda", () => {
+  assert.deepEqual(medidas(1080, 2400), { ancho: 720, alto: 1600 });
+  assert.deepEqual(medidas(300, 400), { ancho: 300, alto: 400 });
+  assert.deepEqual(medidas(10, 20000), { ancho: 1, alto: 1600 });
+});
+
+test("nadie se sienta antes de que el Extractor termine, y cancelar lo detiene", async () => {
+  const avances: Avance[] = [];
+  const control = new AbortController();
+  const lectura = leerPlan(
+    { tipo: "texto", texto: "carne asada" },
+    { signal: control.signal, alAvanzar: (a) => avances.push(a) },
+  );
+  assert.equal(avances[0].invitados.length, 0);
+  control.abort();
+  await assert.rejects(lectura);
+  assert.equal(avances.length, 1);
+  assert.equal(intakeFalso.questions.length, 2);
+});
