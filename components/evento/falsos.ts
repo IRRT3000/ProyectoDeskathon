@@ -1,8 +1,23 @@
 /** Respuestas de ejemplo para la invitación. La versión publicada no los usa. */
 import { ErrorApi } from "@/components/api";
-import { eventoFalso, invitadosFalsos } from "@/lib/datos-falsos";
-import { countGuests, toNameKey, type RsvpRequest, type RsvpResponse } from "@/lib/schema";
+import { invitadosDe, leerEjemplo, useEjemplo } from "@/components/ejemplo";
+import { eventoFalso } from "@/lib/datos-falsos";
+import { countGuests, toNameKey, type PublicEvent, type RsvpRequest, type RsvpResponse } from "@/lib/schema";
 import type { Guardado } from "./guardado";
+
+/** La invitación del evento de ejemplo, con lo que se contestó al publicar y lo que cambió el panel. */
+export function useAlDia(slug: string, inicial: PublicEvent): PublicEvent {
+  const ejemplo = useEjemplo();
+  if (slug !== eventoFalso.slug || !ejemplo) return inicial;
+  const { time, address, ...resto } = ejemplo.event;
+  return {
+    ...inicial,
+    ...resto,
+    time: time ?? inicial.time,
+    address: address ?? inicial.address,
+    attending: countGuests(invitadosDe(ejemplo)).attending,
+  };
+}
 
 type Evento = { slug: string; full: boolean; attending: number };
 
@@ -12,7 +27,7 @@ export async function responder(
 ): Promise<RsvpResponse> {
   await new Promise((listo) => setTimeout(listo, 900));
   const clave = toNameKey(solicitud.name);
-  const yaContaba = invitadosFalsos.find((g) => g.name_key === clave && g.status === "si");
+  const yaContaba = invitadosDe(leerEjemplo()).find((g) => g.name_key === clave && g.status === "si");
 
   // Para ver estos casos: usar "error", "lleno" o "cerrado" como nombre.
   if (clave === "error") {
@@ -48,7 +63,7 @@ export function cuantosVan(evento: Evento, mia: Guardado | null): number {
     return evento.attending + (mia.status === "si" ? mia.party_size : 0);
   }
   return countGuests([
-    ...invitadosFalsos.filter((g) => g.name_key !== toNameKey(mia.name)),
+    ...invitadosDe(leerEjemplo()).filter((g) => g.name_key !== toNameKey(mia.name)),
     { status: mia.status, party_size: mia.party_size, source: "web" },
   ]).attending;
 }

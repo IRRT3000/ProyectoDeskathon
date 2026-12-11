@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useState } from "react";
 import { enfocar } from "@/components/mesa/enfocar";
 import base from "@/components/mesa/hoja.module.css";
@@ -45,11 +46,14 @@ export function Resultado({
   pedido,
   chat: { changes, reply, whatsapp_text: aviso },
   enlace,
+  publica,
   alVolver,
 }: {
   pedido: string;
   chat: ChatResponse;
   enlace: string;
+  /** La dirección de la invitación, si ya está publicada. */
+  publica: string | null;
   alVolver: () => void;
 }) {
   const [primero, ...otros] = changes.filter((c) => c.before !== c.after);
@@ -91,6 +95,11 @@ export function Resultado({
           {before && <p className={css.antes}>Antes: {before}</p>}
         </div>
       ))}
+      {primero && publica && (
+        <p className={css.quedo}>
+          Ya cambió en la invitación.{aviso && " Falta avisarle al grupo."}
+        </p>
+      )}
       {aviso ? (
         <>
           <section className={css.aviso}>
@@ -111,16 +120,27 @@ export function Resultado({
             </a>
           </div>
           <div className={css.volver}>{volver(base.contorno)}</div>
+          {primero && publica && <VerInvitacion a={publica} />}
         </>
       ) : (
         <>
           {primero && <p className={css.dicho}>{reply}</p>}
           <div className={base.pie}>{volver(base.principal)}</div>
+          {primero && publica && <VerInvitacion a={publica} />}
         </>
       )}
     </>
   );
 }
+
+/** Siempre es la página pública: nunca lleva la llave del panel. */
+export const VerInvitacion = ({ a }: { a: string }) => (
+  <p className={css.ver}>
+    <Link href={a} prefetch={false} className={base.enlace}>
+      Ver la invitación
+    </Link>
+  </p>
+);
 
 /** "Copiar el enlace de mi panel". Si el celular no deja copiar, lo muestra. */
 export function MiEnlace({ token }: { token: string }) {

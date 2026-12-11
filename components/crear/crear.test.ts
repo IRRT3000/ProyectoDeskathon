@@ -17,9 +17,28 @@ test("cada agente sale una vez, con lo último que hizo", () => {
     },
     { agente: "Verificador", detalle: "Revisando que no falte nada", listo: false },
   ]);
-  // Un regreso significa que todavía falta trabajo.
-  assert.equal(pasos(bitacoraFalsa.slice(0, 7)).at(1)?.listo, false);
   assert.equal(pasos([...bitacoraFalsa].reverse()).every((p) => p.listo), true);
+});
+
+test("mientras el Verificador regresa el trabajo, se ve quién lo manda y quién lo corrige", () => {
+  const regresos = (logs: typeof bitacoraFalsa) =>
+    pasos(logs).map((p) => [p.agente, p.regreso, p.listo]);
+  const alPublicar = bitacoraFalsa.slice(4);
+  assert.deepEqual(regresos(alPublicar.slice(0, 3)), [
+    ["Diseñador", "recibe", false],
+    ["Verificador", "manda", false],
+  ]);
+  // En cuanto corrige, vuelve su palomita y la flecha se va.
+  assert.deepEqual(regresos(alPublicar.slice(0, 4)), [
+    ["Diseñador", undefined, true],
+    ["Verificador", undefined, false],
+  ]);
+  // Con la API, el Verificador revisa los datos antes de que empiece el Diseñador.
+  const antes = { ...bitacoraFalsa[2], id: 4.5 };
+  assert.deepEqual(regresos([antes, ...alPublicar.slice(0, 3)])[0], ["Verificador", "manda", false]);
+  // Sin regreso no cambia nada.
+  const sin = alPublicar.filter((l) => l.action !== "regreso");
+  assert.ok(pasos(sin).every((p) => !p.regreso && p.listo));
 });
 
 test("se sientan los que dijeron que sí, con sus acompañantes", () => {

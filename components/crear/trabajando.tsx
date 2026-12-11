@@ -4,6 +4,7 @@ import { Escena } from "@/components/mesa/escena";
 import { enPalabras, sentados } from "@/components/mesa/gente";
 import base from "@/components/mesa/hoja.module.css";
 import type { Avance } from "./api";
+import { Regreso } from "@/components/panel/iconos";
 import { Plato } from "./iconos";
 import { pasos } from "./pasos";
 import css from "./crear.module.css";
@@ -44,8 +45,14 @@ export function Trabajando({
           <p className={css.entrada}>{entrada}</p>
           <ul role="status" className={css.pasos}>
             {renglones.map((paso) => (
-              <li key={paso.agente}>
-                <Plato listo={paso.listo} />
+              <li key={paso.agente} data-regreso={paso.regreso}>
+                {paso.regreso === "manda" ? (
+                  <span className={css.devuelve}>
+                    <Regreso />
+                  </span>
+                ) : (
+                  <Plato listo={paso.listo} />
+                )}
                 <div>
                   <strong>{paso.agente}</strong>
                   <p>{paso.detalle}</p>

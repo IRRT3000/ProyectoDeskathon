@@ -1,5 +1,6 @@
 /** Agentes de ejemplo, para trabajar en las pantallas. La versión publicada no los usa. */
 import { ErrorLegible } from "@/components/api";
+import { publicarEjemplo, TOKEN } from "@/components/ejemplo";
 import { bitacoraFalsa, eventoFalso, intakeFalso } from "@/lib/datos-falsos";
 import type { Answer, PublishResponse } from "@/lib/schema";
 import type { Borrador, Opciones, Plan } from "./api";
@@ -26,7 +27,7 @@ export async function leerPlan(
       );
     }
   }
-  return { ...intakeFalso, adminToken: "token-falso-solo-para-probar", bitacora: hastaLaPregunta };
+  return { ...intakeFalso, adminToken: TOKEN, bitacora: hastaLaPregunta };
 }
 
 export async function publicar(
@@ -48,7 +49,8 @@ export async function publicar(
   }
   for (let i = 4; i < bitacoraFalsa.length; i++) {
     alAvanzar({ bitacora: bitacoraFalsa.slice(4, i + 1), invitados: intakeFalso.guests });
-    await esperar(1500, signal);
+    await esperar(bitacoraFalsa[i].action === "regreso" ? 2800 : 1400, signal);
   }
+  publicarEjemplo(respuestas);
   return { published: true, slug: eventoFalso.slug };
 }
