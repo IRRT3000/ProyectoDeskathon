@@ -19,7 +19,7 @@
   outline-offset: 3px;
 }
 
-.pagina h1:focus {
+.pagina :is(h1, h2):focus {
   outline: none;
 }
 

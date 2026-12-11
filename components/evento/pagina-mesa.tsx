@@ -23,6 +23,8 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
   const [cerrado, setCerrado] = useState(!evento.rsvp_open);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  /** true desde el primer cambio de vista: al abrir la página no se mueve el foco. */
+  const [movido, setMovido] = useState(false);
   /** El total después de contestar. `null` = no ha contestado en esta visita. */
   const [total, setTotal] = useState<number | null>(null);
 
@@ -34,7 +36,9 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
     // Un botón muy claro se pierde en la hoja blanca: se le pone orilla.
     "--orilla-boton": contraste(boton.fondo, "#FFFFFF") < 3 ? "var(--tinta)" : boton.fondo,
   } as CSSProperties;
-  const van = total ?? evento.attending;
+  // Quien ya dijo que sí siempre cuenta, aunque el total venga atrasado.
+  const mios = guardado?.status === "si" ? guardado.party_size : 0;
+  const van = total ?? Math.max(evento.attending, mios);
   const mesa: OpcionesMesa = {
     primary: design.primary,
     accent: design.accent,
@@ -43,8 +47,9 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
   };
 
   function cambiarVista(cambio: () => void) {
-    cambio();
     setAviso(null);
+    cambio();
+    setMovido(true);
     window.scrollTo(0, 0);
   }
 
@@ -66,6 +71,7 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
         cambiarVista(() => {
           setCerrado(true);
           setEditando(false);
+          if (guardado) setAviso("Ya se cerraron las respuestas. Tu cambio no se guardó.");
         });
       } else {
         setAviso(
@@ -109,7 +115,7 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
           )}
         </Encabezado>
         <Hoja>
-          <h1 ref={total === null ? undefined : enfocar} tabIndex={-1} className={css.titulo}>
+          <h1 ref={movido ? enfocar : undefined} tabIndex={-1} className={css.titulo}>
             {status === "si"
               ? "Listo, ya tienes tu lugar"
               : status === "talvez"
@@ -125,6 +131,12 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
                   ? "Cuando sepas si vas, entra otra vez a este enlace y cambia tu respuesta."
                   : "Quedó anotado que no puedes ir. Si cambian tus planes, cambia tu respuesta."}
           </p>
+          <p role="alert" className={css.falta}>
+            {aviso}
+          </p>
+          {cerrado && (
+            <p className={css.entrada}>Si cambiaron tus planes, escríbele a quien te invitó.</p>
+          )}
           <Cuando evento={evento} />
           <div className={css.botones}>
             {status === "si" && (
@@ -161,7 +173,9 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
           <Mesa {...mesa} personas={van} alto={300} />
         </Encabezado>
         <Hoja>
-          <h1 className={css.titulo}>{cerrado ? "Ya no se puede confirmar" : "Ya no hay lugar"}</h1>
+          <h1 ref={movido ? enfocar : undefined} tabIndex={-1} className={css.titulo}>
+            {cerrado ? "Ya no se puede confirmar" : "Ya no hay lugar"}
+          </h1>
           <p className={css.entrada}>
             {cerrado
               ? `${van ? `${personas(van)} y se` : "Se"} cerraron las respuestas. Si quieres ir, escríbele a quien te invitó.`
@@ -226,6 +240,7 @@ export function PaginaMesa({ slug, evento }: { slug: string; evento: PublicEvent
             </a>
           </div>
           <Formulario
+            enfocarTitulo={movido}
             titulo={van ? personas(van) : "¿Vas a ir?"}
             primary={design.primary}
             centro={centroDeEmoji(design.emoji)}

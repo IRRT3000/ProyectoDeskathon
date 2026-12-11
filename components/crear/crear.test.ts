@@ -92,3 +92,14 @@ test("si la API pide un dato otra vez, no se pierde lo contestado", () => {
   assert.deepEqual(juntas.map((q) => q.field), ["address", "time", "date"]);
   assert.equal(juntas[0].text, otraVez.text);
 });
+
+test("una opción elegida no cuenta si la pregunta vuelve con otras sugerencias", () => {
+  const pregunta = (value: string) => ({
+    field: "date" as const,
+    text: "¿Qué día?",
+    suggestions: [{ label: value, value }],
+  });
+  const contestado = { date: { opcion: "2026-12-12", escrito: "" } };
+  assert.deepEqual(revisar([pregunta("2026-12-12")], contestado).faltan, []);
+  assert.deepEqual(revisar([pregunta("2026-12-19")], contestado).faltan, ["date"]);
+});
