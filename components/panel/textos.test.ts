@@ -91,11 +91,12 @@ test("si cambia el lugar y no la dirección, se avisa", () => {
       },
       { address: "Parque Metropolitano, Zapopan" },
     );
-  assert.equal(a("Terraza de Pau"), "Parque Metropolitano, Zapopan");
-  assert.equal(a("Casa del organizador"), "Parque Metropolitano, Zapopan");
+  const avisa = { direccion: "Parque Metropolitano, Zapopan", yaLoDijo: false };
+  assert.deepEqual(a("Terraza de Pau"), avisa);
+  assert.deepEqual(a("Casa del organizador"), avisa);
   // Decir que cambió la dirección no la cambia.
-  assert.equal(a("Casa de Pau", "Listo, cambié la dirección a Casa de Pau."), "Parque Metropolitano, Zapopan");
-  assert.equal(a("Terraza de Pau", "Listo. La dirección sigue igual; pásamela."), null);
+  assert.deepEqual(a("Casa de Pau", "Listo, cambié la dirección a Casa de Pau."), avisa);
+  assert.equal(a("Terraza de Pau", "Listo. La dirección sigue igual; pásamela.")?.yaLoDijo, true);
   assert.equal(a("Terraza de Pau", "Listo.", "Dirección"), null);
   assert.equal(a("El parque"), null);
 });

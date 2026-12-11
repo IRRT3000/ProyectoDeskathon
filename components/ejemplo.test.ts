@@ -52,3 +52,66 @@ test("el ejemplo no confunde un momento con un lugar, ni un pedido con otro", ()
   const { event } = pedir("que lleven hielo y que sea en la terraza de Pau");
   assert.deepEqual(event, { bring_items: ["Una silla", "Hielo"], place_name: "La terraza de Pau" });
 });
+
+test("el ejemplo reparte quién lleva qué", () => {
+  const { event, chat } = pedir("Beto lleva el hielo y Karla las tortillas");
+  assert.deepEqual(event.bring_items, ["Una silla", "Hielo (Beto)", "Tortillas (Karla)"]);
+  assert.equal(chat.whatsapp_text, "Quedamos así: Beto lleva hielo; Karla lleva tortillas.");
+  assert.deepEqual(pedir("que Beto lleve el hielo").event.bring_items, ["Una silla", "Hielo (Beto)"]);
+  assert.deepEqual(pedir("Karla lleva la silla").event.bring_items, ["Silla (Karla)"]);
+  assert.deepEqual(pedir("Beto lleva hielo, carbón y Tía Lupita el pan").event.bring_items, [
+    "Una silla",
+    "Hielo (Beto)",
+    "Carbón (Beto)",
+    "Pan (Tía Lupita)",
+  ]);
+  const ya = { ...evento, bring_items: ["Hielo (Beto)"] };
+  assert.deepEqual(cambiar(ya, "mejor Karla lleva el hielo").event.bring_items, ["Hielo (Karla)"]);
+  const dos = pedir("Beto lleva el hielo y cámbialo a las 6").event;
+  assert.deepEqual(dos, { time: "18:00", bring_items: ["Una silla", "Hielo (Beto)"] });
+  // Sin nombre sigue siendo para todos.
+  assert.equal(pedir("Que cada quien lleve refresco").event.bring_items?.at(-1), "Un refresco");
+});
+
+test("el ejemplo entiende la dirección que falta", () => {
+  const { event, chat } = pedir("La dirección es Calle Roble 45, Centro");
+  assert.deepEqual(event, { address: "Calle Roble 45, Centro" });
+  assert.equal(chat.changes[0].label, "Dirección");
+  assert.match(chat.whatsapp_text!, /Calle Roble 45, Centro/);
+});
+
+test("el ejemplo entiende las formas normales de repartir", () => {
+  const conocidos = ["Beto", "Karla", "Sofi"];
+  const lista = (pedido: string) => cambiar({ ...evento, bring_items: [] }, pedido, conocidos).event.bring_items;
+  const casos: [string, string[]][] = [
+    ["Beto lleva el hielo, porfa", ["Hielo (Beto)"]],
+    ["Que Beto lleve hielo. Gracias", ["Hielo (Beto)"]],
+    ["Beto lleva 2.5 litros de refresco", ["2.5 litros de refresco (Beto)"]],
+    ["Beto lleva hielo y ponlo a las 6", ["Hielo (Beto)"]],
+    ["Beto lleva hielo y mejor a las 6", ["Hielo (Beto)"]],
+    ["Beto lleva hielo y empieza a las 6", ["Hielo (Beto)"]],
+    ["Cámbialo a las 6 y que Beto lleve hielo", ["Hielo (Beto)"]],
+    ["Beto lleva hielo y Karla también", ["Hielo (Beto y Karla)"]],
+    ["Beto lleva hielo y Coca Cola", ["Hielo (Beto)", "Coca Cola (Beto)"]],
+    ["Mejor Beto lleva el hielo", ["Hielo (Beto)"]],
+    ["Ahora Karla lleva el hielo", ["Hielo (Karla)"]],
+    ["beto lleva el hielo y karla las tortillas", ["Hielo (Beto)", "Tortillas (Karla)"]],
+    ["Papá de Sofi lleva el pan", ["Pan (Papá de Sofi)"]],
+    ["Karla P. lleva las tortillas", ["Tortillas (Karla P.)"]],
+    ["Beto y Karla llevan el hielo", ["Hielo (Beto y Karla)"]],
+    ["Que Pepe y Toño lleven carbón", ["Carbón (Pepe y Toño)"]],
+    ["Todos traigan hielo", ["Hielo"]],
+  ];
+  for (const [pedido, quedan] of casos) assert.deepEqual(lista(pedido), quedan, pedido);
+  assert.deepEqual(pedir("Beto lleva hielo y ya no lleven silla").event.bring_items, ["Hielo (Beto)"]);
+});
+
+test("lo que no cabe en la lista no se anuncia, y nadie pierde su nombre", () => {
+  const llena = { ...evento, bring_items: Array.from({ length: 12 }, (_, i) => `Cosa ${i}`) };
+  const { event, chat } = cambiar(llena, "Beto lleva hielo y Karla la cosa 1");
+  assert.equal(event.bring_items?.[1], "Cosa 1 (Karla)");
+  assert.doesNotMatch(chat.whatsapp_text!, /hielo/);
+  assert.match(chat.reply, /no caben/);
+  const largo = pedir(`Karla lleva ${"platos hondos ".repeat(10)}`).event.bring_items!.at(-1)!;
+  assert.ok(largo.length <= 80 && largo.endsWith("(Karla)"), largo);
+});

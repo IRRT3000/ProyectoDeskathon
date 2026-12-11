@@ -9,6 +9,17 @@ import { mover } from "./movimiento";
 import { confirmo, conSuGente, duda, enLista, falta, losDemas, porWhatsApp, recordatorio } from "./textos";
 import css from "./quienes.module.css";
 
+/** Cómo se dice el recordatorio, según a cuántos les falta contestar. `null` = a nadie. */
+export function comoRecordar(invitados: Guest[]) {
+  const pendientes = invitados.filter(falta).length;
+  const cuantos = pendientes + invitados.filter(duda).length;
+  if (!cuantos) return null;
+  const verbo = pendientes ? "confirme" : "conteste";
+  return cuantos === 1
+    ? { corto: "Recordarle", largo: `Recordarle que ${verbo}`, titulo: `Recuérdale que ${verbo}` }
+    : { corto: "Recordarles", largo: `Recordarles que ${verbo}n`, titulo: `Recuérdales que ${verbo}n` };
+}
+
 /** A quién le falta confirmar, con el mensaje ya escrito, y quién ya contestó. */
 export function Quienes({
   evento,
@@ -27,17 +38,15 @@ export function Quienes({
   abierto: boolean;
 }) {
   const pendientes = invitados.filter(falta);
-  const dudan = invitados.filter(duda);
   const ya = invitados.filter(confirmo);
   const cierre = losDemas(invitados);
   const renglones = abierto ? recordatorio(evento, invitados) : [];
-  const uno = (pendientes.length || dudan.length) === 1;
-  const verbo = pendientes.length ? "confirme" : "conteste";
+  const uno = pendientes.length === 1;
   return (
     <div className={css.quienes}>
       {renglones.length > 0 && (
         <section className={css.recordar}>
-          <h2>{uno ? `Recuérdale que ${verbo}` : `Recuérdales que ${verbo}n`}</h2>
+          <h2 id="recordar" tabIndex={-1}>{comoRecordar(invitados)?.titulo}</h2>
           {pendientes.length > 0 && (
             <>
               <p className={css.porque}>

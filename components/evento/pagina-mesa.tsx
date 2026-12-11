@@ -17,6 +17,7 @@ import { enlaceCalendario } from "./calendario";
 import { Formulario } from "./formulario";
 import { guardar, useGuardado } from "./guardado";
 import { Llegar, useMapa } from "./llegar";
+import { juntar, leToca } from "./reparto";
 import css from "./pagina-mesa.module.css";
 
 const personas = (n: number) => (n === 1 ? "Ya va 1 persona" : `Ya van ${n} personas`);
@@ -89,7 +90,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
     window.scrollTo(0, 0);
   }
 
-  async function enviar(respuesta: Omit<RsvpRequest, "rsvp_token">) {
+  async function enviar(respuesta: Omit<RsvpRequest, "rsvp_token">, cuantos: number) {
     setEnviando(true);
     setAviso(null);
     try {
@@ -97,7 +98,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
         { slug, full: evento.full, attending: evento.attending },
         { ...respuesta, rsvp_token: guardado?.rsvp_token ?? null },
       );
-      guardar(slug, { ...respuesta, rsvp_token });
+      guardar(slug, { ...respuesta, rsvp_token, cuantos });
       cambiarVista(() => {
         setTotal({ van: attending, de: evento });
         // Cambiar cuántos van no es apartar lugar: la mesa solo se acomoda.
@@ -139,10 +140,14 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
   const formulario = contestando && (
     <Formulario
       motivo={guardado ? "cambiar" : evento.full ? "confirmar" : "nuevo"}
-      inicial={{ ...guardado, status: contestando }}
+      inicial={{
+        ...guardado,
+        party_size: guardado?.cuantos ?? guardado?.party_size,
+        status: contestando,
+      }}
       enviando={enviando}
       aviso={aviso}
-      alEnviar={(respuesta) => void enviar(respuesta)}
+      alEnviar={(respuesta, cuantos) => void enviar(respuesta, cuantos)}
       alCancelar={cerrarFormulario}
     />
   );
@@ -192,6 +197,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
         {cerrado && !llave && (
           <p className={css.entrada}>Si cambiaron tus planes, escríbele a quien te invitó.</p>
         )}
+        {status !== "no" && <TeToca cosas={leToca(evento.bring_items, guardado.name)} />}
         <Cuando titulo={evento.title} datos={cuando} />
         {llave && (
           <>
@@ -231,6 +237,13 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
               Cambiar mi respuesta
             </button>
           </div>
+        )}
+        {/* Quien todavía lo piensa necesita saber dónde es y qué le piden. */}
+        {!llave && status === "talvez" && (
+          <>
+            <Llegar address={evento.address} mapa={mapa} pegado={!cerrado} />
+            <Llevar cosas={evento.bring_items} />
+          </>
         )}
       </>
     );
@@ -477,6 +490,21 @@ const Llevar = ({ cosas }: { cosas: string[] }) =>
       </ul>
     </section>
   );
+
+/** Aparece sola si quien organiza lo reparte con la página abierta. */
+function TeToca({ cosas }: { cosas: string[] }) {
+  const que = juntar(cosas);
+  const [alAbrir] = useState(que);
+  return (
+    <div role="status">
+      {que && (
+        <p key={que} className={css.toca} data-nuevo={que !== alAbrir || undefined}>
+          Te toca llevar <strong>{que}</strong>
+        </p>
+      )}
+    </div>
+  );
+}
 
 const sinMarcas = (datos: Datos) =>
   Object.fromEntries(Object.entries(datos).map(([que, { ahora }]) => [que, { ahora }])) as Datos;
