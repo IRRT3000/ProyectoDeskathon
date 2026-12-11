@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { z } from "zod";
-import { recordar, useRecuerdo } from "@/components/memoria";
+import { leer, recordar, useRecuerdo } from "@/components/memoria";
 import { RsvpRequest } from "@/lib/schema";
 
 /** Lo que este celular recuerda: la respuesta y el permiso para cambiarla. */
@@ -20,6 +20,8 @@ export function interpretar(texto: string | null): Guardado | null {
     return null;
   }
 }
+
+export const leerGuardado = (slug: string) => interpretar(leer(llave(slug)));
 
 export function useGuardado(slug: string): Guardado | null {
   const texto = useRecuerdo(llave(slug));

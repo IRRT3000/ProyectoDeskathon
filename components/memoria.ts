@@ -26,6 +26,16 @@ export function recordar(llave: string, texto: string) {
   avisar.forEach((f) => f());
 }
 
+export function olvidar(llave: string) {
+  memoria.delete(llave);
+  try {
+    localStorage.removeItem(llave);
+  } catch {
+    // Solo estaba en memoria.
+  }
+  avisar.forEach((f) => f());
+}
+
 function suscribir(f: () => void) {
   avisar.add(f);
   return () => {

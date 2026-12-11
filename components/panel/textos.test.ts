@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { invitadosFalsos, panelFalso } from "@/lib/datos-falsos";
+import { interpretarUltimo } from "./llave";
 import { comoVan, invitacion, losDemas, noticia, porWhatsApp, recordatorio, titular } from "./textos";
 
 const { event } = panelFalso;
@@ -47,4 +48,12 @@ test("los mensajes llevan el enlace público completo", () => {
   const texto = url.searchParams.get("text")!;
   assert.match(texto, /Carne asada de fin de año\nsábado 19 de diciembre, 5:00 p\.m\., Parque Metropolitano\nConfirma aquí:/);
   assert.ok(texto.endsWith("\nhttps://x.mx/e/carne"));
+});
+
+test("el inicio solo ofrece un panel si lo guardado está completo", () => {
+  const bueno = { slug: "carne-asada-k7m2", titulo: "Carne asada" };
+  assert.deepEqual(interpretarUltimo(JSON.stringify(bueno)), bueno);
+  for (const malo of [null, "", "{}", "no es json", '{"slug":"","titulo":"x"}', '{"slug":"a"}']) {
+    assert.equal(interpretarUltimo(malo), null);
+  }
 });

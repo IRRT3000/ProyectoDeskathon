@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
 import base from "@/components/mesa/hoja.module.css";
 import { letra } from "@/components/mesa/letra";
-import { guardarLlave } from "@/components/panel/llave";
+import { guardarLlave, recordarUltimo } from "@/components/panel/llave";
 import type { Answer } from "@/lib/schema";
 import {
   ErrorLegible,
@@ -50,10 +50,42 @@ export function Crear() {
   const archivo = useRef<HTMLInputElement>(null);
   const trabajo = useRef<AbortController>(null);
 
+  /** Para volver a las preguntas con el botón Adelante, sin leer el plan otra vez. */
+  const ultimoBorrador = useRef<Borrador>(null);
+
   function ir(nuevo: Estado) {
+    // Todos los pasos ocupan un solo lugar en el historial: Atrás regresa al inicio y no saca de la app.
+    if (nuevo.paso !== "inicio" && !window.history.state?.creando) {
+      window.history.pushState({ creando: true }, "");
+    }
+    if (nuevo.paso === "preguntas") ultimoBorrador.current = nuevo.borrador;
+    mostrar(nuevo);
+  }
+
+  function mostrar(nuevo: Estado) {
     setEstado(nuevo);
     window.scrollTo(0, 0);
   }
+
+  const alMoverse = useEffectEvent((creando: boolean) => {
+    if (estado.paso === "publicando") {
+      // Ya no se puede detener: se queda aquí hasta que abra la página.
+      if (!creando) window.history.pushState({ creando: true }, "");
+      return;
+    }
+    if (creando) {
+      const borrador = ultimoBorrador.current;
+      mostrar(borrador ? { paso: "preguntas", borrador } : { paso: "escribir" });
+    } else {
+      trabajo.current?.abort();
+      mostrar({ paso: "inicio", regreso: true });
+    }
+  });
+  useEffect(() => {
+    const oir = (e: PopStateEvent) => alMoverse(Boolean(e.state?.creando));
+    window.addEventListener("popstate", oir);
+    return () => window.removeEventListener("popstate", oir);
+  }, []);
 
   async function empezar(origen: Origen, preparar: () => Promise<Plan>) {
     trabajo.current?.abort();
@@ -61,6 +93,7 @@ export function Crear() {
     trabajo.current = control;
     // Un avance que llega tarde no debe tapar la pantalla siguiente.
     let trabajando = true;
+    ultimoBorrador.current = null;
     ir({ paso: "leyendo", origen, avance: SIN_AVANCE });
     try {
       const plan = await preparar();
@@ -99,7 +132,10 @@ export function Crear() {
       if (respuesta.published) {
         // Antes de abrir la página: si se cierra ahí, el panel no se pierde.
         guardarLlave(respuesta.slug, borrador.adminToken);
-        router.push(`/e/${respuesta.slug}`);
+        const titulo = respuestas.find((r) => r.field === "title")?.value ?? borrador.event.title;
+        recordarUltimo(respuesta.slug, titulo ?? "mi evento");
+        // Desde la invitación, Atrás lleva al inicio y no a unas preguntas ya contestadas.
+        router.replace(`/e/${respuesta.slug}`);
       } else {
         // Lo ya contestado sigue a la vista y se vuelve a enviar junto con lo que falta.
         const questions = juntar(borrador.questions, respuesta.questions);
@@ -145,8 +181,8 @@ export function Crear() {
   }
 
   function cancelar() {
-    trabajo.current?.abort();
-    ir({ paso: "inicio", regreso: true });
+    // Es lo mismo que el botón Atrás del celular.
+    window.history.back();
   }
 
   const botonSubir = (nombre: string) => (

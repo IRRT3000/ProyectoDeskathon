@@ -22,7 +22,7 @@ import { cargarPanel, ErrorApi, pedirCambio } from "./api";
 import { Bitacora } from "./bitacora";
 import { junta, MiEnlace, Respuesta, Resultado, Trabajando } from "./cambio";
 import { Palomita, Pensando } from "./iconos";
-import { guardarLlave } from "./llave";
+import { guardarLlave, olvidarPanel, recordarUltimo } from "./llave";
 import { comoEstaban, interpretarVisto, loVisto, ponerMesa } from "./mesa";
 import { fotosNuevas, MesaPanel } from "./mesa-panel";
 import { mover, quieto } from "./movimiento";
@@ -48,11 +48,16 @@ export function Panel({ token }: { token: string }) {
       setPanel((antes) => (JSON.stringify(antes) === JSON.stringify(nuevo) ? antes : nuevo));
       setFallo(null);
       guardarLlave(nuevo.event.slug, token);
+      if (nuevo.event.state === "publicado" && nuevo.event.title) {
+        recordarUltimo(nuevo.event.slug, nuevo.event.title);
+      }
     } catch (error) {
       if (mio !== turno.current) return;
+      const noexiste = error instanceof ErrorApi && error.codigo === "no_encontrado";
+      if (noexiste) olvidarPanel(token);
       setFallo(
         error instanceof ErrorApi
-          ? { noexiste: error.codigo === "no_encontrado", mensaje: error.message }
+          ? { noexiste, mensaje: error.message }
           : { noexiste: false, mensaje: "Revisa tu conexión. Tu evento sigue igual." },
       );
     }
