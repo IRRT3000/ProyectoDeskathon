@@ -32,7 +32,8 @@ Reglas estrictas:
 3. primary y accent: colores hexadecimales "#RRGGBB" distintos entre sí y con excelente contraste para leerse en celular.
 4. headline (máx. 80 caracteres) y tagline (máx. 160 caracteres):
    - PROHIBIDO incluir fecha, día de la semana, hora ni lugar/dirección en headline o tagline (la página ya muestra esos datos en su propia sección).
-   - NUNCA inventes datos que no estén en el evento ni contradigas el horario real.
+   - NUNCA inventes datos que no estén en el evento ni contradigas el horario real. Ni comida, bebida, música, piñata, regalos o actividades que los datos no mencionen, aunque sean típicas (una posada no siempre tiene ponche ni un cumpleaños, pastel).
+   - Tampoco digas "noche", "tarde", "mañana" ni "hoy": la hora ya sale aparte.
 5. Si recibes una observación del Verificador, corrige exactamente lo que señaló.
 6. correccion_hecha: en máximo 80 letras, qué quitaste o cambiaste, sin códigos de color. Ejemplo: "Quité «esta noche»: es a las 5:00 p.m." Si no hay observación, null.`;
 
