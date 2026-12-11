@@ -89,18 +89,25 @@ En el celular de quien organiza, la página recién publicada dice que ya está 
 
 **Dónde:** components/evento/pagina-mesa.tsx
 
+## Dibujo
+
+[Pulido de la vuelta 1](https://claude.ai/artifact/RFQDxHcWwRD1S6wKVAVFhz) (privado). Dos ajustes que salieron al dibujar:
+
+- La mesa del inicio baja 24 px para todos. Antes, "No necesitas cuenta." salía cortado en un celular normal.
+- El botón se llama "Compartir por WhatsApp" en el panel y en la invitación: la misma acción, el mismo nombre.
+
 ## Listo cuando
 
 - [ ] **1.** A 375 x 690 y a 320 px, con la captura de ejemplo, ningún botón ni campo queda tapado. Se ve que hay dos preguntas o se llega a la segunda deslizando un poco. Con una, dos o tres preguntas el renglón dice el número correcto, y sin preguntas no sale. Publicar con algo vacío marca la pregunta y lo dice ahí mismo. El error de la API al publicar se sigue viendo. También funciona con tres opciones de hora, como las manda Ricardo: "Sí, 5:00 p.m.", "No, 5:00 a.m." y "Elegir otra hora".
-- [ ] **2.** En Android, un toque en "Elegir otra hora" abre el reloj. Al cancelarlo se ve el campo con su letrero, sin nada encima. Si el navegador no puede abrir el reloj, no sale ningún error.
-- [ ] **3.** En /panel/token-falso-solo-para-probar, a los 12 segundos se leen juntos quién confirmó y "6 de 8". El botón de compartir no brinca a 375 ni a 320 px. Un nombre largo no corta la cuenta. Si ya confirmaron todos, lo dice bien. Hay pruebas para uno, varios, ausente y todos.
-- [ ] **4.** Lo que se ve en el globo es lo mismo que llega a WhatsApp. Un enlace largo no se sale a 320 px en los tres ambientes. Ya no existe el texto entre paréntesis.
-- [ ] **5.** Probado en Android con el gesto y el botón en cada paso: nunca sale de la app desde un paso intermedio, no pide dos veces Atrás para lo mismo y cancelar detiene las consultas. Desde el inicio, Atrás sí sale. El texto escrito sigue ahí al volver a "Escribirlo". Los botones "Regresar" y "Cancelar" funcionan igual que hoy.
-- [ ] **6.** Tras publicar, cerrar y abrir /, un toque lleva al panel. Quien no ha creado nada ve el inicio igual que hoy. "Subir captura" y "Escribirlo" siguen completos en la pantalla a 375 px. Un nombre largo se corta bien. El enlace no se precarga, igual que "Ir a mi panel".
-- [ ] **7.** /e/no-existe se ve como la página general de no encontrado, a 375 y 320 px, con botón al inicio. Sigue respondiendo 404.
-- [ ] **8.** En /e/prueba-boda y /e/prueba-cumple nada habla de carbón ni de asador. En modo ejemplo, apartar lugar como "Dani" y abrir el panel muestra a Dani confirmado y "Van 9 personas". Con datos reales no cambia nada. Los otros casos de prueba siguen igual.
-- [ ] **9.** El ejemplo se lee completo a 320 px, con contraste suficiente, y no se confunde con texto ya escrito. Enviar sin escribir sigue diciendo "Falta escribir el plan".
-- [ ] **10.** Después de publicar, un toque abre WhatsApp con la invitación. Sin la llave guardada, la página es igual que antes. La llave nunca va en el mensaje
+- [x] **2.** En Android, un toque en "Elegir otra hora" abre el reloj. Al cancelarlo se ve el campo con su letrero, sin nada encima. Si el navegador no puede abrir el reloj, no sale ningún error.
+- [x] **3.** En /panel/token-falso-solo-para-probar, a los 12 segundos se leen juntos quién confirmó y "6 de 8". El botón de compartir no brinca a 375 ni a 320 px. Un nombre largo no corta la cuenta. Si ya confirmaron todos, lo dice bien. Hay pruebas para uno, varios, ausente y todos.
+- [x] **4.** Lo que se ve en el globo es lo mismo que llega a WhatsApp. Un enlace largo no se sale a 320 px en los tres ambientes. Ya no existe el texto entre paréntesis.
+- [x] **5.** Probado en Android con el gesto y el botón en cada paso: nunca sale de la app desde un paso intermedio, no pide dos veces Atrás para lo mismo y cancelar detiene las consultas. Desde el inicio, Atrás sí sale. El texto escrito sigue ahí al volver a "Escribirlo". Los botones "Regresar" y "Cancelar" funcionan igual que hoy.
+- [x] **6.** Tras publicar, cerrar y abrir /, un toque lleva al panel. Quien no ha creado nada ve el inicio igual que hoy. "Subir captura" y "Escribirlo" siguen completos en la pantalla a 375 px. Un nombre largo se corta bien. El enlace no se precarga, igual que "Ir a mi panel".
+- [x] **7.** /e/no-existe se ve como la página general de no encontrado, a 375 y 320 px, con botón al inicio. Sigue respondiendo 404.
+- [x] **8.** En /e/prueba-boda y /e/prueba-cumple nada habla de carbón ni de asador. En modo ejemplo, apartar lugar como "Dani" y abrir el panel muestra a Dani confirmado y "Van 9 personas". Con datos reales no cambia nada. Los otros casos de prueba siguen igual.
+- [x] **9.** El ejemplo se lee completo a 320 px, con contraste suficiente, y no se confunde con texto ya escrito. Enviar sin escribir sigue diciendo "Falta escribir el plan".
+- [x] **10.** Después de publicar, un toque abre WhatsApp con la invitación. Sin la llave guardada, la página es igual que antes. La llave nunca va en el mensaje
 
 ## No incluye
 
