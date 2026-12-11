@@ -2,7 +2,8 @@ import * as path from "node:path";
 import * as dotenv from "dotenv";
 import { generateObject, type UserContent } from "ai";
 import { google } from "@ai-sdk/google";
-import { Extraction } from "../schema";
+import { registrarLog } from "../db";
+import { Extraction, type AgentLog } from "../schema";
 
 /**
  * Modelo del Agente Extractor en un solo lugar para poder cambiarlo en un minuto.
@@ -15,6 +16,8 @@ export interface EntradaExtractor {
   texto?: string;
   imagenBuffer?: Buffer;
   mediaType?: string;
+  /** ID del borrador en `events`. Si se envía, el Extractor escribe en `agent_log`. */
+  eventoId?: string;
 }
 
 const INSTRUCCIONES_EXTRACTOR = `Eres el Agente Extractor de EVENTO.AI.
@@ -94,6 +97,32 @@ function asegurarApiKeyGoogle(): void {
   }
 }
 
+function resumirExtraccion(resultado: Extraction): string {
+  const titulo = resultado.title ? `«${resultado.title}»` : "un evento";
+  const n = resultado.guests.length;
+  if (n === 0) {
+    return `Extracción completada: encontré ${titulo}`;
+  }
+  const personas = n === 1 ? "1 persona que ya contestó" : `${n} personas que ya contestaron`;
+  return `Extracción completada: encontré ${titulo} y ${personas}`;
+}
+
+async function registrarLogSeguro(
+  eventoId: string | undefined,
+  accion: AgentLog["action"],
+  detalle: string,
+): Promise<void> {
+  if (!eventoId) return;
+  try {
+    await registrarLog(eventoId, "extractor", accion, detalle);
+  } catch (logError) {
+    console.warn(
+      `[extractor] No se pudo registrar log (${accion}) para evento ${eventoId}:`,
+      logError,
+    );
+  }
+}
+
 export async function extraerEvento(
   entrada: EntradaExtractor,
 ): Promise<Extraction> {
@@ -133,16 +162,37 @@ export async function extraerEvento(
     });
   }
 
-  const { object } = await generateObject({
-    model: google(MODELO_EXTRACTOR),
-    schema: Extraction,
-    schemaName: "Extraction",
-    schemaDescription:
-      "Datos estructurados de un evento y sus invitados extraídos de un chat o mensaje.",
-    system: INSTRUCCIONES_EXTRACTOR,
-    messages: [{ role: "user", content }],
-    temperature: 0,
-  });
+  await registrarLogSeguro(
+    entrada.eventoId,
+    "inicio",
+    tieneImagen ? "Leyendo tu captura" : "Leyendo tu mensaje",
+  );
 
-  return Extraction.parse(object);
+  try {
+    const { object } = await generateObject({
+      model: google(MODELO_EXTRACTOR),
+      schema: Extraction,
+      schemaName: "Extraction",
+      schemaDescription:
+        "Datos estructurados de un evento y sus invitados extraídos de un chat o mensaje.",
+      system: INSTRUCCIONES_EXTRACTOR,
+      messages: [{ role: "user", content }],
+      temperature: 0,
+    });
+
+    const extraccion = Extraction.parse(object);
+    await registrarLogSeguro(
+      entrada.eventoId,
+      "fin",
+      resumirExtraccion(extraccion),
+    );
+    return extraccion;
+  } catch (error) {
+    await registrarLogSeguro(
+      entrada.eventoId,
+      "error",
+      "No pude leer los datos del evento",
+    );
+    throw error;
+  }
 }

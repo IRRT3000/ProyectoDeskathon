@@ -133,6 +133,20 @@ export async function guardarEvento(
 
   const evento = EventRow.parse(data);
 
+  try {
+    await registrarLog(
+      evento.id,
+      "extractor",
+      "cambio",
+      "Borrador del evento guardado",
+    );
+  } catch (logError) {
+    console.warn(
+      `[guardarEvento] No se pudo registrar el log inicial para el evento ${evento.id}:`,
+      logError,
+    );
+  }
+
   if (eventoExtraido.guests.length > 0) {
     for (const invitado of eventoExtraido.guests) {
       try {
