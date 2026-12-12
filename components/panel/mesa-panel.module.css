@@ -127,7 +127,9 @@
   stroke-dashoffset: 0;
 }
 
+/* «y N más en la banca» no se corta. */
 .resto {
+  max-width: none;
   padding-block: 0.3125rem 0.375rem;
 }
 

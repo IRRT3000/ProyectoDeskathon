@@ -499,7 +499,12 @@ function Abierto({
                 </p>
               ) : (
                 <p className={`${css.novedad} ${css.comoVan}`}>
-                  <span>{van ?? "Cada persona que diga que sí se sienta en esta mesa."}</span>
+                  <span>
+                    {van ??
+                      (ambiente === "partido"
+                        ? "Cada persona que diga que sí entra a la cancha."
+                        : "Cada persona que diga que sí se sienta en esta mesa.")}
+                  </span>
                 </p>
               )}
               {publicado ? (

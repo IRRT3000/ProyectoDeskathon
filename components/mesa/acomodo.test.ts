@@ -36,16 +36,13 @@ test("si el Diseñador eligió escena, esa manda", () => {
   assert.equal(ver("asada", "elegante", "💍"), "dia");
   // Sin escena (eventos viejos): la regla de antes.
   assert.equal(ver(undefined, "fiesta", "🎂"), "noche");
-  // La peda tiene su cochera.
+  // La peda tiene su cochera y el partido, su cancha, con cualquier plantilla.
   assert.equal(ver("peda", "casual", "🍻", "Unas cheves"), "peda");
-});
-
-test("mientras no tenga su cancha, el partido sale en la mesa de tacos de día", () => {
-  // Con «fiesta» caía en la posada de noche aunque la bitácora dijera «Elegí la escena de partido».
-  for (const template of ["fiesta", "casual", "elegante"] as const) {
-    const { ambiente, comida } = ambienteDe({ template, emoji: "🎉", escena: "partido" }, "La final");
-    assert.equal(ambiente + comida, "dia-tacos", template);
+  for (const plantilla of ["fiesta", "casual", "elegante"] as const) {
+    assert.equal(ver("partido", plantilla, "⚽", "La reta del sábado"), "partido");
   }
+  // Sin escena, un ⚽ sigue con la regla de antes.
+  assert.equal(ver(undefined, "casual", "⚽", "La final"), "dia-tacos");
 });
 
 test("nadie comparte silla, nadie se repite y no se pierde a nadie", () => {
@@ -150,10 +147,17 @@ test("existe la foto de cada pieza que se puede pedir", () => {
     for (const pieza of [...Object.keys(piezas), "fondo", "silla-giro"]) {
       assert.ok(existsSync(`public/mesa/${ambiente}/${pieza}.webp`), `${ambiente}/${pieza}`);
     }
+    // En la cancha cada lugar tiene su pose: una foto por persona y por lugar.
+    const porLugar = Object.keys(piezas).some((p) => /-(izq|der)\d$/.test(p));
     for (const personaje of ["nino", "colitas", ...asientos.map((a) => a.personaje)]) {
-      for (const lado of ["izq", "der"]) assert.ok(`p-${personaje}-${lado}` in piezas);
+      for (const lado of ["izq", "der"]) {
+        const fotos = porLugar ? [0, 1, 2, 3, 4].map((f) => `p-${personaje}-${lado}${f}`) : [`p-${personaje}-${lado}`];
+        for (const foto of fotos) assert.ok(foto in piezas, `${ambiente}/${foto}`);
+      }
       assert.ok(existsSync(`public/mesa/${ambiente}/caras/${personaje}.webp`));
     }
+    for (const pieza of ["silla", "tu"]) assert.ok(pieza in piezas, `${ambiente}/${pieza}`);
+    assert.ok(existsSync(`public/mesa/${ambiente}/vista.jpg`), `${ambiente}/vista.jpg`);
   }
   for (const [ambiente, comida] of [["noche", "-posada"], ["dia", "-tacos"]]) {
     for (const foto of [`fondo${comida}.webp`, `vista${comida}.jpg`, `plato-izq${comida}.webp`, `plato-der${comida}.webp`, `plato-tu${comida}.webp`]) {

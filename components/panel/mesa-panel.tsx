@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, type CSSProperties 
 import { corto, type Ambiente, type Asiento, type Comida, type Fiesta } from "@/components/mesa/acomodo";
 import { Luz } from "@/components/mesa/luz";
 import medidas from "@/components/mesa/medidas.json";
-import { lugarDe, type Lugar } from "@/components/mesa/lugar";
+import { capaDe, esperaDe, fichaDe, fotoDe, lugarDe } from "@/components/mesa/lugar";
 import type { Guest } from "@/lib/schema";
 import { Palomita } from "./iconos";
 import { ENTRE_PLATOS, sillaDe, tiempos, type Mesa } from "./mesa";
@@ -18,14 +18,15 @@ const enX = (x: number) => `${(((x - CENTRO_X) / ANCHO + 0.5) * 100).toFixed(3)}
 const enY = (y: number) => `${((0.5 - (y - CENTRO_Y) / ALTO) * 100).toFixed(3)}%`;
 
 type Punto = readonly number[];
-const FRENTE: Punto = [0.2, -0.16];
 
 /** Las fotos de quien llega, para que nadie aparezca a medias. */
 export function fotosNuevas({ acomodo, nuevos, servidos }: Mesa, { ambiente, comida }: Fiesta) {
   const carpeta = `/mesa/${ambiente}`;
+  const piezas: Record<string, number[]> = medidas.piezas[ambiente];
+  const conPlatos = lugarDe(ambiente).platos !== null;
   return acomodo.asientos.flatMap((a) => [
-    ...(nuevos.includes(sillaDe(a)) ? [`${carpeta}/p-${a.personaje}-${a.lado}.webp`] : []),
-    ...(servidos.includes(sillaDe(a)) ? [`${carpeta}/plato-${a.lado}${comida}.webp`] : []),
+    ...(nuevos.includes(sillaDe(a)) ? [`${carpeta}/${fotoDe(piezas, a.personaje, a.lado, a.fila)}.webp`] : []),
+    ...(conPlatos && servidos.includes(sillaDe(a)) ? [`${carpeta}/plato-${a.lado}${comida}.webp`] : []),
   ]);
 }
 
@@ -58,6 +59,10 @@ export function MesaPanel({
   const carpeta = `/mesa/${ambiente}`;
   const piezas: Record<string, number[]> = medidas.piezas[ambiente];
   const lugar = lugarDe(ambiente);
+  const { platos } = lugar;
+  // Sin platos (la cancha), quien falta confirmar se ve transparente.
+  const transparente = (a: Asiento) => !platos && falta(de(a.clave)!);
+  const FRENTE = esperaDe(lugar);
   const foto = (
     pieza: string,
     [x, y]: Punto,
@@ -82,11 +87,12 @@ export function MesaPanel({
     );
   };
   const platoVacio = (a: Asiento) => {
+    if (!platos) return null;
     const silla = sillaDe(a);
     // El de quien acaba de confirmar se va cuando cae el servido: se queda solo para la animación.
     const seVa = mesa.servidos.includes(silla) && !mesa.nuevos.includes(silla);
     if (!seVa && !falta(de(a.clave)!)) return null;
-    const sitio = lugar.platos[a.lado][a.fila];
+    const sitio = platos[a.lado][a.fila];
     return foto(`plato-vacio-${a.lado}`, sitio, { "data-vacio": silla }, seVa ? { opacity: 0 } : {});
   };
 
@@ -94,7 +100,7 @@ export function MesaPanel({
   const animar = useEffectEvent((antes: { k: number; arriba: number } | null, k: number) => {
     const raiz = mundo.current!;
     const busca = (selector: string) => raiz.querySelector(selector);
-    const { llega, platos, golpe: T } = tiempos(mesa);
+    const { llega, platos: sirve, golpe: T } = tiempos(mesa);
 
     // La cámara se aleja o se acerca; nadie cambia de silla.
     if (antes && mesa.crece) {
@@ -109,11 +115,12 @@ export function MesaPanel({
     }
     mesa.nuevos.forEach((silla, i) => {
       const lado = silla.startsWith("izq") ? -1 : 1;
+      const suyo = asientos.find((a) => sillaDe(a) === silla);
       mover(
         busca(`[data-persona="${silla}"]`),
         [
           { opacity: 0, transform: `translate(${lado * 74}px, -10px) rotate(${lado * 3}deg)` },
-          { opacity: 1, offset: 0.3 },
+          { opacity: suyo && transparente(suyo) ? 0.5 : 1, offset: 0.3 },
           { transform: `translateX(${lado * -5}px)`, offset: 0.7 },
           { transform: "none" },
         ],
@@ -121,7 +128,19 @@ export function MesaPanel({
       );
     });
     mesa.servidos.forEach((silla, i) => {
-      const empieza = platos + i * ENTRE_PLATOS;
+      const empieza = sirve + i * ENTRE_PLATOS;
+      if (!platos) {
+        // Sin plato: quien confirma deja de verse transparente justo antes del brinco.
+        // Quien llega ya confirmado nunca estuvo transparente.
+        if (!mesa.nuevos.includes(silla)) {
+          mover(busca(`[data-persona="${silla}"]`), [{ opacity: 0.5 }, { opacity: 1 }], {
+            duration: 300,
+            delay: empieza,
+            easing: "ease-out",
+          });
+        }
+        return;
+      }
       const cae = "cubic-bezier(0.5, 0, 0.75, 0)";
       // Mientras cae va por encima de los brazos; al tocar la mesa queda debajo.
       mover(
@@ -167,7 +186,7 @@ export function MesaPanel({
       const dudaba = dichos.some((g) => g.id === clave && duda(g));
       if (dudaba) {
         // Quien estaba en "tal vez" se lleva su ficha de la silla del frente a su lugar.
-        const [x, y] = sitioDeFicha(f, lugar);
+        const [x, y] = fichaDe(lugar, f.lado, f.fila);
         mover(
           ficha,
           [
@@ -242,23 +261,24 @@ export function MesaPanel({
         } as CSSProperties
       }
     >
-      <div ref={mundo} className={css.mundo} role="img" aria-label={describir(mesa.invitados)}>
+      <div ref={mundo} className={css.mundo} role="img" aria-label={describir(mesa.invitados, !platos)}>
         <img src={`${carpeta}/fondo${comida}.webp`} alt="" fetchPriority="high" className={css.fondo} />
 
         {asientos.map(platoVacio)}
-        {asientos.map(
-          (a) =>
-            confirmo(de(a.clave)!) &&
-            foto(`plato-${a.lado}${comida}`, lugar.platos[a.lado][a.fila], {
-              "data-servido": sillaDe(a),
-            }),
-        )}
+        {platos &&
+          asientos.map(
+            (a) =>
+              confirmo(de(a.clave)!) &&
+              foto(`plato-${a.lado}${comida}`, platos[a.lado][a.fila], {
+                "data-servido": sillaDe(a),
+              }),
+          )}
         {asientos.map((a) =>
           foto(
-            `p-${a.personaje}-${a.lado}`,
+            fotoDe(piezas, a.personaje, a.lado, a.fila),
             lugar.sitios[a.lado][a.fila],
             { "data-persona": sillaDe(a) },
-            { zIndex: 20 - a.fila },
+            { zIndex: capaDe(lugar, a.lado, a.fila), opacity: transparente(a) ? 0.5 : undefined },
           ),
         )}
         {dudan.length > 0 && foto("silla", lugar.tu, { "data-silla": true }, { zIndex: 21 })}
@@ -267,7 +287,7 @@ export function MesaPanel({
 
         {fichas.map((f) => {
           const clave = asientos.find((a) => a.familia === f.familia)!.clave!;
-          const [x, y] = sitioDeFicha(f, lugar);
+          const [x, y] = fichaDe(lugar, f.lado, f.fila);
           const dicho = dichos.find((g) => g.id === clave && g.status === "si");
           const como = dicho ? dicho.source : falta(de(clave)!) ? "chat" : undefined;
           return (
@@ -293,9 +313,13 @@ export function MesaPanel({
         {resto > 0 && (
           <span
             className={`${css.ficha} ${css.resto}`}
-            style={{ left: enX(-0.3), top: `min(${enY(0.3)}, ${enY(0.02)} - 1.6rem)` }}
+            style={
+              lugar.banca
+                ? { left: enX(lugar.banca[0]), top: enY(lugar.banca[1]) }
+                : { left: enX(-0.3), top: `min(${enY(0.3)}, ${enY(0.02)} - 1.6rem)` }
+            }
           >
-            y {resto} más
+            y {resto} más{lugar.banca && " en la banca"}
           </span>
         )}
         {dudan.length > 0 && (
@@ -315,18 +339,20 @@ export function MesaPanel({
   );
 }
 
-function sitioDeFicha({ lado, fila }: Pick<Asiento, "lado" | "fila">, lugar: Lugar): Punto {
-  const [x, y] = lugar.sitios[lado][fila];
-  return [x + (lado === "izq" ? 0.02 : -0.02), y + 0.47];
-}
-
-function describir(invitados: Guest[]): string {
+function describir(invitados: Guest[], cancha: boolean): string {
   const decir = (titulo: string, lista: Guest[]) =>
     lista.length
       ? `${titulo}: ${lista
           .map((g) => (g.party_size > 1 ? `${g.name}, ${g.party_size} personas` : g.name))
           .join("; ")}. `
       : "";
+  if (cancha) {
+    return (
+      decir("Jugando, porque ya confirmaron", invitados.filter(confirmo)) +
+        decir("Transparentes, porque están sin confirmar", invitados.filter(falta)) +
+        decir("Con el balón esperando, tal vez", invitados.filter(duda)) || "La cancha, sin nadie"
+    );
+  }
   return (
     decir("Con plato servido, porque ya confirmaron", invitados.filter(confirmo)) +
       decir("Con plato vacío, porque están sin confirmar", invitados.filter(falta)) +

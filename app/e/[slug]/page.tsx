@@ -29,7 +29,10 @@ export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Prom
           url: `/mesa/${ambiente}/vista${comida}.jpg`,
           width: 1200,
           height: 630,
-          alt: "Una mesa con gente y un plato para ti",
+          alt:
+            ambiente === "partido"
+              ? "Una cancha de barrio con gente jugando y un balón para ti"
+              : "Una mesa con gente y un plato para ti",
         },
       ],
     },

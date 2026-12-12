@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { acomodar, type Ambiente, type Comida, type Asiento, type Familia } from "./acomodo";
 import { Luz } from "./luz";
-import { lugarDe } from "./lugar";
+import { capaDe, esperaDe, fichaDe, fichaTuDe, fotoDe, lugarDe } from "./lugar";
 import medidas from "./medidas.json";
 import css from "./escena.module.css";
 
@@ -73,6 +73,11 @@ export function Escena({
 
   const piezas: Medidas = medidas.piezas[ambiente];
   const lugar = lugarDe(ambiente);
+  const { platos, platoTu } = lugar;
+  // Sin mesa, la cámara se aleja desde lo que pasa al centro (en la cancha, el balón que patean).
+  const desde = platos
+    ? undefined
+    : `${(((lugar.centro[0] - CENTRO_X) / ANCHO + 0.5) * 100).toFixed(2)}% ${((0.5 - (lugar.centro[1] - CENTRO_Y) / ALTO) * 100).toFixed(2)}%`;
   const carpeta = `/mesa/${ambiente}`;
   const caja = (pieza: string, [x, y]: Punto): CSSProperties => {
     const [dx, dy, w, h] = piezas[pieza];
@@ -124,7 +129,7 @@ export function Escena({
         { "--alto": alto, "--ver": arriba - abajo, "--arriba": arriba } as CSSProperties
       }
     >
-      <div className={css.mundo} aria-hidden>
+      <div className={css.mundo} style={{ transformOrigin: desde }} aria-hidden>
         <img
           src={`${carpeta}/fondo${comida}.webp`}
           alt=""
@@ -132,28 +137,29 @@ export function Escena({
           className={css.fondo}
         />
 
-        {asientos.map((a) =>
-          foto(
-            `plato-${a.lado}${comida}`,
-            lugar.platos[a.lado][a.fila],
-            `${css.plato} ${llega(a.orden)}`,
-            { "--i": turno(a.orden) } as CSSProperties,
-            senas(a, "plato"),
-          ),
-        )}
-        {tu === "libre" && foto("plato-tu-vacio", lugar.platoTu)}
-        {tu === "sentado" && foto(`plato-tu${comida}`, lugar.platoTu, css.miPlato)}
+        {platos &&
+          asientos.map((a) =>
+            foto(
+              `plato-${a.lado}${comida}`,
+              platos[a.lado][a.fila],
+              `${css.plato} ${llega(a.orden)}`,
+              { "--i": turno(a.orden) } as CSSProperties,
+              senas(a, "plato"),
+            ),
+          )}
+        {platoTu && tu === "libre" && foto("plato-tu-vacio", platoTu)}
+        {platoTu && tu === "sentado" && foto(`plato-tu${comida}`, platoTu, css.miPlato)}
 
         {asientos.map((a) =>
           foto(
-            `p-${a.personaje}-${a.lado}`,
+            fotoDe(piezas, a.personaje, a.lado, a.fila),
             lugar.sitios[a.lado][a.fila],
             `${css.persona} ${llega(a.orden)}`,
             {
               "--i": turno(a.orden),
               "--fila": a.fila,
               "--de": a.lado === "izq" ? -1 : 1,
-              zIndex: 20 - a.fila,
+              zIndex: capaDe(lugar, a.lado, a.fila),
             } as CSSProperties,
             senas(a, "persona"),
           ),
@@ -173,14 +179,14 @@ export function Escena({
         {tu === "sentado" && foto("tu", lugar.tu, css.tu)}
         {/* Se piden desde antes para que no aparezcan a medias al tocar el botón. */}
         {porSentarte &&
-          [`plato-tu${comida}`, "tu"].map((p) => (
+          [...(platoTu ? [`plato-tu${comida}`] : []), "tu"].map((p) => (
             <img key={p} src={`${carpeta}/${p}.webp`} alt="" loading="eager" className={css.previa} />
           ))}
 
         <Luz ambiente={ambiente} humo={!comida} centro={[lugar.centro[0] - CENTRO_X, arriba - lugar.centro[1]]} />
 
         {fichas.map((f) => {
-          const [x, y] = lugar.sitios[f.lado][f.fila];
+          const [x, y] = fichaDe(lugar, f.lado, f.fila);
           return (
             <span
               key={f.familia}
@@ -188,8 +194,8 @@ export function Escena({
               className={css.ficha}
               style={
                 {
-                  left: enX(x + (f.lado === "izq" ? 0.02 : -0.02)),
-                  top: enY(y + 0.47),
+                  left: enX(x),
+                  top: enY(y),
                   "--i": asientos.find((a) => a.familia === f.familia)?.orden,
                 } as CSSProperties
               }
@@ -200,8 +206,17 @@ export function Escena({
           );
         })}
         {resto > 0 && (
-          <span className={`${css.ficha} ${css.resto}`} style={{ left: enX(fichas.length ? 0.1 : 0.28), top: enY(fichas.length ? 0.2 : 2.86) }}>
-            <span>y {resto} más</span>
+          <span
+            className={`${css.ficha} ${css.resto}`}
+            style={
+              lugar.banca
+                ? { left: enX(lugar.banca[0]), top: enY(lugar.banca[1]) }
+                : { left: enX(fichas.length ? 0.1 : 0.28), top: enY(fichas.length ? 0.2 : 2.86) }
+            }
+          >
+            <span>
+              y {resto} más{lugar.banca && " en la banca"}
+            </span>
           </span>
         )}
         {tu !== "nadie" && (
@@ -210,8 +225,8 @@ export function Escena({
             className={`${css.ficha} ${css.mia}`}
             style={
               tu === "sentado"
-                ? { left: enX(lugar.tu[0]), top: enY(lugar.tu[1] + 0.36) }
-                : { left: enX(0.2), top: enY(-0.16), translate: "0 -50%" }
+                ? { left: enX(fichaTuDe(lugar)[0]), top: enY(fichaTuDe(lugar)[1]) }
+                : { left: enX(esperaDe(lugar)[0]), top: enY(esperaDe(lugar)[1]), translate: "0 -50%" }
             }
           >
             <span>{{ libre: "Tu lugar", talvez: "Tal vez", sentado: "Tú" }[tu]}</span>
