@@ -7,6 +7,7 @@ import css from "./privacidad.module.css";
 /** Lo que dice la hoja. Si cambia, el README debe decir lo mismo. */
 export const AVISO = [
   ["Tu captura.", "La leemos una vez y la descartamos. No se guarda."],
+  ["Tu nota de voz.", "Gemini la pasa a texto y no se guarda."],
   [
     "Lo que guardamos.",
     "Los datos del evento y, de cada invitado, su nombre, su respuesta y cuántos van. No guardamos teléfonos.",

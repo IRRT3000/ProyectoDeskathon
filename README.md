@@ -7,24 +7,24 @@ Proyecto de Ian y Ricardo para el Deskathon 2026.
 <img src="pruebas/android-datos-reales.png" alt="EVENTO.AI en un celular Android" width="320">
 
 **Pruébalo:** https://evento-ai-eight.vercel.app
-Hoy enseña datos de ejemplo. Los datos reales se conectan en cuanto estén las llaves.
 
 ## Cómo funciona
 
-1. **Subes la captura** del chat (o pegas el texto).
+1. **Subes la captura** del chat, pegas el texto o grabas una nota de voz.
 2. **La app lee el plan**: qué van a hacer, cuándo, dónde y quién ya dijo que va.
 3. **Te pregunta solo lo que falta**, como la hora o la dirección. Nunca lo inventa.
 4. **Publicas y compartes el enlace.** Tus invitados confirman desde su celular y tú ves la lista en tu panel.
 
 ## Los agentes
 
-Cinco agentes hacen el trabajo, cada uno con una sola tarea. Todos usan Claude Sonnet 5.5 y, si falla, Gemini de respaldo (`lib/modelos.ts`). Cada paso queda anotado en una bitácora que se ve en la app.
+Seis agentes hacen el trabajo, cada uno con una sola tarea. Usan Claude Sonnet 5.5 y, si falla, Gemini de respaldo (`lib/modelos.ts`). La nota de voz la escucha Gemini, porque Claude no escucha audio. Cada paso queda anotado en una bitácora que se ve en la app.
 
 | Agente | Qué hace |
 |---|---|
-| **Extractor** | Lee la captura o el texto y saca el plan y los nombres de quienes ya dijeron que van |
+| **Voz** | Pasa a texto la nota de voz que grabas en el inicio |
+| **Extractor** | Lee la captura, el texto o la nota de voz y saca el plan y los nombres de quienes ya dijeron que van |
 | **Verificador** | Revisa que no falte fecha, hora ni lugar y arma hasta 3 preguntas. También revisa el diseño |
-| **Diseñador** | Elige colores, plantilla y textos de la página. Devuelve datos, nunca HTML |
+| **Diseñador** | Elige colores, plantilla, textos y la escena 3D de la página (asada, cumpleaños, posada, peda, partido o gala). Devuelve datos, nunca HTML |
 | **Anfitrión** | En el panel, entiende lo que pide quien organiza («Beto lleva el hielo», «cámbialo a las 8») y cambia el evento |
 | **Asistente** | En el panel, contesta quién va, quién falta y cuántos son |
 
@@ -33,6 +33,7 @@ Así se pasan el trabajo:
 ```mermaid
 flowchart TD
     A[Captura o texto] --> E[Extractor]
+    N[Nota de voz] --> VZ[Voz] --> E
     E --> V[Verificador]
     V -->|falta algo| P[Pregunta a quien organiza]
     P --> D[Diseñador]
@@ -52,7 +53,7 @@ Si la IA no contesta, el evento se publica igual con un diseño que ya estaba li
 
 - **No inventa fecha, hora ni lugar.** Si faltan, pregunta.
 - **Fechas de México.** «Hoy» se calcula con la hora de `America/Mexico_City`, aunque el servidor corra en otra zona. No acepta fechas que ya pasaron.
-- **Topes.** Hasta 30 eventos nuevos por hora y un límite de mensajes a la IA por evento. Textos de 20,000 caracteres como máximo y capturas de 4 MB.
+- **Topes.** Hasta 40 eventos nuevos por hora desde una misma conexión y 300 entre todos, y hasta 40 llamadas a la IA por evento. Textos de 20,000 caracteres como máximo, y capturas y notas de voz de 4 MB.
 - **Llaves solo en el servidor.** La página del invitado solo recibe datos públicos.
 - **Nombres con cuidado.** La invitación no enseña nombres de invitados. La única excepción: si quien organiza reparte qué lleva cada quien, se ve quién lleva qué.
 
@@ -61,8 +62,9 @@ Si la IA no contesta, el evento se publica igual con un diseño que ya estaba li
 La app lo explica en «Cómo cuidamos tus datos», abajo de los botones del inicio:
 
 - **Tu captura.** La leemos una vez y la descartamos. No se guarda.
+- **Tu nota de voz.** Gemini la pasa a texto y no se guarda.
 - **Lo que guardamos.** Los datos del evento y, de cada invitado, su nombre, su respuesta y cuántos van. No guardamos teléfonos.
-- **Quién más lo ve.** Claude (Anthropic) y, si falla, Gemini (Google). Quien tenga el enlace del panel ve la lista y puede cambiar el evento: compártelo solo con quien organiza contigo. La invitación pública no muestra nombres, salvo en «Quién lleva qué».
+- **Quién más lo ve.** Claude (Anthropic) y, si falla, Gemini (Google). Quien tenga tu enlace de panel ve la lista. La invitación pública no muestra nombres, salvo en «Quién lleva qué».
 - **El clima.** La invitación le pregunta el pronóstico a Open-Meteo con el nombre de la ciudad, nunca con la calle.
 - **Tú decides.** Sube chats de gente que no tenga problema con eso. Para borrar un evento, pídeselo a quien lo organizó.
 - **Es un proyecto de hackathon.** Úsalo con datos de ejemplo.
