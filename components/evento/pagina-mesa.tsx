@@ -306,7 +306,8 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
       </>
     );
   } else {
-    mesa = { gente: van, tu: sinLugar ? undefined : "libre" };
+    // Si ya pasó, no hay silla esperándote: ya no se puede apartar.
+    mesa = { gente: van, tu: sinLugar || yaPaso ? undefined : "libre" };
     invitar = !llave && !formulario;
     contenido = formulario ?? (
       <>
