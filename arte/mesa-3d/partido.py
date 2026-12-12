@@ -131,15 +131,15 @@ LUGARES = {
             ((1.02, 2.00), "espera", "balon", 0.0, False)],      # 10.o
 }
 # Sobre el pecho, no en la cara: a quien ve hacia ti se le pone mas abajo.
-# Fichas del panel en cuadrícula de 2 x 5: con k = 68 px/m miden hasta 1.28 x 0.47 m y no se enciman.
-FICHAS = {"izq": [(-0.44, 0.98), (-0.65, 1.46), (-0.65, 1.94), (-0.59, 0.5), (-0.65, 2.42)],
-          "der": [(0.64, 1.94), (0.85, 0.98), (0.64, 1.46), (0.7, 0.5), (0.85, 2.42)]}
+# Fichas del panel en cuadrícula de 2 x 5: con k = 68 px/m miden hasta 1.28 x 0.5 m y no se enciman.
+FICHAS = {"izq": [(-0.44, 1.0), (-0.65, 1.5), (-0.65, 2.0), (-0.59, 0.5), (-0.65, 2.5)],
+          "der": [(0.64, 2.0), (0.85, 1.0), (0.64, 1.5), (0.7, 0.5), (0.85, 2.5)]}
 TU_P = (-0.02, -0.25)                        # tus pies
 ESPERA = (0.40, -0.19)                       # el balon que te espera, en la orilla
 PIE = (0.16, -0.255)                         # y donde se queda, a tu pie derecho
 FICHA_ESPERA = (0.22, -0.02)                 # «Tu lugar» y «Tal vez»: orilla izquierda, encima del balon
 BANCA_P = (0.85, 2.72)                       # la banca, atras de la meta; «y N mas en la banca» va junto
-FICHA_BANCA = (0.45, 2.9)
+FICHA_BANCA = (0.45, 2.93)
 def ver(s):
     """Hacia donde voltea el cuerpo de alguien en s (pies en pantalla)."""
     p = suelo(*s[0])

@@ -37,10 +37,10 @@ test("en la mesa todo queda donde estaba", () => {
 
 /**
  * Los nombres propios solo salen en el panel. Con su k más chica (68 px/m) una ficha mide hasta
- * 1.28 m de ancho y, con «sin confirmar» y la palomita encima, 0.47 m de alto.
+ * 1.28 m de ancho y, con «sin confirmar» y la palomita encima, 0.5 m de alto.
  */
 function seEnciman(a: readonly number[], b: readonly number[]) {
-  return Math.abs(a[0] - b[0]) < 1.28 && Math.abs(a[1] - b[1]) < 0.47;
+  return Math.abs(a[0] - b[0]) < 1.28 && Math.abs(a[1] - b[1]) < 0.495;
 }
 
 test("en las escenas con nombres propios, ningún nombre tapa a otro y todos caben a 320 px", () => {
