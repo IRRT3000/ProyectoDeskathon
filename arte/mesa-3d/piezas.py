@@ -168,8 +168,11 @@ GENTE = {  # pelo, piel, ropa
 }
 CHICOS = {"colitas", "nino"}
 
-def persona(variante, ropa, rayas=None, traje=False, mira=(0, 0)):
-    """mira: giro y levantada de la cabeza, en radianes."""
+def persona(variante, ropa, rayas=None, traje=False, mira=(0, 0), botella=0, trago="cheve", ala=1.0):
+    """mira: giro y levantada de la cabeza, en radianes.
+    botella: 0 para comer en la mesa; 1 o -1 es la mano (x local) que detiene la cheve, sin mesa:
+    los brazos bajan a las rodillas y se asoman las piernas completas. trago: "cheve" o "michelada".
+    ala: radio del ala del sombrero, en fraccion del normal (en la rueda se achica para no tapar al de atras)."""
     tipo, pelo, tono = GENTE[variante]; o = []
     piel = mat(PIEL[tono], rug=0.48, sss=0.12); tela = mat(ropa, rug=0.85, bump=0.12, escala=180, rayas=rayas)
     mp = mat(pelo, rug=0.42, bump=0.16, escala=70)
@@ -179,6 +182,8 @@ def persona(variante, ropa, rayas=None, traje=False, mira=(0, 0)):
     largo = traje
     for s in (-1, 1):
         hombro, codo, mano = (s * 0.165, 0.0, 0.90), (s * 0.275, 0.10, 0.755), (s * 0.15, 0.375, 0.785)
+        if botella:   # sin mesa: el codo baja y la mano descansa sobre la rodilla
+            codo, mano = ((s * 0.235, 0.0, 0.71), (s * 0.165, 0.255, 0.595)) if s == botella else ((s * 0.23, 0.05, 0.69), (s * 0.12, 0.22, 0.615))   # la de la cheve, codo doblado y la mano junto a la rodilla
         t += tramo(hombro, codo, 0.072, 0.061)
         if largo: t += tramo(codo, Vector(codo).lerp(Vector(mano), 0.86), 0.06, 0.047)
         o.append(masa(tramo(codo, mano, 0.046, 0.036) + [(mano[0], mano[1] + 0.02, mano[2], 0.046, 0.95, 1.2, 0.72), (mano[0] - s * 0.035, mano[1] + 0.015, mano[2] + 0.005, 0.02, 1, 1.5, 1)], piel, 0.009, 4))
@@ -189,6 +194,13 @@ def persona(variante, ropa, rayas=None, traje=False, mira=(0, 0)):
     # piernas, solo lo que se asoma antes del mantel
     pant = mat("#2F3E57" if not traje else "#23262E", 0.9, bump=0.1, escala=200)
     o.append(masa(tramo((-0.09, -0.03, 0.515), (-0.1, 0.25, 0.515), 0.085, 0.07) + tramo((0.09, -0.03, 0.515), (0.1, 0.25, 0.515), 0.085, 0.07), pant, 0.014, 5))
+    if botella:   # sin mesa se ven las espinillas, los tenis y lo que trae en la mano
+        o.append(masa(sum((tramo((s * 0.1, 0.26, 0.49), (s * 0.115, 0.31, 0.09), 0.066, 0.046) for s in (-1, 1)), []), pant, 0.012, 4))
+        o.append(masa([(s * 0.115, 0.345, 0.04, 0.05, 0.95, 1.75, 0.75) for s in (-1, 1)], mat("#26262A" if ropa != "#1F2A3C" else "#E9E4DA", 0.6), 0.01, 3))
+        x, y, z = botella * 0.135, 0.275, 0.548   # el vaso o la cheve, apoyado en la rodilla y agarrado por un lado
+        if variante in CHICOS: o.append(grupo(vaso("#F28C1E", 0.1, False), (x, y, z)))   # los chicos con refresco
+        elif trago == "michelada": o.append(grupo(vaso_chile("#8E2F16"), (x, y, z)))
+        else: o.append(grupo(cheve(0.215), (x, y, z)))
     # cabeza
     n0 = len(o)
     c = Vector((0, 0.025, cz))
@@ -245,7 +257,8 @@ def persona(variante, ropa, rayas=None, traje=False, mira=(0, 0)):
     elif tipo == "sombrero":
         o.append(masa([(0, c.y - 0.03, cz - 0.02, R * 1.02)], mp, 0.0095, 2))
         paja = mat("#E2BE78", 0.8, bump=0.5, escala=110)
-        s = torno([(0.001, 0.15), (0.07, 0.15), (0.108, 0.135), (0.13, 0.09), (0.142, 0.02), (0.15, 0.004), (0.22, 0.0), (0.285, 0.022), (0.305, 0.05), (0.30, 0.055), (0.28, 0.034), (0.22, 0.012), (0.15, 0.016)], paja)
+        k = (0.305 * ala - 0.15) / 0.155   # solo el ala, la copa queda igual
+        s = torno([(0.15 + (r - 0.15) * k if r > 0.15 else r, z) for r, z in [(0.001, 0.15), (0.07, 0.15), (0.108, 0.135), (0.13, 0.09), (0.142, 0.02), (0.15, 0.004), (0.22, 0.0), (0.285, 0.022), (0.305, 0.05), (0.30, 0.055), (0.28, 0.034), (0.22, 0.012), (0.15, 0.016)]], paja)
         s.location = (0, c.y - 0.062, cz + 0.085); s.rotation_euler = (0.50, 0, 0); o.append(s)
         b = torno([(0.139, 0.012), (0.148, 0.014), (0.142, 0.05), (0.133, 0.052)], mat("#A8322B", 0.7)); b.location = s.location; b.rotation_euler = s.rotation_euler; o.append(b)
     Rm = Matrix.Rotation(mira[0], 4, "Z") @ Matrix.Rotation(mira[1], 4, "X"); piv = Vector((0, -0.01, cz - 0.13))
@@ -418,3 +431,107 @@ def ponche():
         o.append(bola((q * math.cos(a), q * math.sin(a), .149), r.uniform(.012, .021), mat(r.choice(["#F0A43A", "#E9C46A", "#C8442E", "#F3D9A0", "#D97A2B"]), .3, coat=.5), (1, 1, .5), (0, 0, a), 14))
     o.append(tubo([(.03, .02, .15), (.12, .09, .2), (.2, .15, .25)], .008, mat("#7A4A28", .6)))
     return o
+
+
+# ---------- la peda en la cochera ----------
+def lamina(ancho=1.45, alto=2.0, color="#D8D2C4"):
+    """Hoja de porton de lamina acanalada con su marco. Va de x=0 a x=ancho, de frente hacia -Y."""
+    bm = bmesh.new(); n = int(ancho / 0.008); filas = []
+    for k in range(2):
+        z = 0.04 + k * (alto - 0.08); fila = []
+        for i in range(n + 1):
+            x = i * ancho / n; s = math.sin(x * TAU / 0.076); y = 0.011 * max(-1, min(1, s * 1.6))
+            fila.append(bm.verts.new((x, y, z)))
+        filas.append(fila)
+    for i in range(n): bm.faces.new((filas[0][i], filas[0][i + 1], filas[1][i + 1], filas[1][i]))
+    m = mat(color, 0.45, bump=0.25, escala=25, metal=0.35); o = [obj(bm, "lamina", m, True)]
+    marco = mat("#3B3E40", 0.5, metal=0.5)
+    for p, d in (((ancho / 2, 0, 0.02), (ancho, 0.04, 0.04)), ((ancho / 2, 0, alto - 0.02), (ancho, 0.04, 0.04)), ((0.02, 0, alto / 2), (0.04, 0.04, alto)), ((ancho - 0.02, 0, alto / 2), (0.04, 0.04, alto)), ((ancho / 2, 0, alto * 0.48), (ancho, 0.035, 0.035))):
+        o.append(caja(p, d, marco, 0.004))
+    o.append(caja((ancho - 0.09, -0.03, alto * 0.48), (0.03, 0.05, 0.16), mat("#9A9C9C", 0.3, metal=0.9), 0.004))   # pasador
+    return o
+
+def hielera(color="#2A5FCC", tapa="#3576E6", asa="#F2EEE6", semilla=5, tapa_en=None):
+    """Hielera grande y abierta, con hielo y cheves sin etiqueta. Frente hacia -Y; la tapa queda parada atras,
+    o, con tapa_en=(x, y, giro), tirada en el piso boca arriba en ese punto (relativo a la hielera)."""
+    L, W, H = 0.74, 0.48, 0.42; c = mat(color, 0.35, coat=0.35); t = mat(tapa, 0.4, coat=0.3); b = mat(asa, 0.4, coat=0.3)
+    forro = mat("#A9B8C2", 0.55, bump=0.15, escala=40); r = random.Random(semilla); g = 0.035
+    o = [caja((0, 0, (H - 0.05) / 2), (L, W, H - 0.05), c, 0.035)]
+    for p, d in (((0, -W / 2 + g / 2, H - 0.03), (L, g, 0.06)), ((0, W / 2 - g / 2, H - 0.03), (L, g, 0.06)), ((-L / 2 + g / 2, 0, H - 0.03), (g, W, 0.06)), ((L / 2 - g / 2, 0, H - 0.03), (g, W, 0.06))):
+        o.append(caja(p, d, b, 0.01))   # orilla blanca de la boca
+    o.append(caja((0, 0, H - 0.07), (L - 2 * g, W - 2 * g, 0.01), forro, 0))
+    o.append(caja((0, -W / 2 - 0.004, H * 0.40), (L * 0.84, 0.01, 0.022), b, 0.004))   # raya blanca al frente
+    for s in (-1, 1): o.append(caja((s * (L / 2 + 0.014), 0, H * 0.66), (0.04, W * 0.5, 0.05), b, 0.012))   # asas
+    # la tapa, abierta y recargada hacia atras, con costillas para que se lea como tapa
+    adentro = mat("#1F4796", 0.5, coat=0.2)   # el forro de la tapa, azul oscuro: claro y liso parecia una pantalla
+    tp = [caja((0, -(W + 0.02) / 2, 0.03), (L + 0.02, W + 0.02, 0.06), t, 0.025), caja((0, -(W + 0.02) / 2, -0.002), (L - 0.08, W - 0.08, 0.008), adentro, 0.003)]
+    for yy in (-0.13, -0.25, -0.37): tp.append(caja((0, yy, -0.009), (L - 0.16, 0.026, 0.012), t, 0.005))   # costillas
+    tp.append(tubo([(-0.14, -(W + 0.02) / 2, 0.062), (0, -(W + 0.02) / 2, 0.085), (0.14, -(W + 0.02) / 2, 0.062)], 0.012, b))
+    if tapa_en: tg = grupo(tp, (tapa_en[0], tapa_en[1], 0.006), tapa_en[2])
+    else: tg = grupo(tp, (0, W / 2 + 0.01, H)); tg.rotation_euler = (-math.radians(97), 0, 0)
+    o.append(tg)
+    hielo = mat("#E4F3FA", 0.12, coat=0.7)
+    for i in range(260):
+        x, y = r.uniform(-L / 2 + 0.05, L / 2 - 0.05), r.uniform(-W / 2 + 0.05, W / 2 - 0.05)
+        o.append(caja((x, y, H - 0.05 + r.uniform(0, 0.04)), (0.026, 0.024, 0.02), hielo, 0.006, (r.uniform(-.5, .5), r.uniform(-.5, .5), r.uniform(0, 6))))
+    for i, (x, y) in enumerate([(-0.25, -0.1), (-0.12, 0.08), (0.0, -0.09), (0.13, 0.07), (0.26, -0.07), (-0.24, 0.12), (0.06, 0.13), (0.2, 0.14), (-0.06, -0.14), (0.27, 0.12), (-0.1, 0.0)]):
+        e = grupo(cheve(tapa=r.choice(["#D9B44A", "#C9CDD1", "#D9B44A"])), (x, y, H - 0.15 + r.uniform(0, 0.04)))
+        a = r.uniform(0, 6); e.rotation_euler = (0.38 * math.sin(a), 0.38 * math.cos(a), r.random() * 6); o.append(e)
+    return o
+
+def bocina(color="#1C1D20"):
+    """Bocina de fiesta, de pie. Frente hacia -Y."""
+    W, D, H = 0.38, 0.30, 0.62; c = mat(color, 0.55, bump=0.2, escala=120); o = [caja((0, 0, H / 2), (W, D, H), c, 0.03)]
+    cono = mat("#2B2D31", 0.7, bump=0.3, escala=200)
+    for z, r in ((0.22, 0.15), (0.49, 0.06)):
+        aro = mat("#F29A2E", 0.35, emite=1.5) if r > .1 else mat("#55585E", 0.4, metal=.6)
+        d = torno([(0.001, 0.012), (r * 0.25, 0.008), (r * 0.9, 0.0), (r, 0.0), (r, -0.004), (0.001, -0.004)], cono); d.rotation_euler = (math.pi / 2, 0, 0); d.location = (0, -D / 2 - 0.002, z); o.append(d)
+        o.append(tubo([(r * 1.02 * math.cos(a), -D / 2 - 0.006, z + r * 1.02 * math.sin(a)) for a in [i * TAU / 24 for i in range(24)]], 0.008, aro, True))
+    o.append(caja((0, 0, H + 0.012), (0.2, 0.05, 0.025), mat("#3A3C40", 0.5), 0.008))   # asa
+    return o
+
+def cheve(alto=0.23, tapa="#D9B44A"):
+    """Botella de cerveza sin etiqueta, ambar."""
+    v = mat("#9A5A0C", 0.05, coat=1.0, trans=0.7)
+    o = [torno([(0.001, 0), (0.029, 0), (0.031, 0.006), (0.031, alto * 0.55), (0.024, alto * 0.66), (0.0125, alto * 0.75), (0.012, alto * 0.95), (0.0135, alto * 0.965), (0.001, alto * 0.965)], v, 32)]
+    o.append(torno([(0.001, alto * 0.965), (0.0145, alto * 0.962), (0.0148, alto * 0.985), (0.012, alto), (0.001, alto)], mat(tapa, 0.3, metal=0.85), 24))
+    return o
+
+def cacahuates(r=0.085, semilla=9):
+    o = [torno([(0.001, 0.002), (r * .6, 0.002), (r, 0.042), (r * .96, 0.044), (r * .58, 0.01), (0.001, 0.01)], mat("#B5502E", .55, bump=.3, escala=60, coat=.3))]
+    rnd = random.Random(semilla)
+    for i in range(46):
+        a, q = rnd.uniform(0, TAU), rnd.uniform(0, r * .75)
+        o.append(bola((q * math.cos(a), q * math.sin(a), 0.028 + (r * .75 - q) * .3), 0.0085, mat(rnd.choice(["#C98E4E", "#B8743A", "#8E3B22", "#D9A766"]), .5, bump=.3), (1.45, 1, .85), (0, 0, a), 10))
+    return o
+
+def vaso_chile(color="#C46A1C"):
+    """Vaso con escarchado de chile en la orilla."""
+    o = vaso(color, 0.11); r = 0.0405; chile = mat("#B3261E", 0.85, bump=0.8, escala=400)
+    o.append(tubo([(r * math.cos(a), r * math.sin(a), 0.104) for a in [i * TAU / 24 for i in range(24)]], 0.0065, chile, True))
+    o.append(grupo(limon(), (0.03, 0.022, 0.095), 0.6, 0.75))
+    return o
+
+def botana(semilla=0):
+    """Totopos y cacahuates sueltos para el plato."""
+    rnd = random.Random(semilla); o = []
+    for i in range(6):
+        bm = bmesh.new(); v = [bm.verts.new((0.032 * math.cos(a), 0.032 * math.sin(a), 0.003 * math.sin(3 * a))) for a in (0, TAU / 3, 2 * TAU / 3)]; bm.faces.new(v)
+        x = obj(bm, "t", mat(rnd.choice(["#F0B945", "#E5A233", "#F6C75C"]), .6, bump=.3)); a, q = rnd.uniform(0, TAU), rnd.uniform(0, .05); x.location = (q * math.cos(a) - 0.015, q * math.sin(a), 0.014 + i * 0.003); x.rotation_euler = (rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), rnd.uniform(0, TAU))
+        m = x.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.004; o.append(x)
+    for i in range(10):
+        a, q = rnd.uniform(0, TAU), rnd.uniform(0, .03); o.append(bola((0.045 + q * math.cos(a), -0.03 + q * math.sin(a), 0.016), 0.0085, mat(rnd.choice(["#C98E4E", "#8E3B22", "#D9A766"]), .5, bump=.3), (1.45, 1, .85), (0, 0, a), 10))
+    return o
+
+def foco_pelon(cable=1.4):
+    """Foco sin pantalla colgado de su cable."""
+    return [bola((0, 0, 0), .04, mat("#FFD58A", .2, emite=9), (1, 1, 1.2)), torno([(0.001, .085), (.018, .085), (.02, .05), (.015, .045), (.001, .045)], mat("#2A2A2A", .5)), tubo([(0, 0, .085), (0, 0, .085 + cable)], .005, mat("#1A1A1A", .6))]
+
+def corcholata(color="#D9B44A", rug=0.3):
+    """Corcholata ancha y plana, con 21 picos en la orilla y un poco ladeada."""
+    o = torno([(0.001, 0.004), (0.0135, 0.004), (0.016, 0.0025), (0.016, 0), (0.0145, 0), (0.0145, 0.0025), (0.001, 0.0025)], mat(color, rug, metal=0.85), 84)
+    for v in o.data.vertices:
+        r = math.hypot(v.co.x, v.co.y)
+        if r > 0.014: f = 1 + 0.09 * math.cos(21 * math.atan2(v.co.y, v.co.x)); v.co.x *= f; v.co.y *= f
+    o.location = (0, 0, 0.0015); o.rotation_euler = (0.14, 0.05, 0)
+    return [o]

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { acomodar, type Ambiente, type Comida, type Asiento, type Familia } from "./acomodo";
 import { Luz } from "./luz";
+import { lugarDe } from "./lugar";
 import medidas from "./medidas.json";
 import css from "./escena.module.css";
 
@@ -71,6 +72,7 @@ export function Escena({
   const abajo = tu === "nadie" ? 0.02 : -0.31;
 
   const piezas: Medidas = medidas.piezas[ambiente];
+  const lugar = lugarDe(ambiente);
   const carpeta = `/mesa/${ambiente}`;
   const caja = (pieza: string, [x, y]: Punto): CSSProperties => {
     const [dx, dy, w, h] = piezas[pieza];
@@ -133,19 +135,19 @@ export function Escena({
         {asientos.map((a) =>
           foto(
             `plato-${a.lado}${comida}`,
-            medidas.platos[a.lado][a.fila],
+            lugar.platos[a.lado][a.fila],
             `${css.plato} ${llega(a.orden)}`,
             { "--i": turno(a.orden) } as CSSProperties,
             senas(a, "plato"),
           ),
         )}
-        {tu === "libre" && foto("plato-tu-vacio", medidas.platoTu)}
-        {tu === "sentado" && foto(`plato-tu${comida}`, medidas.platoTu, css.miPlato)}
+        {tu === "libre" && foto("plato-tu-vacio", lugar.platoTu)}
+        {tu === "sentado" && foto(`plato-tu${comida}`, lugar.platoTu, css.miPlato)}
 
         {asientos.map((a) =>
           foto(
             `p-${a.personaje}-${a.lado}`,
-            medidas.sitios[a.lado][a.fila],
+            lugar.sitios[a.lado][a.fila],
             `${css.persona} ${llega(a.orden)}`,
             {
               "--i": turno(a.orden),
@@ -157,28 +159,28 @@ export function Escena({
           ),
         )}
 
-        {esperandote && foto("silla", medidas.tu, css.silla)}
+        {esperandote && foto("silla", lugar.tu, css.silla)}
         {(porSentarte || celebra) && (
           <div
             className={css.giro}
             style={{
-              ...caja("silla", medidas.tu),
+              ...caja("silla", lugar.tu),
               backgroundImage: `url(${carpeta}/silla-giro.webp)`,
               backgroundSize: `${CUADROS * 100}% 100%`,
             }}
           />
         )}
-        {tu === "sentado" && foto("tu", medidas.tu, css.tu)}
+        {tu === "sentado" && foto("tu", lugar.tu, css.tu)}
         {/* Se piden desde antes para que no aparezcan a medias al tocar el botón. */}
         {porSentarte &&
           [`plato-tu${comida}`, "tu"].map((p) => (
             <img key={p} src={`${carpeta}/${p}.webp`} alt="" loading="eager" className={css.previa} />
           ))}
 
-        <Luz ambiente={ambiente} humo={!comida} centro={[medidas.centro[0] - CENTRO_X, arriba - medidas.centro[1]]} />
+        <Luz ambiente={ambiente} humo={!comida} centro={[lugar.centro[0] - CENTRO_X, arriba - lugar.centro[1]]} />
 
         {fichas.map((f) => {
-          const [x, y] = medidas.sitios[f.lado][f.fila];
+          const [x, y] = lugar.sitios[f.lado][f.fila];
           return (
             <span
               key={f.familia}
@@ -208,7 +210,7 @@ export function Escena({
             className={`${css.ficha} ${css.mia}`}
             style={
               tu === "sentado"
-                ? { left: enX(medidas.tu[0]), top: enY(medidas.tu[1] + 0.36) }
+                ? { left: enX(lugar.tu[0]), top: enY(lugar.tu[1] + 0.36) }
                 : { left: enX(0.2), top: enY(-0.16), translate: "0 -50%" }
             }
           >
