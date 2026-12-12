@@ -3,6 +3,41 @@ import { eventoPublicoFalso } from "@/lib/datos-falsos";
 import { obtenerEventoPorSlug } from "@/lib/db";
 import type { PublicEvent } from "@/lib/schema";
 
+/** La peda y la reta, que se repiten llenas y cerradas. */
+const pedaDePrueba: PublicEvent = {
+  ...eventoPublicoFalso,
+  title: "Unas cheves el viernes",
+  time: "21:00",
+  description: "Nos juntamos a platicar con unas cheves y botanas.",
+  bring_items: ["Hielo", "Botanas"],
+  attending: 4,
+  design: {
+    ...eventoPublicoFalso.design,
+    template: "casual",
+    emoji: "🍻",
+    headline: "Se armó la reunión",
+    tagline: "Unas cheves y botanas con el grupo.",
+    escena: "peda",
+  },
+};
+
+const partidoDePrueba: PublicEvent = {
+  ...eventoPublicoFalso,
+  title: "La reta del sábado",
+  time: "17:00",
+  description: "Cascarita en la cancha de siempre. Traigan agua.",
+  bring_items: ["Agua", "Petos"],
+  attending: 3,
+  design: {
+    ...eventoPublicoFalso.design,
+    template: "casual",
+    emoji: "⚽",
+    headline: "Se arma la reta",
+    tagline: "Aparta tu lugar y nos vemos en la cancha.",
+    escena: "partido",
+  },
+};
+
 /** Casos para revisar el diseño. Solo salen con los datos de ejemplo. */
 const PRUEBAS: Record<string, PublicEvent> = {
   // Colores claros y poco contraste, título largo, hora de fin, más de 10 personas.
@@ -94,22 +129,17 @@ const PRUEBAS: Record<string, PublicEvent> = {
     },
   },
   // La peda todavía no tiene mesa propia: sale como antes.
-  "prueba-peda": {
+  "prueba-peda": pedaDePrueba,
+  "prueba-partido": partidoDePrueba,
+  "prueba-partido-lleno": {
     ...eventoPublicoFalso,
-    title: "Unas cheves el viernes",
-    time: "21:00",
-    description: "Nos juntamos a platicar con unas cheves y botanas.",
-    bring_items: ["Hielo", "Botanas"],
-    attending: 4,
-    design: {
-      ...eventoPublicoFalso.design,
-      template: "casual",
-      emoji: "🍻",
-      headline: "Se armó la reunión",
-      tagline: "Unas cheves y botanas con el grupo.",
-      escena: "peda",
-    },
+    title: "Fut 7 con los del trabajo",
+    attending: 20,
+    design: { ...eventoPublicoFalso.design, template: "casual", emoji: "⚽", escena: "partido" },
   },
+  "prueba-peda-llena": { ...pedaDePrueba, attending: 20, full: true },
+  "prueba-peda-cerrada": { ...pedaDePrueba, rsvp_open: false },
+  "prueba-partido-cerrado": { ...partidoDePrueba, rsvp_open: false },
   "prueba-llena": { ...eventoPublicoFalso, attending: 20, full: true },
   "prueba-cerrada": { ...eventoPublicoFalso, rsvp_open: false },
 };

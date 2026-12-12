@@ -23,6 +23,13 @@
   --filtro: invert(1) hue-rotate(180deg) saturate(0.7) brightness(1.05);
 }
 
+[data-ambiente="partido"] .llegar {
+  --bajo: #1b3a25;
+  --sombra: #0000004d;
+  --mezcla: screen;
+  --filtro: invert(1) hue-rotate(180deg) saturate(0.7) brightness(1.05);
+}
+
 [data-ambiente="gala"] .llegar {
   --bajo: #f6eddb;
   --sombra: #33201a33;
@@ -58,8 +65,9 @@
   content: "";
 }
 
-/* La orilla del papel, la misma de la hoja: ondas de día, filo dorado en gala, recta de noche y en la peda. */
-main:not([data-ambiente="noche"], [data-ambiente="gala"], [data-ambiente="peda"]) .llegar a:not(:last-child)::before {
+/* La orilla del papel, la misma de la hoja: ondas de día, filo dorado en gala, raya de cal en la cancha,
+   recta de noche y en la peda. */
+main:not([data-ambiente="noche"], [data-ambiente="gala"], [data-ambiente="peda"], [data-ambiente="partido"]) .llegar a:not(:last-child)::before {
   position: absolute;
   top: calc(100% - 1px);
   right: 0;
@@ -78,6 +86,21 @@ main:not([data-ambiente="noche"], [data-ambiente="gala"], [data-ambiente="peda"]
   height: 1px;
   background: #c79a4b;
   content: "";
+}
+
+[data-ambiente="partido"] .llegar a:not(:last-child)::before {
+  position: absolute;
+  right: 0;
+  bottom: 5px;
+  left: 0;
+  height: 4px;
+  background: #e9e4d3;
+  content: "";
+  mask-composite: intersect;
+  mask-image:
+    repeating-linear-gradient(90deg, #000 0 17px, #0009 17px 19px, #000 19px 31px, #0005 31px 34px),
+    repeating-linear-gradient(90deg, #000 0 29px, #0007 29px 33px, #000 33px 47px, #000a 47px 49px);
+  opacity: 0.85;
 }
 
 /* En px a propósito: desde 200 px de alto, Google agrega controles y la foto de satélite.

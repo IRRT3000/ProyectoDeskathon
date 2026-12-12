@@ -52,6 +52,21 @@
   color-scheme: dark;
 }
 
+/* La reta: la cancha del barrio al atardecer, con los petos naranjas. */
+.pagina[data-ambiente="partido"] {
+  --piso: #4a5729;
+  --hoja: #13301d;
+  --tinta: #f4f1e8;
+  --suave: #bfd6b6;
+  --boton: #ff6a1f;
+  --canto: #b3430c;
+  --sobre-boton: #1a1206;
+  --linea: #2a5134;
+  --borde: #7fa383;
+  --aviso: #ffb3c1;
+  color-scheme: dark;
+}
+
 .pagina[data-ambiente="gala"] {
   --piso: #563828;
   --hoja: #fbf6ec;
@@ -83,7 +98,7 @@
 }
 
 /* La orilla de la hoja: ondas como de mantel, o un filo dorado. */
-.pagina:not([data-ambiente="noche"], [data-ambiente="gala"], [data-ambiente="peda"]) .hoja::before {
+.pagina:not([data-ambiente="noche"], [data-ambiente="gala"], [data-ambiente="peda"], [data-ambiente="partido"]) .hoja::before {
   position: absolute;
   right: 0;
   bottom: calc(100% - 1px);
@@ -102,6 +117,22 @@
   height: 1px;
   background: #c79a4b;
   content: "";
+}
+
+/* En la cancha, una raya de cal gastada: blanca a ratos, como pintada sobre el pasto. */
+.pagina[data-ambiente="partido"] .hoja::before {
+  position: absolute;
+  top: 7px;
+  right: 0;
+  left: 0;
+  height: 5px;
+  background: #e9e4d3;
+  content: "";
+  mask-composite: intersect;
+  mask-image:
+    repeating-linear-gradient(90deg, #000 0 17px, #0009 17px 19px, #000 19px 31px, #0005 31px 34px),
+    repeating-linear-gradient(90deg, #000 0 29px, #0007 29px 33px, #000 33px 47px, #000a 47px 49px);
+  opacity: 0.85;
 }
 
 .columna {

@@ -140,6 +140,7 @@ function crear(token: string): Falso | null {
     design: { ...eventoFalso.design!, template, emoji },
   });
   const karla = [{ nombre: "Karla", alos: 4 }];
+  const cancha = { ...eventoFalso, design: { ...eventoFalso.design!, template: "casual" as const, emoji: "⚽", escena: "partido" as const } };
   if (token === TOKEN) return con({}, [{ nombre: "Karla", alos: 12 }]);
   const casos: Record<string, () => Falso> = {
     "prueba-quieta": () => con(),
@@ -159,6 +160,18 @@ function crear(token: string): Falso | null {
         karla,
       ),
     "prueba-cumple": () => con({ event: estilo("fiesta", "🎂") }, karla),
+    "prueba-partido": () =>
+      con({ event: { ...cancha, title: "La reta del sábado" } }, karla),
+    "prueba-partido-lleno": () =>
+      con({
+        event: { ...cancha, title: "Fut 7 con los del trabajo" },
+        guests: gente(
+          ...["Ana", "Maximiliano", "Memo", "Guadalupe", "Toño", "Fer", "Paco", "Lety", "Raúl", "Vero", "Pilar", "Chuy"].map(
+            (n, i): [string, "si", number, "chat" | "web"] => [n, "si", 1, i % 3 ? "web" : "chat"],
+          ),
+          ["Sofi", "talvez", 1, "chat"],
+        ),
+      }),
     "prueba-gala": () => con({ event: estilo("elegante", "💍") }, karla),
     "prueba-vacio": () => con({ guests: [] }),
     "prueba-nadie": () => con({ guests: invitadosFalsos.slice(0, 6).map((g) => ({ ...g, source: "chat" })) }),

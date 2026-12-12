@@ -403,7 +403,7 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
               ? "100svh - 22rem"
               : "100svh - 19rem"
         }
-        etiqueta={describir(mesa.gente as number, mesa.tu)}
+        etiqueta={describir(mesa.gente as number, mesa.tu, fiesta.ambiente === "partido")}
       />
       <div ref={hoja} className={base.hoja}>
         <div className={base.columna}>
@@ -484,7 +484,14 @@ function useCabe(
   }, [activo, hoja, cabeza, barra]);
 }
 
-function describir(gente: number, tu: ComponentProps<typeof Escena>["tu"]): string {
+function describir(gente: number, tu: ComponentProps<typeof Escena>["tu"], cancha = false): string {
+  if (cancha) {
+    const jugando = gente ? `Una cancha con ${gente === 1 ? "1 persona" : `${gente} personas`} jugando` : "Una cancha vacía";
+    if (tu === "sentado") return `${jugando} y tú, saludando`;
+    if (tu === "talvez") return `${jugando} y tu balón, en tal vez`;
+    if (tu === "libre") return `${jugando} y un balón que te espera: tu lugar`;
+    return jugando;
+  }
   const mesa = `Una mesa con ${gente === 1 ? "1 persona" : `${gente || "ninguna"} persona${gente ? "s" : ""}`}`;
   if (tu === "sentado") return `${mesa} y tú, en tu lugar`;
   if (tu === "talvez") return `${mesa} y tu silla, en tal vez`;

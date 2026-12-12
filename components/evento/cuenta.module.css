@@ -32,6 +32,11 @@
   color: var(--boton);
 }
 
+/* En la hoja verde, el naranja del botón como letra no alcanza a leerse: uno más claro. */
+[data-ambiente="partido"] .ficha[data-tipo="hoy"] {
+  color: #ff8a4c;
+}
+
 .ficha[data-tipo="paso"] {
   border-style: dashed;
   background: none;
@@ -107,7 +112,9 @@
 [data-ambiente="noche"] .clima[data-lluvia],
 [data-ambiente="noche"] .aviso,
 [data-ambiente="peda"] .clima[data-lluvia],
-[data-ambiente="peda"] .aviso {
+[data-ambiente="peda"] .aviso,
+[data-ambiente="partido"] .clima[data-lluvia],
+[data-ambiente="partido"] .aviso {
   color: #b9cbff;
 }
 
