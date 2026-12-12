@@ -1,6 +1,6 @@
 # final-3: ronda 7 de usuarios simulados
 
-**Estado:** En fila. Ian la pidió el viernes a las 7:30 p.m.; falta que apruebe esta hoja
+**Estado:** Aprobada por Ian el viernes 11 en la noche. En fila
 **Responsable:** Sesión «funciones para Deskathon», con el mismo método de las rondas 1 a 6 ([noche.md](noche.md))
 
 ## Qué hace

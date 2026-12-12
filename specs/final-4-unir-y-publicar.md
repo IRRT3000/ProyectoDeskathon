@@ -1,6 +1,6 @@
 # final-4: unir todo, publicar y avisar que se puede grabar
 
-**Estado:** Por aprobar
+**Estado:** Aprobada por Ian el viernes 11 en la noche
 **Responsable:** Orquestador. Ian da el «Sí, únela»
 
 ## Qué hace

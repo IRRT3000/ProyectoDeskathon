@@ -1,6 +1,6 @@
 # final-1: revisión de código, qué puede fallar
 
-**Estado:** En curso. Ian la pidió el viernes a las 7:30 p.m.; falta que apruebe esta hoja
+**Estado:** Aprobada por Ian el viernes 11 en la noche. En curso
 **Responsable:** Orquestador (revisor Opus que no programó nada de esto)
 
 ## Qué hace

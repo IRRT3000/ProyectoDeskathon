@@ -1,6 +1,6 @@
 # Noche final: del viernes 11 al sábado 12 de diciembre
 
-**Estado:** Por aprobar
+**Estado:** Aprobada por Ian el viernes 11 en la noche
 **Responsable:** Ian (decide y aprueba), el orquestador (coordina), Ricardo (backend)
 
 ## Meta

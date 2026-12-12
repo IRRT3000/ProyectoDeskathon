@@ -1,6 +1,6 @@
 # final-5: pulido el resto de la noche
 
-**Estado:** Por aprobar
+**Estado:** Aprobada por Ian el viernes 11 en la noche
 **Responsable:** Orquestador, de las 2:00 a las 8:00 a.m.
 
 ## Qué hace
