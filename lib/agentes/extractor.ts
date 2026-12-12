@@ -72,6 +72,7 @@ Reglas estrictas:
 5. Descripción (description): solo si el chat da algo más que los invitados deban saber y que no quepa en el título, lugar o qué llevar (por ejemplo cómo ir vestido o cómo llegar). Escríbela en una o dos frases, como la diría alguien del grupo, sin inventar. Los invitados la van a leer: no copies teléfonos, quejas, chismes ni secretos ("no le digan a mi mamá"). Si no hay nada que agregar, null.
 6. Cuándo (when):
    - Si proponen varias fechas u horas y luego cambian o acuerdan otra, extrae únicamente la propuesta final acordada.
+   - Si dicen dos horas distintas y nadie aclara cuál queda (por ejemplo "es a las 2" y "la abuela dijo que a las 4"), NO escojas una: time = null y time_assumed = false, para que se le pregunte al organizador. Lo mismo con dos fechas distintas sin acuerdo: day, month, weekday y days_from_today en null.
    - literal: copia exacta de cómo se mencionó la fecha/hora ganadora (por ejemplo: "el sábado 19 a las 5").
    - weekday: día de la semana en minúsculas y SIN acentos ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"), o null si no se dijo.
    - next_week: true SOLO si dijeron explícitamente "el próximo", "la próxima semana" o "el de la otra semana"; en otro caso false.

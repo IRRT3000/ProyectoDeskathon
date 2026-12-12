@@ -59,11 +59,12 @@ test("CambiosEvento valida horas y rechaza formatos inválidos", () => {
 });
 
 test("evaluarRsvp deduplica por name_key cuando el invitado vino del chat", () => {
-  const res = evaluarRsvp(
-    { rsvp_open: true, capacity: 10 },
-    INVITADOS_BASE,
-    { name: "  MARÍANA ", status: "si", party_size: 2, rsvp_token: null },
-  );
+  const res = evaluarRsvp({ rsvp_open: true, capacity: 10 }, INVITADOS_BASE, {
+    name: "  MARÍANA ",
+    status: "si",
+    party_size: 2,
+    rsvp_token: null,
+  });
   assert.equal(res.existente?.id, INVITADOS_BASE[0].id);
   assert.equal(res.attendingDespues, 5);
 });
@@ -71,13 +72,38 @@ test("evaluarRsvp deduplica por name_key cuando el invitado vino del chat", () =
 test("evaluarRsvp: el mismo nombre sin rsvp_token es la misma persona, aunque ya confirmó en web", () => {
   // Pasa al abrir el enlace en WhatsApp y luego en Chrome. Contestar con el nombre de otro
   // ya es un riesgo aceptado en specs/seguridad.md; contar doble no lo es.
-  const res = evaluarRsvp(
-    { rsvp_open: true, capacity: 10 },
-    INVITADOS_BASE,
-    { name: "Karla", status: "si", party_size: 1, rsvp_token: null },
-  );
+  const res = evaluarRsvp({ rsvp_open: true, capacity: 10 }, INVITADOS_BASE, {
+    name: "Karla",
+    status: "si",
+    party_size: 1,
+    rsvp_token: null,
+  });
   assert.equal(res.existente?.id, INVITADOS_BASE[1].id);
   assert.equal(res.attendingDespues, 3);
+});
+
+test("evaluarRsvp: un día después de la fiesta ya no se confirma; el mismo día sí", () => {
+  const ahora = new Date("2026-12-12T18:00:00Z"); // 12 de diciembre en Guadalajara
+  const pide = { name: "Lalo", status: "si" as const, party_size: 1, rsvp_token: null };
+  assert.throws(
+    () =>
+      evaluarRsvp(
+        { rsvp_open: true, capacity: null, date: "2026-12-11" },
+        [],
+        pide,
+        ahora,
+      ),
+    (e: unknown) =>
+      e instanceof ErrorDb && e.code === "confirmaciones_cerradas",
+  );
+  assert.doesNotThrow(() =>
+    evaluarRsvp(
+      { rsvp_open: true, capacity: null, date: "2026-12-12" },
+      [],
+      pide,
+      ahora,
+    ),
+  );
 });
 
 test("evaluarRsvp bloquea si rsvp_open es false", () => {
@@ -158,7 +184,10 @@ test("evaluarRsvp rechaza nombre vacío tras quitar \\p{Cf} y bloquea más de 20
 test("excedeTopeInicios permite hasta 40 y bloquea en 41; limpiarTitulo quita \\p{Cf} y saltos", () => {
   assert.equal(excedeTopeInicios(40), false);
   assert.equal(excedeTopeInicios(41), true);
-  assert.equal(limpiarTitulo("Posada\n\u200Bde\uFEFF amigos"), "Posada de amigos");
+  assert.equal(
+    limpiarTitulo("Posada\n\u200Bde\uFEFF amigos"),
+    "Posada de amigos",
+  );
 });
 
 test("limpiarValorEnv quita espacios y comillas sobrantes", () => {
@@ -185,7 +214,12 @@ test("normalizarSupabaseUrl quita espacios, comillas, barras al final y /rest/v1
 test("con el cupo por debajo, quien ya dijo que sí confirma sus lugares y nadie pide más", () => {
   const evento = { rsvp_open: true, capacity: 3 }; // Ya van 5.
   const pedir = (name: string, party_size: number) =>
-    evaluarRsvp(evento, INVITADOS_BASE, { name, status: "si", party_size, rsvp_token: null });
+    evaluarRsvp(evento, INVITADOS_BASE, {
+      name,
+      status: "si",
+      party_size,
+      rsvp_token: null,
+    });
   assert.equal(pedir("Mariana", 2).attendingDespues, 5);
   assert.equal(pedir("Mariana", 1).attendingDespues, 4);
   assert.throws(() => pedir("Mariana", 3), ErrorDb);
@@ -212,17 +246,30 @@ test("generarSlug no deja doble guion al recortar un título largo", () => {
 
 test("quien confirma con apellido es la misma persona del chat, si no hay otra igual", () => {
   const evento = { rsvp_open: true, capacity: 5 };
-  const solicitud = { name: "Mariana López", status: "si" as const, party_size: 2, rsvp_token: null };
+  const solicitud = {
+    name: "Mariana López",
+    status: "si" as const,
+    party_size: 2,
+    rsvp_token: null,
+  };
   const res = evaluarRsvp(evento, INVITADOS_BASE, solicitud);
   assert.equal(res.existente?.id, INVITADOS_BASE[0].id);
   assert.equal(res.attendingDespues, 5);
 
   const dos = [
     { ...INVITADOS_BASE[0], name: "Mariana L", name_key: "mariana l" },
-    { ...INVITADOS_BASE[0], id: "00000000-0000-4000-8000-000000000003", name: "Mariana R", name_key: "mariana r" },
+    {
+      ...INVITADOS_BASE[0],
+      id: "00000000-0000-4000-8000-000000000003",
+      name: "Mariana R",
+      name_key: "mariana r",
+    },
   ];
   assert.equal(
-    evaluarRsvp({ rsvp_open: true, capacity: null }, dos, { ...solicitud, name: "Mariana" }).existente,
+    evaluarRsvp({ rsvp_open: true, capacity: null }, dos, {
+      ...solicitud,
+      name: "Mariana",
+    }).existente,
     null,
   );
 });
@@ -230,8 +277,15 @@ test("quien confirma con apellido es la misma persona del chat, si no hay otra i
 test("un nombre que se queda sin letras se rechaza en lugar de romper el panel", () => {
   for (const name of ["^", "´", "`", "¨ ^"]) {
     assert.throws(
-      () => evaluarRsvp({ rsvp_open: true, capacity: null }, INVITADOS_BASE, { name, status: "si", party_size: 1, rsvp_token: null }),
-      (err: unknown) => err instanceof ErrorDb && err.code === "datos_invalidos",
+      () =>
+        evaluarRsvp({ rsvp_open: true, capacity: null }, INVITADOS_BASE, {
+          name,
+          status: "si",
+          party_size: 1,
+          rsvp_token: null,
+        }),
+      (err: unknown) =>
+        err instanceof ErrorDb && err.code === "datos_invalidos",
     );
   }
 });

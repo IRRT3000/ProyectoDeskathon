@@ -17,8 +17,17 @@ import base from "@/components/mesa/hoja.module.css";
 import { letra, letraGala } from "@/components/mesa/letra";
 import { Palomita } from "@/components/panel/iconos";
 import { esRecien, useLlave } from "@/components/panel/llave";
-import { enlacePublico, invitacion, porWhatsApp } from "@/components/panel/textos";
-import { ZONA_HORARIA, type GuestStatus, type PublicEvent, type RsvpRequest } from "@/lib/schema";
+import {
+  enlacePublico,
+  invitacion,
+  porWhatsApp,
+} from "@/components/panel/textos";
+import {
+  ZONA_HORARIA,
+  type GuestStatus,
+  type PublicEvent,
+  type RsvpRequest,
+} from "@/lib/schema";
 import { useDatos, type Dato as UnDato, type Datos } from "./al-dia";
 import { cuantosVan, ErrorApi, ErrorLegible, responder, useAlDia } from "./api";
 import { enlaceCalendario } from "./calendario";
@@ -29,10 +38,20 @@ import { Llegar, useMapa } from "./llegar";
 import { juntar, leToca } from "./reparto";
 import css from "./pagina-mesa.module.css";
 
-const personas = (n: number) => (n === 1 ? "Ya va 1 persona" : `Ya van ${n} personas`);
+/** Frases que invitan a confirmar: en una fiesta que ya pasó no se muestran. */
+const INVITA = /confirm|aparta|no faltes|ap[uú]ntate|te esperamos|cuenta con/i;
+
+const personas = (n: number) =>
+  n === 1 ? "Ya va 1 persona" : `Ya van ${n} personas`;
 
 /** La página del evento: una mesa en 3D con un lugar esperándote. */
-export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: PublicEvent }) {
+export function PaginaMesa({
+  slug,
+  evento: inicial,
+}: {
+  slug: string;
+  evento: PublicEvent;
+}) {
   /** Con qué respuesta se abrió el formulario. `null` = está cerrado. */
   const [contestando, setContestando] = useState<GuestStatus | null>(null);
   const evento = useAlDia(slug, inicial, contestando !== null);
@@ -40,7 +59,9 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
   /** Solo la tiene el celular de quien organiza. */
   const llave = useLlave(slug);
   const zona = evento.timezone || ZONA_HORARIA;
-  const yaPaso = useFalta(evento.date, evento.time, evento.end_time, zona).falta?.tipo === "paso";
+  const yaPaso =
+    useFalta(evento.date, evento.time, evento.end_time, zona).falta?.tipo ===
+    "paso";
   const [recien] = useState(() => esRecien(slug));
   const mapa = useMapa(evento.address);
   const { datos, aviso: cambio } = useDatos(evento);
@@ -56,13 +77,18 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
   /** true desde el primer cambio de vista: al abrir la página no se mueve el foco. */
   const [movido, setMovido] = useState(false);
   /** Cuántos quedaron al contestar; vale hasta que el evento vuelve a leerse. `null` = no ha contestado en esta visita. */
-  const [total, setTotal] = useState<{ van: number; de: PublicEvent } | null>(null);
+  const [total, setTotal] = useState<{ van: number; de: PublicEvent } | null>(
+    null,
+  );
   /** Cuántos había cuando acaba de apartar su lugar. `undefined` = no hay nada que celebrar. */
   const [celebrar, setCelebrar] = useState<number>();
 
   // Quien ya dijo que sí siempre cuenta, aunque el total venga atrasado.
   const mios = guardado?.status === "si" ? guardado.party_size : 0;
-  const van = total?.de === evento ? total.van : Math.max(cuantosVan(evento, guardado), mios);
+  const van =
+    total?.de === evento
+      ? total.van
+      : Math.max(cuantosVan(evento, guardado), mios);
   const fiesta = ambienteDe(evento.design, evento.title);
   const titulo = `${base.titulo} ${fiesta.ambiente === "gala" ? `${letraGala.className} ${css.gala}` : ""}`;
 
@@ -88,12 +114,15 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
   useEffect(() => {
     if (estaba.current === sinLugar) return;
     estaba.current = sinLugar;
-    if (document.activeElement === document.body) enfocar(hoja.current?.querySelector("h1") ?? null);
+    if (document.activeElement === document.body)
+      enfocar(hoja.current?.querySelector("h1") ?? null);
   }, [sinLugar]);
 
   const yaNadieMas = (
     <p className={css.entrada}>
-      {cerrado ? "Las respuestas ya están cerradas." : "Ya no hay lugar para más personas."}
+      {cerrado
+        ? "Las respuestas ya están cerradas."
+        : "Ya no hay lugar para más personas."}
     </p>
   );
 
@@ -104,7 +133,10 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
     window.scrollTo(0, 0);
   }
 
-  async function enviar(respuesta: Omit<RsvpRequest, "rsvp_token">, cuantos: number) {
+  async function enviar(
+    respuesta: Omit<RsvpRequest, "rsvp_token">,
+    cuantos: number,
+  ) {
     setEnviando(true);
     setAviso(null);
     try {
@@ -116,16 +148,24 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
       cambiarVista(() => {
         setTotal({ van: attending, de: evento });
         // Cambiar cuántos van no es apartar lugar: la mesa solo se acomoda.
-        setCelebrar(respuesta.status === "si" && guardado?.status !== "si" ? van : undefined);
+        setCelebrar(
+          respuesta.status === "si" && guardado?.status !== "si"
+            ? van
+            : undefined,
+        );
         setContestando(null);
       });
     } catch (error) {
-      if (error instanceof ErrorApi && error.codigo === "confirmaciones_cerradas") {
+      if (
+        error instanceof ErrorApi &&
+        error.codigo === "confirmaciones_cerradas"
+      ) {
         cambiarVista(() => {
           setCerroAhora(evento);
           setContestando(null);
           // Se queda a la vista lo que ya tenía guardado.
-          if (guardado) setAviso("Ya se cerraron las respuestas. Tu cambio no se guardó.");
+          if (guardado)
+            setAviso("Ya se cerraron las respuestas. Tu cambio no se guardó.");
         });
       } else {
         setAviso(
@@ -185,7 +225,11 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
           yaQuedo
         ) : (
           <>
-            <h1 ref={movido ? enfocar : undefined} tabIndex={-1} className={titulo}>
+            <h1
+              ref={movido ? enfocar : undefined}
+              tabIndex={-1}
+              className={titulo}
+            >
               {status === "si"
                 ? "Ya tienes lugar"
                 : status === "talvez"
@@ -196,7 +240,9 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
               van > 1 ? (
                 <Van cuantos={van} contigo nuevo={celebrar !== undefined} />
               ) : (
-                <p className={css.entrada}>Eres la primera persona en apartar lugar.</p>
+                <p className={css.entrada}>
+                  Eres la primera persona en apartar lugar.
+                </p>
               )
             ) : (
               <p className={css.entrada}>
@@ -213,16 +259,29 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
           {aviso}
         </p>
         {cerrado && !llave && (
-          <p className={css.entrada}>Si cambiaron tus planes, escríbele a quien te invitó.</p>
+          <p className={css.entrada}>
+            Si cambiaron tus planes, escríbele a quien te invitó.
+          </p>
         )}
-        {status !== "no" && <TeToca cosas={leToca(evento.bring_items, guardado.name)} />}
+        {status !== "no" && (
+          <TeToca cosas={leToca(evento.bring_items, guardado.name)} />
+        )}
         <Cuando titulo={evento.title} datos={cuando} />
         {llave && (
           <>
             {sinLugar && (!cerrado || status === "si") && yaNadieMas}
-            <Organiza llave={llave} slug={slug} evento={evento} sinLugar={sinLugar}>
+            <Organiza
+              llave={llave}
+              slug={slug}
+              evento={evento}
+              sinLugar={sinLugar}
+            >
               {!cerrado && (
-                <button type="button" className={base.contorno} onClick={() => contestar(status)}>
+                <button
+                  type="button"
+                  className={base.contorno}
+                  onClick={() => contestar(status)}
+                >
                   Cambiar mi respuesta
                 </button>
               )}
@@ -341,9 +400,18 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
         {llave ? (
           <>
             {sinLugar && yaNadieMas}
-            <Organiza llave={llave} slug={slug} evento={evento} sinLugar={sinLugar}>
+            <Organiza
+              llave={llave}
+              slug={slug}
+              evento={evento}
+              sinLugar={sinLugar}
+            >
               {!cerrado && (
-                <button type="button" className={base.contorno} onClick={() => contestar("si")}>
+                <button
+                  type="button"
+                  className={base.contorno}
+                  onClick={() => contestar("si")}
+                >
                   {evento.full ? "Yo ya había dicho que sí" : "Yo también voy"}
                 </button>
               )}
@@ -356,7 +424,11 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
                 <p className={css.entrada}>Ya no se puede apartar lugar.</p>
               ) : (
                 <>
-                  <button type="button" className={base.principal} onClick={() => contestar("si")}>
+                  <button
+                    type="button"
+                    className={base.principal}
+                    onClick={() => contestar("si")}
+                  >
                     Apartar mi lugar
                   </button>
                   <div className={css.otros}>
@@ -367,7 +439,11 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
                     >
                       Tal vez
                     </button>
-                    <button type="button" className={base.enlace} onClick={() => contestar("no")}>
+                    <button
+                      type="button"
+                      className={base.enlace}
+                      onClick={() => contestar("no")}
+                    >
                       No puedo
                     </button>
                   </div>
@@ -377,8 +453,13 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
           </>
         )}
         <section className={css.detalles}>
-          <h2>{evento.design.headline}</h2>
-          <p>{evento.description ?? evento.design.tagline}</p>
+          {!(yaPaso && INVITA.test(evento.design.headline)) && (
+            <h2>{evento.design.headline}</h2>
+          )}
+          {(() => {
+            const texto = evento.description ?? evento.design.tagline;
+            return yaPaso && INVITA.test(texto) ? null : <p>{texto}</p>;
+          })()}
         </section>
         <Llegar address={evento.address} mapa={mapa} />
         <Llevar cosas={evento.bring_items} />
@@ -404,7 +485,11 @@ export function PaginaMesa({ slug, evento: inicial }: { slug: string; evento: Pu
               ? "100svh - 22rem"
               : "100svh - 19rem"
         }
-        etiqueta={describir(mesa.gente as number, mesa.tu, fiesta.ambiente === "partido")}
+        etiqueta={describir(
+          mesa.gente as number,
+          mesa.tu,
+          fiesta.ambiente === "partido",
+        )}
       />
       <div ref={hoja} className={base.hoja}>
         <div className={base.columna}>
@@ -442,7 +527,16 @@ function useCabe(
     const escena = papel?.previousElementSibling;
     const pagina = papel?.parentElement;
     const titulo = caja?.querySelector("h1");
-    if (!activo || !papel || !caja || !pie || !pagina || !titulo || !(escena instanceof HTMLElement)) return;
+    if (
+      !activo ||
+      !papel ||
+      !caja ||
+      !pie ||
+      !pagina ||
+      !titulo ||
+      !(escena instanceof HTMLElement)
+    )
+      return;
     let vivo = true;
     const acomodar = () => {
       if (!vivo) return;
@@ -450,10 +544,14 @@ function useCabe(
       let tam = parseFloat(getComputedStyle(titulo).fontSize);
       // La barra lleva margen arriba y un degradado que sube sobre lo de atrás: se cuentan para que no tapen el conteo.
       const aire = () =>
-        parseFloat(getComputedStyle(pie).marginTop) + (parseFloat(getComputedStyle(pie, "::before").height) || 0);
+        parseFloat(getComputedStyle(pie).marginTop) +
+        (parseFloat(getComputedStyle(pie, "::before").height) || 0);
       const sobra = () => {
         const encima =
-          caja.getBoundingClientRect().bottom - papel.getBoundingClientRect().top + pie.offsetHeight + aire();
+          caja.getBoundingClientRect().bottom -
+          papel.getBoundingClientRect().top +
+          pie.offsetHeight +
+          aire();
         pagina.style.setProperty("--encima", `${Math.ceil(encima)}px`);
         return escena.offsetHeight + encima > window.innerHeight + 1;
       };
@@ -485,9 +583,15 @@ function useCabe(
   }, [activo, hoja, cabeza, barra]);
 }
 
-function describir(gente: number, tu: ComponentProps<typeof Escena>["tu"], cancha = false): string {
+function describir(
+  gente: number,
+  tu: ComponentProps<typeof Escena>["tu"],
+  cancha = false,
+): string {
   if (cancha) {
-    const jugando = gente ? `Una cancha con ${gente === 1 ? "1 persona" : `${gente} personas`} jugando` : "Una cancha vacía";
+    const jugando = gente
+      ? `Una cancha con ${gente === 1 ? "1 persona" : `${gente} personas`} jugando`
+      : "Una cancha vacía";
     if (tu === "sentado") return `${jugando} y tú, saludando`;
     if (tu === "talvez") return `${jugando} y tu balón, en tal vez`;
     if (tu === "libre") return `${jugando} y un balón que te espera: tu lugar`;
@@ -550,7 +654,10 @@ function Organiza({
   const compartir = (clase: string) => (
     <a
       className={clase}
-      href={porWhatsApp(invitacion(evento), enlacePublico(location.origin, slug))}
+      href={porWhatsApp(
+        invitacion(evento),
+        enlacePublico(location.origin, slug),
+      )}
       target="_blank"
       rel="noopener noreferrer"
     >
@@ -559,7 +666,9 @@ function Organiza({
   );
   return (
     <>
-      <div className={css.barra}>{sinLugar ? panel(base.principal) : compartir(base.principal)}</div>
+      <div className={css.barra}>
+        {sinLugar ? panel(base.principal) : compartir(base.principal)}
+      </div>
       <div className={css.organiza}>
         {sinLugar ? compartir(base.contorno) : panel(base.contorno)}
         {children}
@@ -614,7 +723,11 @@ function TeToca({ cosas }: { cosas: string[] }) {
   return (
     <div role="status">
       {que && (
-        <p key={que} className={css.toca} data-nuevo={que !== alAbrir || undefined}>
+        <p
+          key={que}
+          className={css.toca}
+          data-nuevo={que !== alAbrir || undefined}
+        >
           Te toca llevar <strong>{que}</strong>
         </p>
       )}
@@ -623,7 +736,9 @@ function TeToca({ cosas }: { cosas: string[] }) {
 }
 
 const sinMarcas = (datos: Datos) =>
-  Object.fromEntries(Object.entries(datos).map(([que, { ahora }]) => [que, { ahora }])) as Datos;
+  Object.fromEntries(
+    Object.entries(datos).map(([que, { ahora }]) => [que, { ahora }]),
+  ) as Datos;
 
 /** Un dato que pudo cambiar con la página abierta: se tacha el de antes y entra el nuevo, marcado. */
 function Dato({ ahora, antes, quieto }: UnDato) {

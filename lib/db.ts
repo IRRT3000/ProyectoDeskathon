@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { esLaMisma } from "@/components/evento/reparto";
 import type { z } from "zod";
+import { hoyEnMexico } from "@/lib/fechas";
 import {
   AgentLog,
   Event,
@@ -296,7 +297,9 @@ export async function crearBorradorVacio(): Promise<BorradorCreado> {
     .single();
 
   if (error) {
-    throw new Error(`No se pudo crear el borrador del evento: ${error.message}`);
+    throw new Error(
+      `No se pudo crear el borrador del evento: ${error.message}`,
+    );
   }
 
   const evento = EventRow.parse(data);
@@ -460,7 +463,9 @@ export async function reemplazarInvitadosDelChat(
     .order("created_at", { ascending: true });
 
   if (error) {
-    throw new Error(`No se pudieron leer los invitados guardados: ${error.message}`);
+    throw new Error(
+      `No se pudieron leer los invitados guardados: ${error.message}`,
+    );
   }
 
   return (data ?? []).map((row) => Guest.parse(row));
@@ -525,7 +530,9 @@ export async function obtenerEventoPorSlug(
     .eq("event_id", evento.id);
 
   if (guestsError) {
-    throw new Error(`No se pudieron contar los invitados: ${guestsError.message}`);
+    throw new Error(
+      `No se pudieron contar los invitados: ${guestsError.message}`,
+    );
   }
 
   const { attending } = countGuests(invitados ?? []);
@@ -566,7 +573,9 @@ export async function obtenerEventoPorToken(
     .maybeSingle();
 
   if (error) {
-    throw new Error(`No se pudo consultar el panel del evento: ${error.message}`);
+    throw new Error(
+      `No se pudo consultar el panel del evento: ${error.message}`,
+    );
   }
 
   if (!evento) {
@@ -706,7 +715,10 @@ export async function guardarInvitado(
   if (!nombreLimpio || !toNameKey(nombreLimpio)) {
     throw new ErrorDb("datos_invalidos", "Escribe un nombre válido.", 400);
   }
-  const partySize = Math.min(20, Math.max(1, Math.round(opciones.partySize ?? 1)));
+  const partySize = Math.min(
+    20,
+    Math.max(1, Math.round(opciones.partySize ?? 1)),
+  );
   const source = opciones.source ?? "chat";
   const rsvpToken =
     opciones.rsvpToken ?? (source === "web" ? generarTokenSeguro() : null);
@@ -744,10 +756,19 @@ export interface DecisionRsvp {
  * Lanza `ErrorDb` si el evento está cerrado o el cupo no alcanza.
  */
 export function evaluarRsvp(
-  evento: Pick<Event, "rsvp_open" | "capacity">,
+  evento: Pick<Event, "rsvp_open" | "capacity"> & { date?: string | null },
   invitadosActuales: GuestRow[],
   solicitud: RsvpRequest,
+  ahora: Date = new Date(),
 ): DecisionRsvp {
+  // Un día después de la fiesta ya no se aparta lugar (el mismo día sí, por si sigue).
+  if (evento.date) {
+    const { year, month, day } = hoyEnMexico(ahora);
+    const hoy = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    if (evento.date < hoy) {
+      throw new ErrorDb("confirmaciones_cerradas", "Esta fiesta ya pasó.", 403);
+    }
+  }
   if (!evento.rsvp_open) {
     throw new ErrorDb(
       "confirmaciones_cerradas",
@@ -833,11 +854,15 @@ export async function guardarRsvp(
 
   const { data: guestsData, error: guestsError } = await supabase
     .from("guests")
-    .select("id, event_id, name, name_key, status, party_size, source, rsvp_token")
+    .select(
+      "id, event_id, name, name_key, status, party_size, source, rsvp_token",
+    )
     .eq("event_id", evento.id);
 
   if (guestsError) {
-    throw new Error(`No se pudieron leer los invitados: ${guestsError.message}`);
+    throw new Error(
+      `No se pudieron leer los invitados: ${guestsError.message}`,
+    );
   }
 
   const invitadosActuales = soloValidos(guestsData, GuestRow);
