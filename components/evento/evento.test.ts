@@ -43,6 +43,21 @@ test("el lugar no repite el nombre en la dirección", () => {
   assert.deepEqual(lugar("parque méxico", "Parque Mexico"), { nombre: "parque méxico", detalle: null });
   assert.deepEqual(lugar("Casa", "Casablanca 12"), { nombre: "Casa", detalle: "Casablanca 12" });
   assert.match(enlaceMapa("Río #5 & Mar"), /query=R%C3%ADo%20%235%20%26%20Mar$/);
+  // Lo que ya viene dentro del nombre no se repite en la dirección.
+  assert.deepEqual(lugar("la cancha del Parque Colomos", "Parque Colomos, Guadalajara"), {
+    nombre: "la cancha del Parque Colomos",
+    detalle: "Guadalajara",
+  });
+  assert.deepEqual(
+    lugar("Cancha de la Unidad Deportiva Revolución", "Unidad Deportiva Revolucion, Guadalajara"),
+    { nombre: "Cancha de la Unidad Deportiva Revolución", detalle: "Guadalajara" },
+  );
+  assert.deepEqual(
+    lugar("Cancha del Parque Colomos", "Cancha del Parque Colomos, Parque Colomos, Guadalajara"),
+    { nombre: "Cancha del Parque Colomos", detalle: "Guadalajara" },
+  );
+  // "Parque" solo no es todo "Parque Colomos": se queda.
+  assert.equal(lugar("Mi parque", "Parque Colomos, Guadalajara").detalle, "Parque Colomos, Guadalajara");
 });
 
 test("solo se usa una respuesta guardada si está completa", () => {

@@ -53,7 +53,18 @@ export function lugar(placeName: string | null, direccion: string) {
   }
   // "Casa" no parte "Casablanca".
   const resto = sigue === null || /^[\p{L}\p{N}]/u.test(sigue) ? address : sigue.replace(/^[\s,]+/, "");
-  return { nombre, detalle: resto || null };
+  // "Cancha del Parque Colomos" + "Parque Colomos, Guadalajara": el parque ya viene en el nombre.
+  const partes = resto.split(",");
+  while (partes.length > 0 && yaViene(nombre, partes[0])) partes.shift();
+  return { nombre, detalle: partes.join(",").trim() || null };
+}
+
+/** Si esa parte de la dirección ya está, completa y como palabras, dentro del nombre. */
+function yaViene(nombre: string, parte: string): boolean {
+  const buscado = plano(parte.trim());
+  if (buscado.length < 4) return false;
+  const escapado = buscado.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escapado}(?:$|[^\\p{L}\\p{N}])`, "u").test(plano(nombre));
 }
 
 export function enlaceMapa(address: string): string {
