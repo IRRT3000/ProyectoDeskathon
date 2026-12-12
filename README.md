@@ -62,6 +62,7 @@ Si la IA no contesta, el evento se publica igual con un diseño que ya estaba li
 La app lo explica en «Cómo cuidamos tus datos», abajo de los botones del inicio:
 
 - **Tu captura.** La leemos una vez y la descartamos. No se guarda.
+- **Tu nota de voz.** Gemini la pasa a texto y no se guarda.
 - **Lo que guardamos.** Los datos del evento y, de cada invitado, su nombre, su respuesta y cuántos van. No guardamos teléfonos.
 - **Quién más lo ve.** Claude (Anthropic) y, si falla, Gemini (Google). Quien tenga tu enlace de panel ve la lista. La invitación pública no muestra nombres, salvo en «Quién lleva qué».
 - **El clima.** La invitación le pregunta el pronóstico a Open-Meteo con el nombre de la ciudad, nunca con la calle.
