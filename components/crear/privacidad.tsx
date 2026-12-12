@@ -71,11 +71,14 @@ export function Privacidad({ conCuenta = true }: { conCuenta?: boolean }) {
               <strong>{tema}</strong> {texto}
             </p>
           ))}
-          <form method="dialog">
-            <button type="submit" className={`${base.principal} ${css.listo}`}>
-              Entendido
-            </button>
-          </form>
+          {/* Sin <form method="dialog">: en «Escribe el plan» quedaría un formulario dentro de otro. */}
+          <button
+            type="button"
+            className={`${base.principal} ${css.listo}`}
+            onClick={() => hoja.current?.close()}
+          >
+            Entendido
+          </button>
         </div>
       </dialog>
     </>
