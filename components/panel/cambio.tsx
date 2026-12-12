@@ -21,6 +21,9 @@ function deAntes({ label, before, after }: ChatResponse["changes"][number]): str
 /** Para que "5:00" no quede en un renglón y "p.m." en otro. */
 export const junta = (texto: string) => texto.replace(/ (?=[ap]\.m\.)/g, " ");
 
+/** «¿va Beto?» es una pregunta, no un cambio: no decir que se está cambiando algo. */
+export const esPregunta = (texto: string) => /^\s*¿|\?\s*$/.test(texto);
+
 export function Trabajando({ pedido, tarda }: { pedido: string; tarda: boolean }) {
   return (
     <>
@@ -31,7 +34,9 @@ export function Trabajando({ pedido, tarda }: { pedido: string; tarda: boolean }
           <h1 ref={enfocar} tabIndex={-1}>
             Anfitrión
           </h1>
-          <p role="status">{tarda ? "Sigue en eso. No cierres esta página." : "Haciendo tu cambio"}</p>
+          <p role="status">
+            {tarda ? "Sigue en eso. No cierres esta página." : esPregunta(pedido) ? "Buscando la respuesta" : "Haciendo tu cambio"}
+          </p>
         </div>
       </div>
     </>
