@@ -10,6 +10,8 @@ BASE = {"dia": 14, "noche": 34, "gala": 30, "peda": 34, "partido": 30}
 # Escenas sin la mesa larga: guardan sus propios lugares en "lugares".
 SIN_MESA = ("peda", "partido")
 SOLO = sys.argv[3:]
+# La peda trae más detalle (hielera, botellas): a 84 una página con 10 personas pasa de 600 KB.
+CALIDAD = {"peda": 78}
 
 def limpio(im, amb):
     """Quita la mancha tenue que deja la mesa y desvanece la sombra antes de la orilla de la foto."""
@@ -44,7 +46,7 @@ for amb in SOLO or ("dia", "noche", "gala"):
     guardar(ims[0].crop(caja), f"{d}/silla.webp")
     for n, dim in pz.items():
         if n.startswith("silla-"): continue
-        im = limpio(Image.open(f"{s}/{n}.png"), amb); caja = im.getbbox(); out[n] = medida(caja, *dim); guardar(im.crop(caja), f"{d}/{n}.webp")
+        im = limpio(Image.open(f"{s}/{n}.png"), amb); caja = im.getbbox(); out[n] = medida(caja, *dim); guardar(im.crop(caja), f"{d}/{n}.webp", CALIDAD.get(amb, 84))
     for f in os.listdir(s):  # las caras del recordatorio van sin recortar: todas miden lo mismo
         if f.startswith("c-"): os.makedirs(d + "/caras", exist_ok=True); Image.open(f"{s}/{f}").save(f"{d}/caras/{f[2:-4]}.webp", quality=86, method=6)
     for f in os.listdir(s):  # fotos para cuando se comparte el enlace: JPG, que WhatsApp siempre entiende

@@ -36,8 +36,8 @@ test("si el Diseñador eligió escena, esa manda", () => {
   assert.equal(ver("asada", "elegante", "💍"), "dia");
   // Sin escena (eventos viejos): la regla de antes.
   assert.equal(ver(undefined, "fiesta", "🎂"), "noche");
-  // La peda y el partido todavía no tienen mesa propia: la regla de antes.
-  assert.equal(ver("peda", "casual", "🍻", "Unas cheves"), "dia-tacos");
+  // La peda tiene su cochera; el partido todavía no tiene la suya: la regla de antes.
+  assert.equal(ver("peda", "casual", "🍻", "Unas cheves"), "peda");
   assert.equal(ver("partido", "casual", "⚽", "La final"), "dia-tacos");
 });
 

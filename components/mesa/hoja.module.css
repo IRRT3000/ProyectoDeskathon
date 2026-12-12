@@ -37,6 +37,21 @@
   color-scheme: dark;
 }
 
+/* La peda: la cochera de noche, con la luz naranja del poste. */
+.pagina[data-ambiente="peda"] {
+  --piso: #1d3032;
+  --hoja: #2a2a2e;
+  --tinta: #f2e9d8;
+  --suave: #c9c2b4;
+  --boton: #f29a2e;
+  --canto: #a8601a;
+  --sobre-boton: #1e1408;
+  --linea: #3d3d43;
+  --borde: #8d877c;
+  --aviso: #ffb3c1;
+  color-scheme: dark;
+}
+
 .pagina[data-ambiente="gala"] {
   --piso: #563828;
   --hoja: #fbf6ec;
@@ -68,7 +83,7 @@
 }
 
 /* La orilla de la hoja: ondas como de mantel, o un filo dorado. */
-.pagina:not([data-ambiente="noche"], [data-ambiente="gala"]) .hoja::before {
+.pagina:not([data-ambiente="noche"], [data-ambiente="gala"], [data-ambiente="peda"]) .hoja::before {
   position: absolute;
   right: 0;
   bottom: calc(100% - 1px);

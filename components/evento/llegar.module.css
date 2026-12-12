@@ -15,7 +15,8 @@
   margin-top: 0;
 }
 
-[data-ambiente="noche"] .llegar {
+[data-ambiente="noche"] .llegar,
+[data-ambiente="peda"] .llegar {
   --bajo: #281c54;
   --sombra: #0000004d;
   --mezcla: screen;
@@ -57,8 +58,8 @@
   content: "";
 }
 
-/* La orilla del papel, la misma de la hoja: ondas de día, filo dorado en gala, recta de noche. */
-main:not([data-ambiente="noche"], [data-ambiente="gala"]) .llegar a:not(:last-child)::before {
+/* La orilla del papel, la misma de la hoja: ondas de día, filo dorado en gala, recta de noche y en la peda. */
+main:not([data-ambiente="noche"], [data-ambiente="gala"], [data-ambiente="peda"]) .llegar a:not(:last-child)::before {
   position: absolute;
   top: calc(100% - 1px);
   right: 0;

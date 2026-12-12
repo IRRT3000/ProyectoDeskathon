@@ -1,7 +1,7 @@
 import type { Design, Escena } from "@/lib/schema";
 
 /** La luz y la comida de la fiesta. Cada uno tiene su carpeta en public/mesa. */
-export type Ambiente = "dia" | "noche" | "gala";
+export type Ambiente = "dia" | "noche" | "gala" | "peda";
 /** La otra comida del ambiente: ponche en vez de pastel, o tacos en vez de asador. */
 export type Comida = "" | "-posada" | "-tacos";
 export type Fiesta = { ambiente: Ambiente; comida: Comida };
@@ -16,14 +16,15 @@ export const comidaDeDia = (plan: string | null): Comida =>
   ASADA.test(plan ?? "") ? "" : "-tacos";
 
 /**
- * La mesa de cada escena que elige el Diseñador. La peda y el partido todavía no tienen
- * la suya: mientras, salen con la regla de antes. Cuando estén en public/mesa, van aquí.
+ * La mesa de cada escena que elige el Diseñador. El partido todavía no tiene la suya:
+ * mientras, sale con la regla de antes. Cuando esté en public/mesa, va aquí.
  */
 const MESA_DE: Partial<Record<Escena, Fiesta>> = {
   asada: { ambiente: "dia", comida: "" },
   cumple: { ambiente: "noche", comida: "" },
   posada: { ambiente: "noche", comida: "-posada" },
   gala: { ambiente: "gala", comida: "" },
+  peda: { ambiente: "peda", comida: "" },
 };
 
 /**

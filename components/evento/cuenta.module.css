@@ -105,7 +105,9 @@
 }
 
 [data-ambiente="noche"] .clima[data-lluvia],
-[data-ambiente="noche"] .aviso {
+[data-ambiente="noche"] .aviso,
+[data-ambiente="peda"] .clima[data-lluvia],
+[data-ambiente="peda"] .aviso {
   color: #b9cbff;
 }
 
