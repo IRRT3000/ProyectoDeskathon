@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { eventoPublicoFalso } from "@/lib/datos-falsos";
 import { ErrorApi, responder } from "./api";
-import { enlaceMapa, fechaLarga, horaCorta, lugar } from "./formato";
+import { busquedaMapa, enlaceMapa, fechaLarga, horaCorta, lugar, mapaChico } from "./formato";
 import { interpretar, yaTenias } from "./guardado";
 
 test("la fecha no cambia de día en ninguna zona horaria", () => {
@@ -96,4 +96,26 @@ test("al cambiar su respuesta, ve lo que ya tenía", () => {
   assert.equal(yaTenias({ status: "si", party_size: 1 }), "Ya tienes tu lugar. Cambia lo que quieras.");
   assert.equal(yaTenias({ status: "talvez", party_size: 1 }), "Dijiste que tal vez. Cambia lo que quieras.");
   assert.equal(yaTenias({ status: "no", party_size: 1 }), "Dijiste que no puedes. Cambia lo que quieras.");
+});
+
+test("el mapa busca en Jalisco si la dirección no dice estado ni país", () => {
+  assert.equal(busquedaMapa("Calle Pino 23, Tlaquepaque"), "Calle Pino 23, Tlaquepaque, Jalisco, México");
+  assert.equal(
+    busquedaMapa("Calle Hidalgo 245, Col. Americana, Guadalajara"),
+    "Calle Hidalgo 245, Col. Americana, Guadalajara, Jalisco, México",
+  );
+  assert.equal(busquedaMapa("Parque Colomos"), "Parque Colomos, Jalisco, México");
+  // Ya trae estado o país: tal cual.
+  for (const completa of [
+    "Av. Vallarta 2000, Zapopan, Jal.",
+    "Calle Pino 23, Tlaquepaque, Jalisco",
+    "Reforma 222, CDMX",
+    "Av. Constitución 100, Monterrey, N.L.",
+    "Calle Roble 45, Querétaro, México",
+  ]) {
+    assert.equal(busquedaMapa(completa), completa);
+  }
+  assert.match(mapaChico("Calle Pino 23, Tlaquepaque"), /q=Calle%20Pino%2023%2C%20Tlaquepaque%2C%20Jalisco%2C%20M%C3%A9xico&/);
+  // El enlace para abrir Google Maps no cambia: ahí el celular sí sabe dónde estás.
+  assert.match(enlaceMapa("Calle Pino 23, Tlaquepaque"), /Tlaquepaque$/);
 });

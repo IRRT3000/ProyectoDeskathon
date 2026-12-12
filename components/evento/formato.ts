@@ -71,7 +71,24 @@ export function enlaceMapa(address: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 }
 
+/**
+ * Estados, países y ciudades grandes fuera de Jalisco. Si la dirección ya trae alguno, se busca tal cual.
+ * Sin abreviaturas que son palabras («Col.», «sin», «ver»). Ante la duda, se deja como está: es lo que ya pasaba.
+ */
+const TRAE_ESTADO =
+  /\b(?:mexico|mex|cdmx|df|edomex|aguascalientes|ags|baja california|bcs?|campeche|chiapas|chihuahua|chih|coahuila|coah|colima|durango|dgo|guanajuato|gto|guerrero|hidalgo|hgo|jalisco|jal|michoacan|mich|morelos|nayarit|nuevo leon|n\.? ?l|oaxaca|oax|puebla|pue|queretaro|qro|quintana roo|q\.? ?roo|san luis potosi|slp|sinaloa|sonora|tabasco|tamaulipas|tamps|tlaxcala|tlax|veracruz|yucatan|yuc|zacatecas|zac|monterrey|merida|cancun|tijuana|toluca|leon|coyoacan|tlalpan|iztapalapa|usa|eua|estados unidos|espana|colombia|argentina|chile|peru|canada|guatemala)\b/;
+
+/**
+ * Sin llave, el mapa de Google no sabe dónde está quien lo ve: «Calle Pino 23, Tlaquepaque» puede
+ * caer en otro lado. Si después de la calle no viene estado ni país, se agrega «Jalisco, México».
+ */
+export function busquedaMapa(address: string): string {
+  const limpia = address.trim();
+  const despuesDeLaCalle = plano(limpia).split(",").slice(1).join(",");
+  return TRAE_ESTADO.test(despuesDeLaCalle) ? limpia : `${limpia}, Jalisco, México`;
+}
+
 /** El mapa para poner dentro de la página. */
 export function mapaChico(address: string): string {
-  return `https://maps.google.com/maps?q=${encodeURIComponent(address)}&z=15&output=embed&hl=es`;
+  return `https://maps.google.com/maps?q=${encodeURIComponent(busquedaMapa(address))}&z=15&output=embed&hl=es`;
 }
