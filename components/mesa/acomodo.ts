@@ -17,7 +17,7 @@ export const comidaDeDia = (plan: string | null): Comida =>
 
 /**
  * La mesa de cada escena que elige el Diseñador. El partido todavía no tiene la suya:
- * mientras, sale con la regla de antes. Cuando esté en public/mesa, va aquí.
+ * mientras, sale en la mesa de tacos de día. Cuando su cancha esté en public/mesa, va aquí.
  */
 const MESA_DE: Partial<Record<Escena, Fiesta>> = {
   asada: { ambiente: "dia", comida: "" },
@@ -25,6 +25,7 @@ const MESA_DE: Partial<Record<Escena, Fiesta>> = {
   posada: { ambiente: "noche", comida: "-posada" },
   gala: { ambiente: "gala", comida: "" },
   peda: { ambiente: "peda", comida: "" },
+  partido: { ambiente: "dia", comida: "-tacos" },
 };
 
 /**

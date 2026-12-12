@@ -36,9 +36,16 @@ test("si el Diseñador eligió escena, esa manda", () => {
   assert.equal(ver("asada", "elegante", "💍"), "dia");
   // Sin escena (eventos viejos): la regla de antes.
   assert.equal(ver(undefined, "fiesta", "🎂"), "noche");
-  // La peda tiene su cochera; el partido todavía no tiene la suya: la regla de antes.
+  // La peda tiene su cochera.
   assert.equal(ver("peda", "casual", "🍻", "Unas cheves"), "peda");
-  assert.equal(ver("partido", "casual", "⚽", "La final"), "dia-tacos");
+});
+
+test("mientras no tenga su cancha, el partido sale en la mesa de tacos de día", () => {
+  // Con «fiesta» caía en la posada de noche aunque la bitácora dijera «Elegí la escena de partido».
+  for (const template of ["fiesta", "casual", "elegante"] as const) {
+    const { ambiente, comida } = ambienteDe({ template, emoji: "🎉", escena: "partido" }, "La final");
+    assert.equal(ambiente + comida, "dia-tacos", template);
+  }
 });
 
 test("nadie comparte silla, nadie se repite y no se pierde a nadie", () => {
