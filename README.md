@@ -8,6 +8,8 @@ Proyecto de Ian y Ricardo para el Deskathon 2026.
 
 **Pruébalo:** https://evento-ai-eight.vercel.app
 
+**Video (2 min):** https://youtu.be/KQsgo8c98pY
+
 ## Cómo funciona
 
 1. **Subes la captura** del chat, pegas el texto o grabas una nota de voz.
@@ -130,3 +132,7 @@ El plan completo está en [PLAN.md](PLAN.md) y las tareas en [TAREAS.md](TAREAS.
 - **Ricardo**: backend y agentes.
 
 Con ayuda de Claude Code y Antigravity.
+
+## Licencia
+
+MIT. Copyright (c) 2026 Ian Ramón Ramírez Torres y Jose Ricardo Servin López. Ver [LICENSE](LICENSE).
