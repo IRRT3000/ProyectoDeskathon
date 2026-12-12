@@ -20,9 +20,14 @@ const trabaja = (log: AgentLog) => log.action === "inicio" || log.action === "er
 /** Para leer lo que ya pasó: sin los "Revisando…" de un agente que después ya dijo algo. */
 export function resultados(bitacora: AgentLog[]): AgentLog[] {
   const orden = [...bitacora].sort((a, b) => a.id - b.id);
-  return orden.filter(
+  const hechos = orden.filter(
     (log, i) => log.action !== "inicio" || !orden.slice(i + 1).some((otro) => otro.agent === log.agent),
   );
+  // Lo mismo dos veces seguidas (al leer el plan y al publicar) se lee una sola vez.
+  return hechos.filter((log, i) => {
+    const antes = hechos[i - 1];
+    return !antes || antes.agent !== log.agent || antes.action !== log.action || antes.detail !== log.detail;
+  });
 }
 
 /**

@@ -13,6 +13,7 @@ import {
   regresoSinFundamento,
   revisarContrasteYCoherencia,
   textoMencionaLugar,
+  verificarEvento,
 } from "./verificador";
 
 /** Viernes 11 de diciembre de 2026 en México, aunque en UTC ya sea sábado. */
@@ -270,4 +271,33 @@ test("fraseRegreso quita restos raros de la IA", () => {
   );
   assert.equal(fraseRegreso("Es una reunión con cheves.\u0000"), "Es una reunión con cheves.");
   assert.equal(fraseRegreso("Es una reunión con cheves.}"), "Es una reunión con cheves.");
+});
+
+test("al publicar sin respuestas nuevas no se escribe otra vez «Todo listo»", async (t) => {
+  const antes = { url: process.env.SUPABASE_URL, llave: process.env.SUPABASE_SECRET_KEY };
+  process.env.SUPABASE_URL = "https://base.test";
+  process.env.SUPABASE_SECRET_KEY = "falsa";
+  t.after(() => {
+    process.env.SUPABASE_URL = antes.url;
+    process.env.SUPABASE_SECRET_KEY = antes.llave;
+  });
+  t.mock.method(console, "error", () => {});
+  const escritos: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string | URL, init?: RequestInit) => {
+    if (init?.method === "HEAD") return new Response(null, { headers: { "content-range": "0-0/1" } });
+    const fila = JSON.parse(String(init?.body));
+    escritos.push(fila.detail);
+    return new Response(JSON.stringify({ ...fila, id: escritos.length, created_at: "2026-12-11T18:00:00Z" }), {
+      headers: { "content-type": "application/json" },
+    });
+  });
+  const listo = { ...eventoFalso, address: "Calle Hidalgo 245, Guadalajara", time: "21:00", date: "2026-12-18" };
+  // Al leer el plan sí se dice.
+  await verificarEvento(listo, { eventoId: "e1", ahora });
+  assert.ok(escritos.some((d) => d.startsWith("Todo listo")));
+  // Al publicar sin respuestas nuevas, no otra vez.
+  escritos.length = 0;
+  const res = await verificarEvento(listo, { eventoId: "e1", registrarSiListo: false, ahora });
+  assert.deepEqual(res.questions, []);
+  assert.deepEqual(escritos, []);
 });

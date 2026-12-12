@@ -65,6 +65,11 @@ export interface OpcionesPreguntas {
 
 export interface ContextoVerificacion extends OpcionesPreguntas {
   eventoId?: string;
+  /**
+   * `false` cuando nada cambió desde la última revisión (publicar sin respuestas nuevas):
+   * si sigue todo listo, no se escribe otra vez «Todo listo» en la bitácora. Default: `true`.
+   */
+  registrarSiListo?: boolean;
 }
 
 export interface EvaluacionPreguntas {
@@ -340,12 +345,17 @@ export async function verificarEvento(
 ): Promise<ResultadoVerificacion> {
   const eventoId = contexto.eventoId ?? evento.id;
 
-  await registrarLogSeguro(eventoId, "inicio", "Revisando que no falte nada");
-
   const { questions, limpiarHoraSupuesta } = evaluarPreguntasFaltantes(
     evento,
     contexto,
   );
+
+  // Ya se dijo «Todo listo» al leer el plan y nada cambió: no se repite.
+  if (questions.length === 0 && contexto.registrarSiListo === false) {
+    return { questions, horaLimpiada: limpiarHoraSupuesta };
+  }
+
+  await registrarLogSeguro(eventoId, "inicio", "Revisando que no falte nada");
 
   if (limpiarHoraSupuesta) {
     try {

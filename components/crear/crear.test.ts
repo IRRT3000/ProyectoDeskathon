@@ -166,6 +166,20 @@ test("el panel recién abierto enseña quién regresó el trabajo y quién lo co
   assert.equal(resultados(deVerdad.slice(0, 5)).at(-1)?.action, "inicio");
 });
 
+test("«Todo listo» no se lee dos veces seguidas aunque se haya guardado dos veces", () => {
+  const listo = { ...deVerdad[0], agent: "verificador" as const, action: "fin" as const, detail: "Todo listo, ya están todos los datos para diseñar tu página" };
+  const logs: AgentLog[] = [
+    { ...listo, id: 1 },
+    { ...listo, id: 2, action: "inicio", detail: "Revisando que no falte nada" },
+    { ...listo, id: 3 },
+    { ...listo, id: 4, agent: "disenador", detail: "Estilo casual" },
+  ];
+  assert.deepEqual(
+    resultados(logs).map((l) => l.id),
+    [1, 4],
+  );
+});
+
 test("en la bitácora no salen códigos de color ni puntos de más", () => {
   assert.equal(claro("Estilo casual con colores #7A1F0E y #FFB703"), "Estilo casual");
   assert.equal(claro("El acento (#FFB703) no se lee"), "El acento no se lee");

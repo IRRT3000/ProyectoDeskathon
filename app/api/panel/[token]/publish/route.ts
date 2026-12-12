@@ -118,9 +118,11 @@ export async function POST(
     }
 
     // `desdeExtractor: false`: acepta respuestas directas del usuario como "Mi casa" o "Casa".
+    // Sin respuestas nuevas, el «Todo listo» ya salió al leer el plan: no se repite.
     const { questions } = await verificarEvento(eventoConRespuestas, {
       desdeExtractor: false,
       eventoId: panel.event.id,
+      registrarSiListo: Object.keys(cambios).length > 0,
     });
 
     if (questions.length > 0) {
