@@ -332,7 +332,7 @@ export function Crear() {
               id="plan"
               className={`${base.campo} ${css.texto}`}
               rows={8}
-              placeholder="Carne asada el sábado 19 a las 5 en el parque. Van Beto, y Mariana con su novio."
+              placeholder="Carne asada el sábado 19 a las 5 en el parque. Van Beto y Mariana con su novio."
               autoFocus
               value={texto}
               onChange={(e) => {
