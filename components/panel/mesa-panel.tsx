@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, type CSSProperties 
 import { corto, type Ambiente, type Asiento, type Comida, type Fiesta } from "@/components/mesa/acomodo";
 import { Luz } from "@/components/mesa/luz";
 import medidas from "@/components/mesa/medidas.json";
+import { lugarDe, type Lugar } from "@/components/mesa/lugar";
 import type { Guest } from "@/lib/schema";
 import { Palomita } from "./iconos";
 import { ENTRE_PLATOS, sillaDe, tiempos, type Mesa } from "./mesa";
@@ -56,6 +57,7 @@ export function MesaPanel({
 
   const carpeta = `/mesa/${ambiente}`;
   const piezas: Record<string, number[]> = medidas.piezas[ambiente];
+  const lugar = lugarDe(ambiente);
   const foto = (
     pieza: string,
     [x, y]: Punto,
@@ -84,7 +86,7 @@ export function MesaPanel({
     // El de quien acaba de confirmar se va cuando cae el servido: se queda solo para la animación.
     const seVa = mesa.servidos.includes(silla) && !mesa.nuevos.includes(silla);
     if (!seVa && !falta(de(a.clave)!)) return null;
-    const sitio = medidas.platos[a.lado][a.fila];
+    const sitio = lugar.platos[a.lado][a.fila];
     return foto(`plato-vacio-${a.lado}`, sitio, { "data-vacio": silla }, seVa ? { opacity: 0 } : {});
   };
 
@@ -165,7 +167,7 @@ export function MesaPanel({
       const dudaba = dichos.some((g) => g.id === clave && duda(g));
       if (dudaba) {
         // Quien estaba en "tal vez" se lleva su ficha de la silla del frente a su lugar.
-        const [x, y] = sitioDeFicha(f);
+        const [x, y] = sitioDeFicha(f, lugar);
         mover(
           ficha,
           [
@@ -247,25 +249,25 @@ export function MesaPanel({
         {asientos.map(
           (a) =>
             confirmo(de(a.clave)!) &&
-            foto(`plato-${a.lado}${comida}`, medidas.platos[a.lado][a.fila], {
+            foto(`plato-${a.lado}${comida}`, lugar.platos[a.lado][a.fila], {
               "data-servido": sillaDe(a),
             }),
         )}
         {asientos.map((a) =>
           foto(
             `p-${a.personaje}-${a.lado}`,
-            medidas.sitios[a.lado][a.fila],
+            lugar.sitios[a.lado][a.fila],
             { "data-persona": sillaDe(a) },
             { zIndex: 20 - a.fila },
           ),
         )}
-        {dudan.length > 0 && foto("silla", medidas.tu, { "data-silla": true }, { zIndex: 21 })}
+        {dudan.length > 0 && foto("silla", lugar.tu, { "data-silla": true }, { zIndex: 21 })}
 
-        <Luz ambiente={ambiente} humo={!comida} centro={[medidas.centro[0] - CENTRO_X, arriba - medidas.centro[1]]} />
+        <Luz ambiente={ambiente} humo={!comida} centro={[lugar.centro[0] - CENTRO_X, arriba - lugar.centro[1]]} />
 
         {fichas.map((f) => {
           const clave = asientos.find((a) => a.familia === f.familia)!.clave!;
-          const [x, y] = sitioDeFicha(f);
+          const [x, y] = sitioDeFicha(f, lugar);
           const dicho = dichos.find((g) => g.id === clave && g.status === "si");
           const como = dicho ? dicho.source : falta(de(clave)!) ? "chat" : undefined;
           return (
@@ -313,8 +315,8 @@ export function MesaPanel({
   );
 }
 
-function sitioDeFicha({ lado, fila }: Pick<Asiento, "lado" | "fila">): Punto {
-  const [x, y] = medidas.sitios[lado][fila];
+function sitioDeFicha({ lado, fila }: Pick<Asiento, "lado" | "fila">, lugar: Lugar): Punto {
+  const [x, y] = lugar.sitios[lado][fila];
   return [x + (lado === "izq" ? 0.02 : -0.02), y + 0.47];
 }
 
