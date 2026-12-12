@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
-import { ambienteDe, comidaDeDia } from "@/components/mesa/acomodo";
+import { ambienteDe, fiestaPrevia } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
 import base from "@/components/mesa/hoja.module.css";
@@ -205,7 +205,7 @@ function Abierto({
   const { modo } = vista;
   const fiesta = event.design
     ? ambienteDe(event.design, event.title)
-    : { ambiente: "dia" as const, comida: comidaDeDia(event.title) };
+    : fiestaPrevia(event.title, event.description);
   const { ambiente } = fiesta;
   const gala = ambiente === "gala" ? letraGala.className : "";
   const publicado = event.state === "publicado";

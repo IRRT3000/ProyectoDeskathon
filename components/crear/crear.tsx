@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from "react";
-import { comidaDeDia } from "@/components/mesa/acomodo";
+import { fiestaPrevia } from "@/components/mesa/acomodo";
 import { enfocar } from "@/components/mesa/enfocar";
 import { Escena } from "@/components/mesa/escena";
 import { Privacidad } from "./privacidad";
@@ -51,7 +51,7 @@ type Estado =
   | { paso: "voz" }
   | { paso: "leyendo"; origen: Origen; avance: Avance }
   | { paso: "preguntas"; borrador: Borrador; aviso?: string }
-  | { paso: "publicando"; avance: Avance; titulo: string | null }
+  | { paso: "publicando"; avance: Avance; titulo: string | null; descripcion: string | null }
   | { paso: "error"; origen: Origen; mensaje: string };
 
 const MAXIMO_TEXTO = 20_000;
@@ -163,12 +163,13 @@ export function Crear() {
       else olvidarPanel(borrador.adminToken);
     };
     guardarPanel(borrador.event.slug);
-    ir({ paso: "publicando", titulo, avance: { bitacora: [], invitados: borrador.guests } });
+    const descripcion = borrador.event.description;
+    ir({ paso: "publicando", titulo, descripcion, avance: { bitacora: [], invitados: borrador.guests } });
     try {
       const respuesta = await publicar(borrador.adminToken, respuestas, {
         signal: control.signal,
         alAvanzar: (avance) => {
-          if (trabajando) setEstado({ paso: "publicando", titulo, avance });
+          if (trabajando) setEstado({ paso: "publicando", titulo, descripcion, avance });
         },
       });
       trabajando = false;
@@ -387,7 +388,7 @@ export function Crear() {
           }
           entrada="Si falta algún dato, te lo preguntamos."
           // De una captura todavía no se sabe qué es: se queda la mesa del inicio.
-          comida={estado.origen === "texto" ? comidaDeDia(texto) : ""}
+          fiesta={estado.origen === "texto" ? fiestaPrevia(null, texto) : undefined}
           avance={estado.avance}
           alCancelar={cancelar}
         />
@@ -407,7 +408,7 @@ export function Crear() {
         <Trabajando
           titulo="Estamos armando la página de tu evento"
           entrada="Al terminar se abre sola."
-          comida={comidaDeDia(estado.titulo)}
+          fiesta={fiestaPrevia(estado.titulo, estado.descripcion)}
           avance={estado.avance}
         />
       )}

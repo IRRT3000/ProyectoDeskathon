@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { acomodar, ambienteDe, MAXIMO, type Familia } from "./acomodo";
+import { acomodar, ambienteDe, fiestaPrevia, MAXIMO, type Familia } from "./acomodo";
 import medidas from "./medidas.json";
 import type { Escena } from "@/lib/schema";
 
@@ -164,4 +164,14 @@ test("existe la foto de cada pieza que se puede pedir", () => {
       assert.ok(existsSync(`public/mesa/${ambiente}/${foto}`), `falta ${ambiente}/${foto}`);
     }
   }
+});
+
+test("antes de publicar, la vista previa adivina la escena con la regla del Verificador", () => {
+  assert.deepEqual(fiestaPrevia("Cheves"), { ambiente: "peda", comida: "" });
+  assert.deepEqual(fiestaPrevia(null, "¿Unas cheves el viernes en mi cochera?"), { ambiente: "peda", comida: "" });
+  assert.deepEqual(fiestaPrevia("Reta de fut 7", null), { ambiente: "partido", comida: "" });
+  assert.deepEqual(fiestaPrevia("Carne asada"), { ambiente: "dia", comida: "" });
+  // Si no se sabe qué es, la mesa de día de siempre.
+  assert.deepEqual(fiestaPrevia("Comida con la familia"), { ambiente: "dia", comida: "-tacos" });
+  assert.deepEqual(fiestaPrevia(null), { ambiente: "dia", comida: "-tacos" });
 });

@@ -1,3 +1,4 @@
+import { detectarEscenaEvento } from "@/lib/agentes/escena";
 import type { Design, Escena } from "@/lib/schema";
 
 /** La luz y la comida de la fiesta. Cada uno tiene su carpeta en public/mesa. */
@@ -40,6 +41,15 @@ export function ambienteDe(
   const comida = comidaDeDia(`${titulo} ${emoji}`);
   if (template === "casual" || !comida) return { ambiente: "dia", comida };
   return { ambiente: "noche", comida: "-posada" };
+}
+
+/**
+ * Antes de publicar el Diseñador todavía no elige: se adivina con la misma regla del Verificador,
+ * por el título y la descripción. Si no se sabe, la mesa de día de siempre.
+ */
+export function fiestaPrevia(titulo: string | null, descripcion: string | null = null): Fiesta {
+  const escena = detectarEscenaEvento({ title: titulo, description: descripcion });
+  return (escena && MESA_DE[escena]) || { ambiente: "dia", comida: comidaDeDia(`${titulo ?? ""} ${descripcion ?? ""}`) };
 }
 
 /** Primero los más neutros: de un nombre no se sabe cómo es la persona. */
