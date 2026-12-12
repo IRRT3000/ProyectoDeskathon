@@ -413,7 +413,7 @@ test("cheves en la cochera: «la cochera» no es poner el lugar y la escena que 
     headline: "¡Unas cheves en la cochera!",
     tagline: "Vente a pasarla bien con la banda.",
     escena: "peda",
-    motivo_escena: "hablan de cheves.",
+    motivo_escena: "Hablan de cheves.",
     correccion_hecha: null,
   };
   const { bitacora } = simular(t, [
@@ -455,4 +455,12 @@ test("si las palabras del evento dicen la escena, el Diseñador no se va a otra 
   ]);
   const diseno = await disenarYVerificar({ ...eventoFalso, title: "Cheves", description: null, bring_items: [] });
   assert.equal(diseno.escena, "peda");
+});
+
+test("fraseEscena sigue en minúscula después de los dos puntos", () => {
+  assert.equal(
+    fraseEscena("partido", "El evento es una reta de fut 7."),
+    "Elegí la escena de la reta: el evento es una reta de fut 7.",
+  );
+  assert.equal(fraseEscena("peda", "FIFA no cuenta"), "Elegí la escena de reunión con cheves: FIFA no cuenta.");
 });

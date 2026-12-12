@@ -56,7 +56,7 @@ Reglas estrictas:
      * "gala": boda, cena formal, graduación elegante.
    - El título manda sobre la descripción (una boda con carne asada es "gala"; una reta con caguamas es "partido").
    - Si no está claro qué escena toca, devuelve escena: null y motivo_escena: null.
-   - motivo_escena: si elegiste escena, una frase corta (máx. 60 letras) explicando por qué. Ejemplo: "hablan de la parrilla y el parque."
+   - motivo_escena: si elegiste escena, una frase corta (máx. 60 letras) explicando por qué, empezando en minúscula. Ejemplo: "hablan de la parrilla y el parque."
 4. primary y accent: colores hexadecimales "#RRGGBB" distintos entre sí y con excelente contraste para leerse en celular.
 5. headline (máx. 80 caracteres) y tagline (máx. 160 caracteres):
    - PROHIBIDO incluir fecha, día de la semana, hora ni lugar/dirección en headline o tagline (la página ya muestra esos datos en su propia sección).
@@ -114,13 +114,20 @@ function limpiarEmoji(valor: string): string {
   return salida || "🎉";
 }
 
+/** Después de dos puntos sigue en minúscula: «El evento es…» → «el evento es…». Las siglas («FIFA») se quedan. */
+function enMinuscula(frase: string): string {
+  const primera = frase.split(/\s/)[0] ?? "";
+  if (primera.length > 1 && primera === primera.toUpperCase()) return frase;
+  return frase.charAt(0).toLocaleLowerCase("es-MX") + frase.slice(1);
+}
+
 /** "Elegí la escena de carne asada: hablan de la parrilla y el parque." */
 export function fraseEscena(
   escena: Escena,
   motivo?: string | null,
 ): string {
   const nombre = NOMBRE_ESCENA[escena];
-  const motivoLimpio = motivo ? fraseCorta(motivo, 80) : "";
+  const motivoLimpio = motivo ? enMinuscula(fraseCorta(motivo, 80)) : "";
   if (motivoLimpio) {
     return `Elegí la escena de ${nombre}: ${motivoLimpio}`;
   }
