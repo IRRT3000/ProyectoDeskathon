@@ -59,7 +59,7 @@ Grabar cada toma por separado; el orden de la tabla es el de la edición.
 
 ## 3. Qué preparar antes de grabar
 
-- **Llaves conectadas.** Hoy la dirección pública enseña datos de ejemplo. El video se graba **cuando ya funcionen los datos reales**, para que lo que se ve sea lo que hace la app de verdad.
+- **Llaves conectadas.** La dirección pública ya usa la IA de verdad, así que lo que se ve en el video es lo que hace la app.
 - **Evento de prueba.** Crear un evento nuevo solo para el video, con el chat ficticio. Nada de nombres ni teléfonos reales.
 - **Celulares en modo no molestar**, con batería y la misma hora de reloj. Sin notificaciones arriba.
 - **Nunca enseñar la dirección del panel** (la que empieza con `/panel/`): quien la tenga puede ver a los invitados y cambiar el evento.
@@ -85,7 +85,6 @@ Grabar cada toma por separado; el orden de la tabla es el de la edición.
 - **Si el Verificador no regresa el diseño** al grabar: no se inventa. Primero, repetir la toma 5 un par de veces. Si no sale, en la toma de 0:42 se quita la frase «se la regresa» y se dice «El Verificador revisa que la página coincida con los datos», enseñando su renglón «Revisé colores y textos. Diseño aprobado».
 - **Si se cae la IA principal (Claude Sonnet 5.5):** la app cambia sola a Gemini de respaldo. No hace falta decirlo en el video.
 - **Si no hay internet:** datos del celular. El plan ya lo contempla.
-- **Último recurso:** si a la hora de grabar las llaves todavía no están, se graba con la dirección pública en modo de ejemplo, pero con un letrero fijo «Datos de ejemplo» en esas tomas, y en el README se aclara. Nunca presentarlo como si fuera la IA trabajando en vivo.
 
 ---
 

@@ -31,7 +31,7 @@ Carpetas: páginas de `app` y `components`. Usa los datos de `lib/datos-falsos.t
 - [x] **5. Panel del organizador:** quién va, bitácora y chat para pedir cambios
 - [x] **6. Mesa en 3D con ambiente según la fiesta** ([spec](specs/mesa-3d.md); reemplaza los estilos elegante y casual)
 - [x] **7. Mapa, botón de WhatsApp y calendario**
-- [ ] **8. Video de 2 minutos** (guion en PLAN.md). Listo cuando: hay una versión completa el viernes a las 11 p.m.
+- [ ] **8. Video de 2 minutos** (guion listo en [docs/guion-video.md](docs/guion-video.md); falta grabarlo y subirlo)
 - [x] **10. Grabar voz en la pantalla de inicio** ([spec](specs/voz.md))
 
 ## Ricardo: lo que piensa
@@ -41,23 +41,23 @@ Carpetas: `app/api`, `lib`, `supabase` y `deska-panel`. Las rutas que necesita l
 La 3 no depende de nadie: puede hacerse mientras llega la llave de Claude. La 4 necesita las tres anteriores.
 
 **Jueves**
-- [ ] **1. Extractor:** lee la captura y saca los datos. Listo cuando: con `pruebas/chat-carne-asada.png` acierta fecha, hora y las 6 personas, y deja la dirección vacía.
-- [ ] **2. Verificador:** detecta lo que falta. Listo cuando: pregunta cuál parque es.
-- [ ] **3. Supabase:** crear el proyecto y ejecutar `supabase/schema.sql` en el SQL Editor. Listo cuando: aparecen las 3 tablas.
-- [ ] **4. Rutas de la API** para crear, llenar y publicar el evento. Listo cuando: las pantallas de Ian funcionan con datos reales.
+- [x] **1. Extractor:** lee la captura y saca los datos. Listo cuando: con `pruebas/chat-carne-asada.png` acierta fecha, hora y las 6 personas, y deja la dirección vacía.
+- [x] **2. Verificador:** detecta lo que falta. Listo cuando: pregunta cuál parque es.
+- [x] **3. Supabase:** crear el proyecto y ejecutar `supabase/schema.sql` en el SQL Editor. Listo cuando: aparecen las 3 tablas.
+- [x] **4. Rutas de la API** para crear, llenar y publicar el evento. Listo cuando: las pantallas de Ian funcionan con datos reales.
 
 **Viernes**
-- [ ] **5. Diseñador:** elige estilo, colores y textos; el Verificador lo revisa
-- [ ] **6. Ruta para confirmar asistencia**
-- [ ] **7. Anfitrión:** hace cambios como "cámbialo a las 6"
-- [ ] **8. Archivo de calendario y aviso de WhatsApp**
-- [ ] **9. Panel de Deska** (solo si a las 5 p.m. todo lo demás funciona)
+- [x] **5. Diseñador:** elige estilo, colores y textos; el Verificador lo revisa
+- [x] **6. Ruta para confirmar asistencia**
+- [x] **7. Anfitrión:** hace cambios como "cámbialo a las 6"
+- [x] **8. Archivo de calendario y aviso de WhatsApp** (el calendario quedó en la página de Ian)
+- [x] **9. Panel de Deska** (solo si a las 5 p.m. todo lo demás funciona)
 - [x] **10. Convertir la nota de voz en texto** en la ruta de intake ([spec](specs/voz.md))
 
 ## Juntos
 
-- [ ] **Jueves:** probar el Extractor con la captura en cuanto funcione
-- [ ] **Jueves, medianoche:** subir un texto y obtener una página publicada
+- [x] **Jueves:** probar el Extractor con la captura en cuanto funcione
+- [x] **Jueves, medianoche:** subir un texto y obtener una página publicada (con una base simulada)
 - [ ] **Viernes, 4 p.m.:** prueba completa en 2 celulares con 3 personas ajenas
 - [ ] **Viernes, 5 p.m.:** se acaban las funciones nuevas
 - [ ] **Viernes, 11 p.m.:** proyecto guardado en la página del Deskathon
