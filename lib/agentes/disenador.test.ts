@@ -394,3 +394,65 @@ test("disenarYVerificar recorta headline, tagline y emoji largos sin tirar la re
   assert.ok(diseno.headline.length <= 80);
   assert.ok(diseno.tagline.length <= 160);
 });
+
+test("cheves en la cochera: «la cochera» no es poner el lugar y la escena que toca no se regresa", async (t) => {
+  const cheves = {
+    ...eventoFalso,
+    title: "Cheves",
+    description: null,
+    place_name: "Mi cochera",
+    address: "Calle Hidalgo 245, Col. Americana, Guadalajara",
+    bring_items: [],
+    time: "21:00",
+  };
+  const disenoCheves = {
+    template: "casual",
+    primary: "#1E293B",
+    accent: "#F59E0B",
+    emoji: "🍻",
+    headline: "¡Unas cheves en la cochera!",
+    tagline: "Vente a pasarla bien con la banda.",
+    escena: "peda",
+    motivo_escena: "hablan de cheves.",
+    correccion_hecha: null,
+  };
+  const { bitacora } = simular(t, [
+    disenoCheves,
+    { aprobado: false, motivo: "El texto incluye el lugar cochera." },
+  ]);
+  const diseno = await disenarYVerificar(cheves);
+  assert.equal(diseno.headline, "¡Unas cheves en la cochera!");
+  assert.equal(diseno.escena, "peda");
+  assert.ok(!bitacora.some((fila) => fila.action === "regreso"));
+  assert.ok(
+    bitacora.some((fila) => fila.detail === "Elegí la escena de reunión con cheves: hablan de cheves."),
+  );
+
+  // La IA a veces dice que «peda» no es una escena permitida: sí lo es, y es la que toca.
+  const otra = simular(t, [
+    { ...disenoCheves, headline: "¡Que se armen las cheves!" },
+    { aprobado: false, motivo: "El texto usa una escena no permitida." },
+  ]);
+  const segundo = await disenarYVerificar(cheves);
+  assert.equal(segundo.headline, "¡Que se armen las cheves!");
+  assert.ok(!otra.bitacora.some((fila) => fila.action === "regreso"));
+});
+
+test("si las palabras del evento dicen la escena, el Diseñador no se va a otra al corregir", async (t) => {
+  simular(t, [
+    {
+      template: "casual",
+      primary: "#1E293B",
+      accent: "#F59E0B",
+      emoji: "🍻",
+      headline: "¡Que se armen las cheves!",
+      tagline: "Vente a pasarla bien con la banda.",
+      escena: "asada",
+      motivo_escena: "hay carne",
+      correccion_hecha: null,
+    },
+    { aprobado: true, motivo: null },
+  ]);
+  const diseno = await disenarYVerificar({ ...eventoFalso, title: "Cheves", description: null, bring_items: [] });
+  assert.equal(diseno.escena, "peda");
+});

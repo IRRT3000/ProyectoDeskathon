@@ -10,7 +10,9 @@ import {
   evaluarPreguntasFaltantes,
   fraseRegreso,
   generarPreguntasFaltantes,
+  regresoSinFundamento,
   revisarContrasteYCoherencia,
+  textoMencionaLugar,
 } from "./verificador";
 
 /** Viernes 11 de diciembre de 2026 en México, aunque en UTC ya sea sábado. */
@@ -225,4 +227,47 @@ test("revisarContrasteYCoherencia rechaza solo pares incompatibles usando nombre
     revisarContrasteYCoherencia(boda, { ...disenoFalso, escena: undefined }).aprobado,
     true,
   );
+});
+
+test("una palabra del ambiente no es el lugar; la dirección y el nombre propio sí", () => {
+  const cheves = {
+    ...eventoFalso,
+    title: "Cheves",
+    place_name: "Mi cochera",
+    address: "Calle Hidalgo 245, Col. Americana, Guadalajara",
+  };
+  const conTexto = (headline: string) =>
+    revisarContrasteYCoherencia(cheves, { ...disenoFalso, headline, escena: "peda" });
+  assert.equal(conTexto("¡Unas cheves en la cochera!").aprobado, true);
+  assert.equal(conTexto("Nos vemos en la casa").aprobado, true);
+  assert.equal(conTexto("Cheves en Calle Hidalgo 245").aprobado, false);
+
+  const colomos = { ...eventoFalso, place_name: "Cancha del Parque Colomos", address: "Parque Colomos, Guadalajara" };
+  assert.equal(textoMencionaLugar(colomos, "nos vemos en la cancha"), false);
+  assert.equal(textoMencionaLugar(colomos, "la reta en el parque colomos"), true);
+  assert.equal(textoMencionaLugar({ place_name: "La cancha", address: null }, "a la cancha"), false);
+  assert.equal(textoMencionaLugar({ place_name: "Casa de Beto", address: null }, "en casa de beto"), false);
+});
+
+test("un regreso de la IA por «la cochera» o por la escena que sí toca no cuenta", () => {
+  const cheves = { ...eventoFalso, title: "Cheves", description: null, bring_items: [], place_name: "Mi cochera", address: "Calle Hidalgo 245, Guadalajara" };
+  const diseno = { ...disenoFalso, headline: "¡Unas cheves en la cochera!", escena: "peda" as const };
+  assert.equal(regresoSinFundamento(cheves, diseno, "El texto incluye el lugar cochera."), true);
+  assert.equal(regresoSinFundamento(cheves, diseno, "El texto usa una escena no permitida."), true);
+  // Estos sí cuentan.
+  assert.equal(regresoSinFundamento(cheves, { ...diseno, escena: "cumple" }, "La escena no va."), false);
+  assert.equal(regresoSinFundamento(cheves, diseno, "Dice «esta noche», pero es a las 5:00 p.m."), false);
+  assert.equal(
+    regresoSinFundamento(cheves, { ...diseno, tagline: "En Calle Hidalgo 245" }, "El texto trae el lugar."),
+    false,
+  );
+});
+
+test("fraseRegreso quita restos raros de la IA", () => {
+  assert.equal(
+    fraseRegreso("La escena \"posada\" no va; es una reunión con cheves.</br>"),
+    "La escena \"posada\" no va; es una reunión con cheves.",
+  );
+  assert.equal(fraseRegreso("Es una reunión con cheves.\u0000"), "Es una reunión con cheves.");
+  assert.equal(fraseRegreso("Es una reunión con cheves.}"), "Es una reunión con cheves.");
 });

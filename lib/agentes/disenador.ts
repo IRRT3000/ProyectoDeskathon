@@ -366,6 +366,13 @@ export async function disenarEvento(
     TIMEOUT_PUBLICAR_MS,
   );
 
+  // Si las palabras del evento ya dicen qué escena es, esa va: al corregir un texto,
+  // la IA a veces cambiaba de escena y el Verificador la regresaba otra vez.
+  const escenaSegura = detectarEscenaEvento(evento);
+  const escena = escenaSegura ?? output.escena ?? undefined;
+  const motivoEscena =
+    escenaSegura && output.escena !== escenaSegura ? null : output.motivo_escena;
+
   const disenoBase = Design.parse({
     template: output.template,
     primary: output.primary,
@@ -375,7 +382,7 @@ export async function disenarEvento(
     tagline:
       recortarTexto(output.tagline, 160) ||
       "Confirma tu asistencia y acompáñanos.",
-    ...(output.escena ? { escena: output.escena } : {}),
+    ...(escena ? { escena } : {}),
   });
 
   const diseno = aplicarReglasPlantilla(evento, disenoBase);
@@ -384,7 +391,7 @@ export async function disenarEvento(
     ? fraseCorta(output.correccion_hecha ?? "", 90) ||
       "Corregí lo que me regresó el Verificador"
     : diseno.escena
-      ? fraseEscena(diseno.escena, output.motivo_escena)
+      ? fraseEscena(diseno.escena, motivoEscena)
       : fraseDiseno(evento, diseno);
 
   await registrarLogSeguro(eventoId, "disenador", "fin", detalleFin);
