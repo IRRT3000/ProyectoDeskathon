@@ -78,6 +78,16 @@ main:not([data-ambiente="noche"], [data-ambiente="gala"], [data-ambiente="peda"]
   content: "";
 }
 
+/* Las ondas bajan 10 px sobre lo que sigue: de día el mapa empieza debajo de ellas, sin perder nada de abajo. */
+main:not([data-ambiente="noche"], [data-ambiente="gala"], [data-ambiente="peda"], [data-ambiente="partido"]) .mapa {
+  height: 164px;
+  padding-top: 10px;
+}
+
+main:not([data-ambiente="noche"], [data-ambiente="gala"], [data-ambiente="peda"], [data-ambiente="partido"]) .llegar a:not(:last-child)::after {
+  bottom: -164px;
+}
+
 [data-ambiente="gala"] .llegar a:not(:last-child)::before {
   position: absolute;
   right: 0;
