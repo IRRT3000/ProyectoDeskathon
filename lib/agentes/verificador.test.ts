@@ -160,7 +160,7 @@ test("revisarContrasteYCoherencia rechaza colores iguales, horario contradictori
   );
 });
 
-test("revisarContrasteYCoherencia rechaza escena incompatible y aprueba si cuadra o si no viene escena", () => {
+test("revisarContrasteYCoherencia rechaza solo pares incompatibles usando nombres legibles y aprueba compatibles o sin escena", () => {
   const boda = {
     ...eventoFalso,
     title: "Boda de Ana y Luis",
@@ -169,21 +169,45 @@ test("revisarContrasteYCoherencia rechaza escena incompatible y aprueba si cuadr
   const peda = {
     ...eventoFalso,
     title: "Una pedita el sábado",
-    description: "Cheves y botanas",
+    description: "Cheves y música",
+  };
+  const posada = {
+    ...eventoFalso,
+    title: "Posada del grupo",
+    description: "Fiesta navideña",
   };
 
-  // Boda con escena de peda -> rechazada
+  // Boda con escena de peda -> rechazada con nombre legible
   const bodaConPeda = revisarContrasteYCoherencia(boda, {
     ...disenoFalso,
     escena: "peda",
   });
   assert.equal(bodaConPeda.aprobado, false);
-  assert.match(bodaConPeda.motivo ?? "", /peda/i);
+  assert.match(bodaConPeda.motivo ?? "", /reuni[oó]n con cheves/i);
+  assert.match(bodaConPeda.motivo ?? "", /gala/i);
 
   // Peda con escena de gala -> rechazada
   assert.equal(
     revisarContrasteYCoherencia(peda, { ...disenoFalso, escena: "gala" }).aprobado,
     false,
+  );
+
+  // Posada con escena de partido -> rechazada con "la reta"
+  const posadaConPartido = revisarContrasteYCoherencia(posada, {
+    ...disenoFalso,
+    escena: "partido",
+  });
+  assert.equal(posadaConPartido.aprobado, false);
+  assert.match(posadaConPartido.motivo ?? "", /la reta/i);
+
+  // Pares que SÍ conviven (ej. carne asada con escena peda o posada con escena asada) -> no rechaza
+  assert.equal(
+    revisarContrasteYCoherencia(eventoFalso, { ...disenoFalso, escena: "peda" }).aprobado,
+    true,
+  );
+  assert.equal(
+    revisarContrasteYCoherencia(posada, { ...disenoFalso, escena: "asada" }).aprobado,
+    true,
   );
 
   // Escena que cuadra -> aprobada

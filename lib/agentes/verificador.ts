@@ -369,6 +369,42 @@ export async function verificarEvento(
   };
 }
 
+export const NOMBRE_ESCENA: Record<Escena, string> = {
+  asada: "carne asada",
+  cumple: "cumpleaños",
+  posada: "posada",
+  peda: "reunión con cheves",
+  partido: "la reta",
+  gala: "gala",
+};
+
+const OTRO_DEPORTE_O_JUEGO =
+  /\b(basquet|basquetbol|basketball|fifa|domino|padel|tenis|voleibol|beisbol)\b/;
+
+const ESCENAS_INCOMPATIBLES: Record<Escena, ReadonlySet<Escena>> = {
+  gala: new Set(["peda", "partido", "asada", "posada"]),
+  partido: new Set(["gala", "posada", "cumple", "asada", "peda"]),
+  posada: new Set(["gala", "partido", "cumple"]),
+  cumple: new Set(["partido", "posada"]),
+  asada: new Set(["gala", "partido"]),
+  peda: new Set(["gala", "partido"]),
+};
+
+function esPartidoPorTv(texto: string): boolean {
+  if (!texto || OTRO_DEPORTE_O_JUEGO.test(texto)) return false;
+  return (
+    /\bver\s+(?:la\s+final|el\s+clasico|el\s+partido|el\s+futbol|el\s+juego)\b/.test(
+      texto,
+    ) ||
+    /\b(?:la\s+final|el\s+clasico|partido\s+de\s+mexico)\b.*\b(?:tele|tv|television)\b/.test(
+      texto,
+    ) ||
+    /\b(?:tele|tv|television)\b.*\b(?:la\s+final|el\s+clasico|partido)\b/.test(
+      texto,
+    )
+  );
+}
+
 function escenaSegunTexto(original: string | null): Escena | undefined {
   const texto = normalizarTexto(original ?? "");
   if (!texto) return undefined;
@@ -388,21 +424,18 @@ function escenaSegunTexto(original: string | null): Escena | undefined {
     return "posada";
   }
   if (
-    /\b(partidos?|futbol|la final|el clasico|clasico|mundial|champions|seleccion mexicana|partido de mexico|ver el juego)\b/.test(
+    !OTRO_DEPORTE_O_JUEGO.test(texto) &&
+    /\b(retas?|cascaritas?|canchas?|fut\s*7|fut\s*5|futbolito|fut(?:bol)?\s+rapido|torneo(?:\s+de\s+fut(?:bol)?)?|jugar\s+fut(?:bol)?|partido\s+en\s+(?:la\s+)?cancha)\b/.test(
       texto,
     )
   ) {
     return "partido";
   }
-  if (
-    /\b(carne asada|carnita asada|parrillada|asado|tacos al aire libre)\b/.test(
-      texto,
-    )
-  ) {
+  if (/\b(carne asada|carnita asada|parrillada|asado)\b/.test(texto)) {
     return "asada";
   }
   if (
-    /\b(peda|pedita|cheves?|chelas?|pisto|pistear|caguamas?|botanas?|para tomar|precopeo)\b/.test(
+    /\b(peda|pedita|cheves?|pisto|pistear|caguamas?|precopeo|cervezas?)\b/.test(
       texto,
     )
   ) {
@@ -420,7 +453,16 @@ export function detectarEscenaEvento(
   const contexto = [evento.description, ...(evento.bring_items ?? [])]
     .filter(Boolean)
     .join(" ");
-  return escenaSegunTexto(contexto);
+  const porContexto = escenaSegunTexto(contexto);
+  if (porContexto) return porContexto;
+
+  const todo = normalizarTexto(
+    [evento.title, evento.description, ...(evento.bring_items ?? [])]
+      .filter(Boolean)
+      .join(" "),
+  );
+  if (esPartidoPorTv(todo)) return "asada";
+  return undefined;
 }
 
 /**
@@ -500,7 +542,7 @@ export function revisarContrasteYCoherencia(
     }
   }
 
-  // Si el Diseñador asignó una escena, debe cuadrar con el tipo de evento.
+  // Si el Diseñador asignó una escena, rechaza solo pares realmente incompatibles.
   // Si no hay escena asignada (`undefined`), no se rechaza por eso.
   if (diseno.escena) {
     const escenaEsperada = detectarEscenaEvento({
@@ -508,10 +550,13 @@ export function revisarContrasteYCoherencia(
       description: evento.description ?? null,
       bring_items: evento.bring_items ?? [],
     });
-    if (escenaEsperada && escenaEsperada !== diseno.escena) {
+    if (
+      escenaEsperada &&
+      ESCENAS_INCOMPATIBLES[escenaEsperada].has(diseno.escena)
+    ) {
       return {
         aprobado: false,
-        motivo: `La escena de ${diseno.escena} no cuadra con el evento; va mejor ${escenaEsperada}`,
+        motivo: `No va la escena de ${NOMBRE_ESCENA[diseno.escena]}; queda mejor ${NOMBRE_ESCENA[escenaEsperada]}`,
       };
     }
   }
@@ -528,10 +573,10 @@ Aprueba (aprobado: true, motivo: null) si:
 - NO incluyen fecha, hora ni lugar/dirección en headline ni en tagline (la página ya muestra esos datos aparte).
 - No inventan datos ni contradicen la hora real del evento.
 - Los colores tienen sentido y contraste para el tipo de evento.
-- Si el diseño incluye "escena", cuadra con el tipo de evento (por ejemplo: una boda/cena formal no puede llevar "peda" ni "partido"; una peda no puede llevar "gala"). Si no trae "escena", NO lo rechaces por eso.
+- Si el diseño incluye "escena", toma en cuenta que "partido" es solo para JUGAR fútbol (reta, cascarita, cancha, fut 7), nunca para ver un partido por TV ni para básquet, FIFA, dominó o pádel. Si no trae "escena", NO lo rechaces por eso.
 
-Rechaza (aprobado: false, motivo: frase corta en español explicando qué corregir) si hay contradicción, escena incompatible con el evento, fecha/hora/lugar dentro de headline o tagline, dato inventado o mala legibilidad.
-El motivo lo lee quien organiza: máximo 60 letras, di "texto" (nunca "headline" ni "tagline") y sin códigos de color. Ejemplo: "Dice «esta noche», pero es a las 5:00 p.m."`;
+Rechaza (aprobado: false, motivo: frase corta en español explicando qué corregir) si hay contradicción, una escena de verdad incompatible con el evento (por ejemplo: gala contra reunión con cheves o la reta, o posada contra la reta), fecha/hora/lugar dentro de headline o tagline, dato inventado o mala legibilidad.
+El motivo lo lee quien organiza: máximo 60 letras, di "texto" (nunca "headline" ni "tagline"), usa los nombres legibles de escena ("carne asada", "cumpleaños", "posada", "reunión con cheves", "la reta", "gala") y sin códigos de color. Ejemplo: "Dice «esta noche», pero es a las 5:00 p.m."`;
 
 /**
  * Agente Verificador (fase 2): revisa el diseño generado por el Diseñador

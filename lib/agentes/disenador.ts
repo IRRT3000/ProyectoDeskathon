@@ -5,6 +5,7 @@ import { ejecutarConModelo, TIMEOUT_PUBLICAR_MS } from "../modelos";
 import { Design, Escena, type AgentLog, type Event } from "../schema";
 import { logErrorServidor } from "../seguridad";
 import {
+  NOMBRE_ESCENA,
   detectarEscenaEvento,
   fraseCorta,
   revisarDiseno,
@@ -15,8 +16,14 @@ export { detectarEscenaEvento };
 /** Si la primera vuelta tardó más que esto, otra no cabe en los 120 s de la ruta. */
 const LIMITE_PARA_CORREGIR_MS = 40_000;
 
-/** `correccion_hecha` y `motivo_escena` son solo para la bitácora: no se guardan en el diseño. */
-const DisenoIA = Design.extend({
+/** Sin máximos en `emoji`, `headline` ni `tagline` para que un texto de más no tire toda la respuesta de la IA; se recortan después. */
+const DisenoIA = z.object({
+  template: Design.shape.template,
+  primary: Design.shape.primary,
+  accent: Design.shape.accent,
+  emoji: z.string().min(1),
+  headline: z.string().min(1),
+  tagline: z.string().min(1),
   escena: Escena.nullable().optional(),
   motivo_escena: z.string().nullable().optional(),
   correccion_hecha: z.string().nullable(),
@@ -41,15 +48,15 @@ Reglas estrictas:
    - Para otros eventos: "fiesta" (reuniones alegres, posadas, celebraciones), "elegante" (cenas formales, bodas, aniversarios, graduaciones), "casual" (cafés, tardes tranquilas, juntas, juegos).
 3. Escena 3D (escena) y motivo_escena:
    - Elige la escena según el contexto del evento (título, descripción y qué llevar):
-     * "asada": carne asada, parrillada, tacos al aire libre.
+     * "asada": carne asada, parrillada, asado (NO taquiza ni tacos).
      * "cumple": cumpleaños, pastel.
      * "posada": posada, fiesta navideña.
-     * "peda": cheves, chelas, pisto, botanas, «una pedita», reunión para tomar.
-     * "partido": ver el fútbol, la final, el clásico, el partido de México.
+     * "peda": peda, «una pedita», cheves, cervezas, caguamas, pisto, precopeo. NO es peda una reunión familiar, una junta de vecinos, comida en casa de alguien llamada «Chela», ni solo porque lleven botanas o «algo para tomar».
+     * "partido": SOLO para JUGAR fútbol (reta, cascarita, cancha, fut 7, futbolito, torneo, jugar fútbol). Una «reta con caguamas» sigue siendo "partido". NO es "partido": básquet, FIFA (videojuego), dominó ni pádel. Ver la final o el clásico por TV ya NO es "partido": elige "peda" si hay cheves, o "asada" si no.
      * "gala": boda, cena formal, graduación elegante.
-   - El título manda sobre la descripción (una boda con carne asada es "gala"; un partido con cheves es "partido").
+   - El título manda sobre la descripción (una boda con carne asada es "gala"; una reta con caguamas es "partido").
    - Si no está claro qué escena toca, devuelve escena: null y motivo_escena: null.
-   - motivo_escena: si elegiste escena, una frase corta (máx. 60 letras) explicando por qué, sin punto final. Ejemplo: "hablan de cheves y botanas".
+   - motivo_escena: si elegiste escena, una frase corta (máx. 60 letras) explicando por qué. Ejemplo: "hablan de la parrilla y el parque."
 4. primary y accent: colores hexadecimales "#RRGGBB" distintos entre sí y con excelente contraste para leerse en celular.
 5. headline (máx. 80 caracteres) y tagline (máx. 160 caracteres):
    - PROHIBIDO incluir fecha, día de la semana, hora ni lugar/dirección en headline o tagline (la página ya muestra esos datos en su propia sección).
@@ -89,18 +96,35 @@ function detectarTipoEvento(
   return tipo === "otro" ? tipoSegunTexto(evento.description) : tipo;
 }
 
-/** "Elegí la escena de peda: hablan de cheves y botanas" */
+function recortarTexto(texto: string, max: number): string {
+  const limpio = texto.replace(/\s+/g, " ").trim();
+  if (limpio.length <= max) return limpio;
+  const corte = limpio.slice(0, max + 1);
+  const espacio = corte.lastIndexOf(" ");
+  return limpio.slice(0, espacio > max / 2 ? espacio : max).trim();
+}
+
+function limpiarEmoji(valor: string): string {
+  const limpio = valor.trim();
+  let salida = "";
+  for (const ch of limpio) {
+    if (salida.length + ch.length > 8) break;
+    salida += ch;
+  }
+  return salida || "🎉";
+}
+
+/** "Elegí la escena de carne asada: hablan de la parrilla y el parque." */
 export function fraseEscena(
   escena: Escena,
   motivo?: string | null,
 ): string {
-  const motivoLimpio = motivo
-    ? fraseCorta(motivo, 80).replace(/\.$/, "").trim()
-    : "";
+  const nombre = NOMBRE_ESCENA[escena];
+  const motivoLimpio = motivo ? fraseCorta(motivo, 80) : "";
   if (motivoLimpio) {
-    return `Elegí la escena de ${escena}: ${motivoLimpio}`;
+    return `Elegí la escena de ${nombre}: ${motivoLimpio}`;
   }
-  return `Elegí la escena de ${escena}`;
+  return `Elegí la escena de ${nombre}`;
 }
 
 /** "#FFC247" → "amarillo". La bitácora no lleva códigos. */
@@ -176,7 +200,7 @@ export function crearDisenoSeguro(
   const escena = detectarEscenaEvento(evento);
   const tipo = detectarTipoEvento(evento);
 
-  if (tipo === "boda" || escena === "gala") {
+  if (escena === "gala" || (!escena && tipo === "boda")) {
     return Design.parse({
       template: "elegante",
       primary: "#1E3A34",
@@ -185,30 +209,6 @@ export function crearDisenoSeguro(
       headline: "Celebra con nosotros",
       tagline: "Nos encantaría que nos acompañes en un día tan especial.",
       escena: "gala",
-    });
-  }
-
-  if (tipo === "carne_asada" || escena === "asada") {
-    return Design.parse({
-      template: "casual",
-      primary: "#B3261E",
-      accent: "#FFC247",
-      emoji: "🔥",
-      headline: "Se prende el carbón",
-      tagline: "Acompáñanos a pasar un buen rato con amigos.",
-      escena: "asada",
-    });
-  }
-
-  if (tipo === "cumpleanos" || escena === "cumple") {
-    return Design.parse({
-      template: "fiesta",
-      primary: "#7C2D92",
-      accent: "#FFCA3A",
-      emoji: "🎂",
-      headline: "Hay que celebrar",
-      tagline: "Ven a pasar un momento increíble con nosotros.",
-      escena: "cumple",
     });
   }
 
@@ -224,6 +224,30 @@ export function crearDisenoSeguro(
     });
   }
 
+  if (escena === "cumple" || (!escena && tipo === "cumpleanos")) {
+    return Design.parse({
+      template: "fiesta",
+      primary: "#7C2D92",
+      accent: "#FFCA3A",
+      emoji: "🎂",
+      headline: "Hay que celebrar",
+      tagline: "Ven a pasar un momento increíble con nosotros.",
+      escena: "cumple",
+    });
+  }
+
+  if (escena === "partido") {
+    return Design.parse({
+      template: "casual",
+      primary: "#14532D",
+      accent: "#FACC15",
+      emoji: "⚽",
+      headline: "Se arma la reta",
+      tagline: "Aparta tu lugar y nos vemos en la cancha.",
+      escena: "partido",
+    });
+  }
+
   if (escena === "peda") {
     return Design.parse({
       template: "casual",
@@ -236,15 +260,15 @@ export function crearDisenoSeguro(
     });
   }
 
-  if (escena === "partido") {
+  if (escena === "asada" || (!escena && tipo === "carne_asada")) {
     return Design.parse({
       template: "casual",
-      primary: "#14532D",
-      accent: "#FACC15",
-      emoji: "⚽",
-      headline: "A ver el partido",
-      tagline: "Confirma tu asistencia y vente a verlo con el grupo.",
-      escena: "partido",
+      primary: "#B3261E",
+      accent: "#FFC247",
+      emoji: "🔥",
+      headline: "Se prende el carbón",
+      tagline: "Acompáñanos a pasar un buen rato con amigos.",
+      escena: "asada",
     });
   }
 
@@ -346,9 +370,11 @@ export async function disenarEvento(
     template: output.template,
     primary: output.primary,
     accent: output.accent,
-    emoji: output.emoji,
-    headline: output.headline,
-    tagline: output.tagline,
+    emoji: limpiarEmoji(output.emoji),
+    headline: recortarTexto(output.headline, 80) || "Te esperamos",
+    tagline:
+      recortarTexto(output.tagline, 160) ||
+      "Confirma tu asistencia y acompáñanos.",
     ...(output.escena ? { escena: output.escena } : {}),
   });
 
