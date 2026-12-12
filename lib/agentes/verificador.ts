@@ -12,6 +12,7 @@ import {
   Question,
   type AgentLog,
   type Design,
+  type Escena,
   type Event,
   type WhenMention,
 } from "../schema";
@@ -368,12 +369,67 @@ export async function verificarEvento(
   };
 }
 
+function escenaSegunTexto(original: string | null): Escena | undefined {
+  const texto = normalizarTexto(original ?? "");
+  if (!texto) return undefined;
+  if (
+    /\b(bodas?|nos casamos|se casan|gala|cena formal|graduacion(?: elegante)?|etiqueta)\b/.test(
+      texto,
+    )
+  ) {
+    return "gala";
+  }
+  if (/\b(cumpleanos|cumple|bday|birthday|pastel)\b/.test(texto)) {
+    return "cumple";
+  }
+  if (
+    /\b(posadas?|fiesta navidena|navidad|naviden[ao]s?|nochebuena)\b/.test(texto)
+  ) {
+    return "posada";
+  }
+  if (
+    /\b(partidos?|futbol|la final|el clasico|clasico|mundial|champions|seleccion mexicana|partido de mexico|ver el juego)\b/.test(
+      texto,
+    )
+  ) {
+    return "partido";
+  }
+  if (
+    /\b(carne asada|carnita asada|parrillada|asado|tacos al aire libre)\b/.test(
+      texto,
+    )
+  ) {
+    return "asada";
+  }
+  if (
+    /\b(peda|pedita|cheves?|chelas?|pisto|pistear|caguamas?|botanas?|para tomar|precopeo)\b/.test(
+      texto,
+    )
+  ) {
+    return "peda";
+  }
+  return undefined;
+}
+
+/** Detecta la escena 3D esperada según el contexto del evento (el título manda). */
+export function detectarEscenaEvento(
+  evento: Pick<Event, "title" | "description"> & { bring_items?: string[] },
+): Escena | undefined {
+  const porTitulo = escenaSegunTexto(evento.title);
+  if (porTitulo) return porTitulo;
+  const contexto = [evento.description, ...(evento.bring_items ?? [])]
+    .filter(Boolean)
+    .join(" ");
+  return escenaSegunTexto(contexto);
+}
+
 /**
- * Revisión rápida sin IA de contraste de colores y reglas de textos:
- * prohíbe contradicciones de horario y prohíbe poner fecha, hora o lugar en headline/tagline.
+ * Revisión rápida sin IA de contraste de colores, coherencia de escena y reglas de textos:
+ * prohíbe contradicciones de horario, escena incompatible y poner fecha, hora o lugar en headline/tagline.
  */
 export function revisarContrasteYCoherencia(
-  evento: Pick<Event, "time" | "place_name" | "address">,
+  evento: Pick<Event, "time" | "place_name" | "address"> &
+    Partial<Pick<Event, "title" | "description" | "bring_items">>,
   diseno: Design,
 ): ResultadoRevisionDiseno {
   if (diseno.primary.toLowerCase() === diseno.accent.toLowerCase()) {
@@ -444,6 +500,22 @@ export function revisarContrasteYCoherencia(
     }
   }
 
+  // Si el Diseñador asignó una escena, debe cuadrar con el tipo de evento.
+  // Si no hay escena asignada (`undefined`), no se rechaza por eso.
+  if (diseno.escena) {
+    const escenaEsperada = detectarEscenaEvento({
+      title: evento.title ?? null,
+      description: evento.description ?? null,
+      bring_items: evento.bring_items ?? [],
+    });
+    if (escenaEsperada && escenaEsperada !== diseno.escena) {
+      return {
+        aprobado: false,
+        motivo: `La escena de ${diseno.escena} no cuadra con el evento; va mejor ${escenaEsperada}`,
+      };
+    }
+  }
+
   return { aprobado: true, motivo: null };
 }
 
@@ -456,8 +528,9 @@ Aprueba (aprobado: true, motivo: null) si:
 - NO incluyen fecha, hora ni lugar/dirección en headline ni en tagline (la página ya muestra esos datos aparte).
 - No inventan datos ni contradicen la hora real del evento.
 - Los colores tienen sentido y contraste para el tipo de evento.
+- Si el diseño incluye "escena", cuadra con el tipo de evento (por ejemplo: una boda/cena formal no puede llevar "peda" ni "partido"; una peda no puede llevar "gala"). Si no trae "escena", NO lo rechaces por eso.
 
-Rechaza (aprobado: false, motivo: frase corta en español explicando qué corregir) si hay contradicción, fecha/hora/lugar dentro de headline o tagline, dato inventado o mala legibilidad.
+Rechaza (aprobado: false, motivo: frase corta en español explicando qué corregir) si hay contradicción, escena incompatible con el evento, fecha/hora/lugar dentro de headline o tagline, dato inventado o mala legibilidad.
 El motivo lo lee quien organiza: máximo 60 letras, di "texto" (nunca "headline" ni "tagline") y sin códigos de color. Ejemplo: "Dice «esta noche», pero es a las 5:00 p.m."`;
 
 /**

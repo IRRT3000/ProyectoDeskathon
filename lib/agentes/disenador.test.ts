@@ -5,8 +5,10 @@ import { ErrorDb } from "../db";
 import {
   aplicarReglasPlantilla,
   crearDisenoSeguro,
+  detectarEscenaEvento,
   disenarYVerificar,
   fraseDiseno,
+  fraseEscena,
   nombreColor,
 } from "./disenador";
 
@@ -176,4 +178,123 @@ test("si la primera vuelta tardó más de 40 s, ya no pide otra versión", async
 test("el tope de solicitudes sí detiene la publicación", async (t) => {
   simular(t, [propuesta], 1000);
   await assert.rejects(disenarYVerificar(eventoFalso), ErrorDb);
+});
+
+test("escenas 3D: un chat de cheves da peda y registra el motivo en la bitácora", async (t) => {
+  const eventoPeda = {
+    ...eventoFalso,
+    title: "Una pedita en mi casa",
+    description: "Traigan cheves, pisto y botanas",
+    bring_items: ["Cheves", "Botanas"],
+  };
+  assert.equal(detectarEscenaEvento(eventoPeda), "peda");
+  assert.equal(crearDisenoSeguro(eventoPeda).escena, "peda");
+  assert.equal(
+    fraseEscena("peda", "hablan de cheves y botanas"),
+    "Elegí la escena de peda: hablan de cheves y botanas",
+  );
+
+  const { bitacora } = simular(t, [
+    {
+      ...disenoFalso,
+      template: "casual",
+      emoji: "🍻",
+      escena: "peda",
+      motivo_escena: "hablan de cheves y botanas",
+      correccion_hecha: null,
+    },
+    { aprobado: true, motivo: null },
+  ]);
+  const diseno = await disenarYVerificar(eventoPeda);
+  assert.equal(diseno.escena, "peda");
+  assert.ok(!("motivo_escena" in diseno));
+  assert.ok(
+    bitacora.some(
+      (fila) =>
+        fila.agent === "disenador" &&
+        fila.action === "fin" &&
+        fila.detail === "Elegí la escena de peda: hablan de cheves y botanas",
+    ),
+  );
+});
+
+test("escenas 3D: un chat de fútbol da partido y registra la elección en la bitácora", async (t) => {
+  const eventoPartido = {
+    ...eventoFalso,
+    title: "Ver la final del fútbol",
+    description: "El clásico en la tele con botanas",
+    bring_items: ["Botanas"],
+  };
+  assert.equal(detectarEscenaEvento(eventoPartido), "partido");
+  assert.equal(crearDisenoSeguro(eventoPartido).escena, "partido");
+  assert.equal(
+    detectarEscenaEvento({
+      title: "Partido de México",
+      description: "Con cheves en casa",
+    }),
+    "partido",
+  );
+
+  const { bitacora } = simular(t, [
+    {
+      ...disenoFalso,
+      template: "casual",
+      emoji: "⚽",
+      escena: "partido",
+      motivo_escena: "van a ver la final de fútbol",
+      correccion_hecha: null,
+    },
+    { aprobado: true, motivo: null },
+  ]);
+  const diseno = await disenarYVerificar(eventoPartido);
+  assert.equal(diseno.escena, "partido");
+  assert.ok(
+    bitacora.some(
+      (fila) =>
+        fila.agent === "disenador" &&
+        fila.action === "fin" &&
+        fila.detail === "Elegí la escena de partido: van a ver la final de fútbol",
+    ),
+  );
+});
+
+test("escenas 3D: carne asada, cumpleaños, posada y gala conservan su escena y lo ambiguo queda sin escena", () => {
+  assert.equal(detectarEscenaEvento(eventoFalso), "asada");
+  assert.equal(crearDisenoSeguro(eventoFalso).escena, "asada");
+
+  assert.equal(
+    detectarEscenaEvento({ title: "Cumpleaños de Sofi", description: "Habrá pastel" }),
+    "cumple",
+  );
+  assert.equal(
+    crearDisenoSeguro({ title: "Cumple de Luis", description: null }).escena,
+    "cumple",
+  );
+
+  assert.equal(
+    detectarEscenaEvento({ title: "Posada del grupo", description: "Fiesta navideña" }),
+    "posada",
+  );
+  assert.equal(
+    crearDisenoSeguro({ title: "Posada", description: null }).escena,
+    "posada",
+  );
+
+  assert.equal(
+    detectarEscenaEvento({ title: "Boda de Ana y Luis", description: "Habrá carne asada" }),
+    "gala",
+  );
+  assert.equal(
+    crearDisenoSeguro({ title: "Cena formal de graduación", description: null }).escena,
+    "gala",
+  );
+
+  assert.equal(
+    detectarEscenaEvento({ title: "Café", description: "Plática tranquila" }),
+    undefined,
+  );
+  assert.equal(
+    crearDisenoSeguro({ title: "Café", description: null }).escena,
+    undefined,
+  );
 });

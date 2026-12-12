@@ -159,3 +159,46 @@ test("revisarContrasteYCoherencia rechaza colores iguales, horario contradictori
     true,
   );
 });
+
+test("revisarContrasteYCoherencia rechaza escena incompatible y aprueba si cuadra o si no viene escena", () => {
+  const boda = {
+    ...eventoFalso,
+    title: "Boda de Ana y Luis",
+    description: "Cena formal",
+  };
+  const peda = {
+    ...eventoFalso,
+    title: "Una pedita el sábado",
+    description: "Cheves y botanas",
+  };
+
+  // Boda con escena de peda -> rechazada
+  const bodaConPeda = revisarContrasteYCoherencia(boda, {
+    ...disenoFalso,
+    escena: "peda",
+  });
+  assert.equal(bodaConPeda.aprobado, false);
+  assert.match(bodaConPeda.motivo ?? "", /peda/i);
+
+  // Peda con escena de gala -> rechazada
+  assert.equal(
+    revisarContrasteYCoherencia(peda, { ...disenoFalso, escena: "gala" }).aprobado,
+    false,
+  );
+
+  // Escena que cuadra -> aprobada
+  assert.equal(
+    revisarContrasteYCoherencia(boda, { ...disenoFalso, escena: "gala" }).aprobado,
+    true,
+  );
+  assert.equal(
+    revisarContrasteYCoherencia(peda, { ...disenoFalso, escena: "peda" }).aprobado,
+    true,
+  );
+
+  // Sin escena asignada -> no se rechaza por eso
+  assert.equal(
+    revisarContrasteYCoherencia(boda, { ...disenoFalso, escena: undefined }).aprobado,
+    true,
+  );
+});
